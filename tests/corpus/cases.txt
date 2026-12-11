@@ -13,7 +13,7 @@ todo observation/missing-required.json | ok | R4 Observation | no status or code
 todo observation/components.json | ok | R4 Observation | component order
 
 # Primitives
-todo primitive/base64-binary.json | ok | R4 Datatypes | spaces and padding
+todo primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
 todo primitive/boolean.json | ok | R4 Datatypes | both values
 primitive/canonical.json | ok | R4 Datatypes | with and without version
 todo primitive/code.json | ok | R4 Datatypes | inner space
@@ -183,10 +183,10 @@ todo invalid/metadata-length.json | INVALID_CARDINALITY Patient.name.given | R4 
 todo invalid/array-for-choice.json | INVALID_CARDINALITY Observation.value[x] | R4 JSON | array for a choice
 
 # Errors: primitive format
-todo invalid/bad-date.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | not a date
-todo invalid/date-not-in-calendar.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | 30 February
-todo invalid/date-month.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | month 13
-todo invalid/date-with-time.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | time in a date
+invalid/bad-date.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | not a date
+invalid/date-not-in-calendar.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | 30 February
+invalid/date-month.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | month 13
+invalid/date-with-time.json | INVALID_PRIMITIVE Patient.birthDate | R4 Datatypes | time in a date
 todo invalid/date-time-no-zone.json | INVALID_PRIMITIVE Patient.deceased[x] | R4 Datatypes | time without a zone
 todo invalid/date-time-hour-24.json | INVALID_PRIMITIVE Patient.deceased[x] | R4 Datatypes | 24:00
 todo invalid/instant-date-only.json | INVALID_PRIMITIVE Observation.issued | R4 Datatypes | instant without a time
@@ -195,19 +195,19 @@ todo invalid/time-with-zone.json | INVALID_PRIMITIVE Observation.value[x] | R4 D
 todo invalid/integer-too-big.json | INVALID_PRIMITIVE Patient.multipleBirth[x] | R4 Datatypes | over 32 bits
 todo invalid/integer-fraction.json | INVALID_PRIMITIVE Patient.multipleBirth[x] | R4 Datatypes | decimal point
 todo invalid/unsigned-int-negative.json | INVALID_PRIMITIVE Patient.photo.size | R4 Datatypes | negative
-todo invalid/positive-int-zero.json | INVALID_PRIMITIVE Patient.telecom.rank | R4 Datatypes | zero
-todo invalid/string-empty.json | INVALID_PRIMITIVE Patient.name.family | R4 Datatypes | empty string
+invalid/positive-int-zero.json | INVALID_PRIMITIVE Patient.telecom.rank | R4 Datatypes | zero
+invalid/string-empty.json | INVALID_PRIMITIVE Patient.name.family | R4 Datatypes | empty string
 todo invalid/markdown-empty.json | INVALID_PRIMITIVE Observation.note.text | R4 Datatypes | empty markdown
-todo invalid/code-outer-space.json | INVALID_PRIMITIVE Patient.gender | R4 Datatypes | leading space
-todo invalid/code-double-space.json | INVALID_PRIMITIVE Patient.telecom.system | R4 Datatypes | two spaces inside
-todo invalid/id-character.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | underscore
-todo invalid/id-too-long.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | 65 characters
+invalid/code-outer-space.json | INVALID_PRIMITIVE Patient.gender | R4 Datatypes | leading space
+invalid/code-double-space.json | INVALID_PRIMITIVE Patient.telecom.system | R4 Datatypes | two spaces inside
+invalid/id-character.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | underscore
+invalid/id-too-long.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | 65 characters
 todo invalid/uri-space.json | INVALID_PRIMITIVE Patient.identifier.system | R4 Datatypes | space in a uri
 todo invalid/url-space.json | INVALID_PRIMITIVE Patient.photo.url | R4 Datatypes | space in a url
-todo invalid/canonical-space.json | INVALID_PRIMITIVE Patient.meta.profile | R4 Datatypes | space in a canonical
+invalid/canonical-space.json | INVALID_PRIMITIVE Patient.meta.profile | R4 Datatypes | space in a canonical
 todo invalid/base64-character.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not base64
 todo invalid/base64-length.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not a multiple of 4
-todo invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name.given | R4 Datatypes | second item is empty
+invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name.given | R4 Datatypes | second item is empty
 todo invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.extension.value[x] | R4 Datatypes | inside _birthDate
 
 # Errors: extension

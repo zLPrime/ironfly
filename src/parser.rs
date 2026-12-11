@@ -75,6 +75,10 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
     }
     let text = json.text.to_string();
     match primitive::fits(type_name, &json.kind) {
+        Some(true) if !primitive::is_valid(type_name, json) => {
+            let message = format!("not a valid {type_name}");
+            Err(error("INVALID_PRIMITIVE", path, &message))
+        }
         Some(true) => Ok(Value::Primitive(text)),
         Some(false) => Err(wrong_type()),
         None if matches!(json.kind, Kind::Null) => Err(wrong_type()),
