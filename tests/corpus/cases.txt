@@ -111,23 +111,26 @@ todo extension/url-text.json | ok | R4 Extensibility | url kept exactly
 todo limit/nesting-100.json | ok | Spec | 100 levels
 
 # Errors: JSON
-todo invalid/empty-file.json | MALFORMED_JSON | R4 JSON | no content
-todo invalid/truncated.json | MALFORMED_JSON | R4 JSON | missing brace
-todo invalid/trailing-comma.json | MALFORMED_JSON | R4 JSON | comma before brace
-todo invalid/trailing-text.json | MALFORMED_JSON | R4 JSON | text after the resource
-todo invalid/leading-zero.json | MALFORMED_JSON | R4 JSON | not a JSON number
-todo invalid/duplicate-key.json | MALFORMED_JSON | R4 JSON | same value twice
-todo invalid/duplicate-key-nested.json | MALFORMED_JSON | R4 JSON | inside a name
-todo invalid/nesting-101.json | MALFORMED_JSON | Spec | one level too deep
-todo invalid/nesting-raw.json | MALFORMED_JSON | Spec | too deep inside raw JSON
+invalid/empty-file.json | MALFORMED_JSON | R4 JSON | no content
+invalid/truncated.json | MALFORMED_JSON | R4 JSON | missing brace
+invalid/trailing-comma.json | MALFORMED_JSON | R4 JSON | comma before brace
+invalid/trailing-text.json | MALFORMED_JSON | R4 JSON | text after the resource
+invalid/leading-zero.json | MALFORMED_JSON | R4 JSON | not a JSON number
+invalid/duplicate-key.json | MALFORMED_JSON | R4 JSON | same value twice
+invalid/duplicate-key-nested.json | MALFORMED_JSON | R4 JSON | inside a name
+invalid/duplicate-key-raw.json | MALFORMED_JSON | R4 JSON | inside raw JSON
+invalid/lone-surrogate.json | MALFORMED_JSON | RFC 8259 | half a Unicode character
+invalid/nesting-101.json | MALFORMED_JSON | Spec | one level too deep
+invalid/nesting-raw.json | MALFORMED_JSON | Spec | too deep inside raw JSON
 
 # Errors: resource type
-todo invalid/no-resource-type.json | MISSING_RESOURCE_TYPE | R4 JSON | no resourceType
-todo invalid/array-root.json | MISSING_RESOURCE_TYPE | R4 JSON | array instead of a resource
+invalid/no-resource-type.json | MISSING_RESOURCE_TYPE | R4 JSON | no resourceType
+invalid/array-root.json | MISSING_RESOURCE_TYPE | R4 JSON | array instead of a resource
 
 # Errors: unsupported resource
-todo invalid/encounter.json | UNSUPPORTED_RESOURCE Encounter | Spec | R4 resource we don't parse
-todo invalid/resource-type-case.json | UNSUPPORTED_RESOURCE patient | R4 JSON | wrong case
+invalid/encounter.json | UNSUPPORTED_RESOURCE Encounter | Spec | R4 resource we don't parse
+invalid/resource-type-case.json | UNSUPPORTED_RESOURCE patient | R4 JSON | wrong case
+invalid/type-for-resource.json | UNSUPPORTED_RESOURCE HumanName | R4 JSON | a type, not a resource
 
 # Errors: unknown element
 todo invalid/unknown-element.json | UNKNOWN_ELEMENT Patient.favouriteColour | R4 Patient | on a resource

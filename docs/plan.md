@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 3, not started.
+**Now:** stage 3, step 2.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
@@ -10,6 +10,11 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when every disagreement is settled against the specification.
 - [ ] **3. Patient.** Metadata, model, parser, writer for ordinary elements.
   Done when the basic Patient, array and decimal cases pass.
+  - [x] 1. JSON reader: bad syntax, duplicate keys, nesting
+  - [ ] 2. Metadata, model, parser and writer, with Patient's simplest elements
+  - [ ] 3. Primitive formats
+  - [ ] 4. The rest of Patient's ordinary elements
+  - [ ] 5. Observation's ordinary elements
 - [ ] **4. Observation.** Choice elements and nested components.
   Done when the Observation and choice cases pass.
 - [ ] **5. Extensions.** Extensions and primitive metadata.

@@ -18,7 +18,7 @@ unimplemented = "warn"
 unreachable = "warn"
 unwrap_used = "warn"
 
-[dev-dependencies]
+[dependencies]
 serde_json = { version = "1", features = ["raw_value"] }
 
 # Without the built-in harness, the runner can print one line per case.

@@ -1,5 +1,10 @@
 //! A FHIR R4 JSON parser and resource model.
 
+#[expect(dead_code, reason = "used from step 2")]
+mod json;
+mod parser;
+
+pub use parser::parse;
 use std::fmt;
 
 /// Where and why parsing stopped.
@@ -24,12 +29,4 @@ impl fmt::Display for Resource {
     fn fmt(&self, _: &mut fmt::Formatter) -> fmt::Result {
         Ok(())
     }
-}
-
-pub fn parse(_json: &str) -> Result<Resource, Error> {
-    Err(Error {
-        category: "NOT_BUILT",
-        path: String::new(),
-        message: "the parser comes in stage 3".into(),
-    })
 }
