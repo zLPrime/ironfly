@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "contact": [{"birthDate": "1974"}]
+}

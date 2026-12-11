@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "photo": [{"url": "http://example.org/a b"}]
+}

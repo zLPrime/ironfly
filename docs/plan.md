@@ -9,7 +9,7 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   - [x] Git, crate, lints
   - [x] Runner
   - [x] Valid files
-  - [ ] Error files
+  - [x] Error files
   - [ ] Official examples
 - [ ] **2. Firely check.** A small .NET program that round-trips the test files.
   Done when every disagreement is settled against the specification.
