@@ -129,6 +129,12 @@ fn parse_item(
 
 fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
     let wrong_type = || error("INVALID_TYPE", path, &format!("not a {type_name}"));
+    let fits = primitive::fits(type_name, &json.kind);
+    // An object is the wrong type for a primitive, even if it is empty.
+    if fits.is_none() && matches!(&json.kind, Kind::Object(fields) if fields.is_empty()) {
+        let message = "must have a value or children (ele-1)";
+        return Err(error("EMPTY_ELEMENT", path, message));
+    }
     if let Some(t) = meta::find(type_name) {
         return match &json.kind {
             Kind::Object(fields) => {
@@ -142,7 +148,7 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
         };
     }
     let text = json.text.to_string();
-    match primitive::fits(type_name, &json.kind) {
+    match fits {
         Some(true) if !primitive::is_valid(type_name, json) => {
             let message = format!("not a valid {type_name}");
             Err(error("INVALID_PRIMITIVE", path, &message))

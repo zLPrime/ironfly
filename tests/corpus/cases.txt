@@ -165,6 +165,12 @@ invalid/null-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | null f
 invalid/null-without-metadata.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given, no _given
 invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given and _given
 
+# Errors: empty element
+invalid/empty-object.json | EMPTY_ELEMENT Patient.name | R4 JSON | empty HumanName
+invalid/empty-metadata.json | EMPTY_ELEMENT Patient.birthDate | R4 JSON | empty _birthDate
+invalid/empty-extension.json | EMPTY_ELEMENT Patient.extension | R4 JSON | empty extension
+invalid/empty-raw.json | EMPTY_ELEMENT Patient.text | R4 JSON | empty element kept raw
+
 # Errors: choice
 invalid/choice-type.json | INVALID_CHOICE Observation.value[x] | R4 Observation | type not allowed
 invalid/choice-type-patient.json | INVALID_CHOICE Patient.multipleBirth[x] | R4 Patient | type not allowed

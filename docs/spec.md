@@ -73,6 +73,7 @@ The parser stops at the first error and never repairs or drops input. Each error
 | `UNSUPPORTED_RESOURCE` | `"resourceType": "Encounter"` |
 | `UNKNOWN_ELEMENT` | `favouriteColour` on Patient |
 | `INVALID_TYPE` | `"active": "true"` |
+| `EMPTY_ELEMENT` | `"name": [{}]` |
 | `INVALID_CHOICE` | `valueAddress` on Observation |
 | `MULTIPLE_CHOICES` | `valueString` and `valueInteger` together |
 | `INVALID_CARDINALITY` | An array for `birthDate`, or an object for `name` |
