@@ -1,0 +1,6 @@
+Patient
+  name: HumanName
+    given: string = Ann
+      id: string = g1
+    given: string = Mary
+      id: string = g2

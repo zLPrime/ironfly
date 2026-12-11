@@ -1,0 +1,6 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  note: Annotation
+    text: markdown = # Title\n\n* item

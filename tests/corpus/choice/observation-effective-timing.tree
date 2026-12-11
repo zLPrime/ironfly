@@ -1,0 +1,5 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  effective[x]: Timing = {"event": ["2016"], "code": {"text": "once"}}

@@ -1,0 +1,11 @@
+{
+  "resourceType": "Patient",
+  "contact": [
+    {
+      "id": "c1",
+      "extension": [{"url": "http://example.org/x", "valueString": "a"}],
+      "modifierExtension": [{"url": "http://example.org/x", "valueString": "a"}],
+      "gender": "male"
+    }
+  ]
+}

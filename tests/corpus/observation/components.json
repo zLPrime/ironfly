@@ -1,0 +1,9 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "test"},
+  "component": [
+    {"code": {"text": "Systolic"}, "valueQuantity": {"value": 120}},
+    {"code": {"text": "Diastolic"}, "valueQuantity": {"value": 80}}
+  ]
+}

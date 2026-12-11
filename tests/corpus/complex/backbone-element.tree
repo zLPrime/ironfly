@@ -1,0 +1,10 @@
+Patient
+  contact: BackboneElement
+    id: string = c1
+    extension: Extension
+      url: uri = http://example.org/x
+      value[x]: string = a
+    modifierExtension: Extension
+      url: uri = http://example.org/x
+      value[x]: string = a
+    gender: code = male

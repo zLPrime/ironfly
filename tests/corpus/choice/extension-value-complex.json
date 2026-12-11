@@ -1,0 +1,23 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {"url": "http://example.org/x", "valueAddress": {"city": "Leeds"}},
+    {"url": "http://example.org/x", "valueAnnotation": {"text": "a"}},
+    {"url": "http://example.org/x", "valueAttachment": {"title": "a"}},
+    {"url": "http://example.org/x", "valueCodeableConcept": {"text": "a"}},
+    {"url": "http://example.org/x", "valueCoding": {"code": "a"}},
+    {"url": "http://example.org/x", "valueContactPoint": {"value": "a"}},
+    {"url": "http://example.org/x", "valueHumanName": {"family": "Smith"}},
+    {"url": "http://example.org/x", "valueIdentifier": {"value": "1"}},
+    {"url": "http://example.org/x", "valuePeriod": {"start": "2016"}},
+    {"url": "http://example.org/x", "valueQuantity": {"value": 1.0}},
+    {"url": "http://example.org/x", "valueRange": {"low": {"value": 1}}},
+    {"url": "http://example.org/x", "valueRatio": {"numerator": {"value": 1}}},
+    {"url": "http://example.org/x", "valueReference": {"reference": "Patient/1"}},
+    {
+      "url": "http://example.org/x",
+      "valueSampledData": {"origin": {"value": 0}, "period": 1, "dimensions": 1}
+    },
+    {"url": "http://example.org/x", "valueMeta": {"versionId": "1"}}
+  ]
+}

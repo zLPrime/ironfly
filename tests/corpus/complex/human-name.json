@@ -1,0 +1,14 @@
+{
+  "resourceType": "Patient",
+  "name": [
+    {
+      "use": "official",
+      "text": "Dr Ann Mary Smith PhD",
+      "family": "Smith",
+      "given": ["Ann", "Mary"],
+      "prefix": ["Dr"],
+      "suffix": ["PhD"],
+      "period": {"start": "2001"}
+    }
+  ]
+}

@@ -1,0 +1,13 @@
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {
+      "use": "usual",
+      "type": {"text": "MRN"},
+      "system": "http://example.org/mrn",
+      "value": "123",
+      "period": {"start": "2001"},
+      "assigner": {"display": "Hospital"}
+    }
+  ]
+}

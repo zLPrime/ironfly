@@ -1,0 +1,59 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: Quantity
+      value: decimal = 75.50
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: CodeableConcept
+      text: string = Positive
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: string = clear
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: boolean = true
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: integer = 3
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: Range
+      low: Quantity
+        value: decimal = 1
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: Ratio
+      numerator: Quantity
+        value: decimal = 1
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: SampledData
+      origin: Quantity
+        value: decimal = 0
+      period: decimal = 1
+      dimensions: positiveInt = 1
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: time = 13:28:17
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: dateTime = 2016-03-28
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = test
+    value[x]: Period
+      start: dateTime = 2016

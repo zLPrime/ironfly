@@ -1,0 +1,8 @@
+Patient
+  extension: Extension
+    extension: Extension
+      extension: Extension
+        url: uri = b
+        value[x]: boolean = true
+      url: uri = a
+    url: uri = http://example.org/x

@@ -1,0 +1,9 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {
+      "extension": [{"extension": [{"url": "b", "valueBoolean": true}], "url": "a"}],
+      "url": "http://example.org/x"
+    }
+  ]
+}

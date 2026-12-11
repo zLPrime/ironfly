@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "link": [{"id": "l1"}]
+}

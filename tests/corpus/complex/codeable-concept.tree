@@ -1,0 +1,7 @@
+Patient
+  maritalStatus: CodeableConcept
+    coding: Coding
+      code: code = M
+    coding: Coding
+      code: code = married
+    text: string = Married

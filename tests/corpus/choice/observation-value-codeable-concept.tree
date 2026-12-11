@@ -1,0 +1,6 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  value[x]: CodeableConcept
+    text: string = Positive

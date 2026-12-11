@@ -1,0 +1,29 @@
+{
+  "resourceType": "Patient",
+  "identifier": [{"value": "123"}],
+  "active": true,
+  "name": [{"family": "Smith", "given": ["Ann"]}],
+  "telecom": [{"system": "phone", "value": "555 0100"}],
+  "gender": "female",
+  "birthDate": "1974-12-25",
+  "deceasedBoolean": false,
+  "address": [{"city": "Leeds"}],
+  "maritalStatus": {"text": "Married"},
+  "multipleBirthInteger": 2,
+  "photo": [{"contentType": "image/png"}],
+  "contact": [
+    {
+      "relationship": [{"text": "Sister"}],
+      "name": {"family": "Jones"},
+      "telecom": [{"system": "email", "value": "jones@example.org"}],
+      "address": {"city": "York"},
+      "gender": "female",
+      "organization": {"reference": "Organization/1"},
+      "period": {"start": "2012"}
+    }
+  ],
+  "communication": [{"language": {"text": "English"}, "preferred": true}],
+  "generalPractitioner": [{"reference": "Practitioner/1"}],
+  "managingOrganization": {"reference": "Organization/2"},
+  "link": [{"other": {"reference": "Patient/2"}, "type": "seealso"}]
+}

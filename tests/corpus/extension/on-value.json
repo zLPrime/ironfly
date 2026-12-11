@@ -1,0 +1,12 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {
+      "url": "http://example.org/x",
+      "valuePeriod": {
+        "extension": [{"url": "http://example.org/x", "valueString": "a"}],
+        "start": "2016"
+      }
+    }
+  ]
+}

@@ -1,0 +1,5 @@
+Patient
+  birthDate: date
+    extension: Extension
+      url: uri = http://example.org/x
+      value[x]: string = a

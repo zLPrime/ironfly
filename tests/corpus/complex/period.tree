@@ -1,0 +1,7 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  effective[x]: Period
+    start: dateTime = 2016-03-28
+    end: dateTime = 2016-03-29T10:00:00Z

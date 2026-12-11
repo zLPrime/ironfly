@@ -1,0 +1,11 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  note: Annotation
+    author[x]: Reference
+      reference: string = Patient/1
+    text: markdown = a
+  note: Annotation
+    author[x]: string = Ann
+    text: markdown = b

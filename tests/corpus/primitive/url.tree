@@ -1,0 +1,5 @@
+Patient
+  photo: Attachment
+    url: url = https://example.org/a.png
+  photo: Attachment
+    url: url = mailto:a@example.org

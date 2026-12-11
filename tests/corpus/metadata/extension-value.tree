@@ -1,0 +1,5 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: string
+      id: string = v1

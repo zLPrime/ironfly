@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "communication": [{"preferred": true}, {"preferred": false}]
+}

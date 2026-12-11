@@ -1,0 +1,8 @@
+Patient
+  telecom: ContactPoint
+    system: code = phone
+    value: string = 555 0100
+    use: code = home
+    rank: positiveInt = 1
+    period: Period
+      end: dateTime = 2020

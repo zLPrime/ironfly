@@ -1,0 +1,31 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 75
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 75.5
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 75.50
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 0.001
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = -1.0
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 0
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 1.50e2
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 1E-3
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 3.14159265358979323846

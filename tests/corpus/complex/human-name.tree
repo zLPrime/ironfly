@@ -1,0 +1,11 @@
+Patient
+  name: HumanName
+    use: code = official
+    text: string = Dr Ann Mary Smith PhD
+    family: string = Smith
+    given: string = Ann
+    given: string = Mary
+    prefix: string = Dr
+    suffix: string = PhD
+    period: Period
+      start: dateTime = 2001

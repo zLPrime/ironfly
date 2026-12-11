@@ -1,0 +1,9 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  value[x]: Ratio
+    numerator: Quantity
+      value: decimal = 1
+    denominator: Quantity
+      value: decimal = 128

@@ -1,0 +1,9 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {"url": "http://example.org/x", "valueDate": "1974"},
+    {"url": "http://example.org/x", "valueDate": "1974-12"},
+    {"url": "http://example.org/x", "valueDate": "1974-12-25"},
+    {"url": "http://example.org/x", "valueDate": "2024-02-29"}
+  ]
+}

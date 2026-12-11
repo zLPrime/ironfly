@@ -1,0 +1,11 @@
+Patient
+  name: HumanName
+    given: string = Ann
+    given: string = Mary
+    given: string = Ann
+  telecom: ContactPoint
+    value: string = b
+  telecom: ContactPoint
+    value: string = a
+  telecom: ContactPoint
+    value: string = c

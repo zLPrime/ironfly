@@ -1,0 +1,8 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {"url": "http://example.org/x", "valueString": "b"},
+    {"url": "http://example.org/x", "valueString": "a"},
+    {"url": "http://example.org/y", "valueString": "c"}
+  ]
+}

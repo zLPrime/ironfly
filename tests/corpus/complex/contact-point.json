@@ -1,0 +1,12 @@
+{
+  "resourceType": "Patient",
+  "telecom": [
+    {
+      "system": "phone",
+      "value": "555 0100",
+      "use": "home",
+      "rank": 1,
+      "period": {"end": "2020"}
+    }
+  ]
+}

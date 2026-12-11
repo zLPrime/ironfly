@@ -1,0 +1,11 @@
+Patient
+  identifier: Identifier
+    use: code = usual
+    type: CodeableConcept
+      text: string = MRN
+    system: uri = http://example.org/mrn
+    value: string = 123
+    period: Period
+      start: dateTime = 2001
+    assigner: Reference
+      display: string = Hospital

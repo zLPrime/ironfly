@@ -1,0 +1,10 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: time = 00:00:00
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: time = 13:28:17.239
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: time = 23:59:59

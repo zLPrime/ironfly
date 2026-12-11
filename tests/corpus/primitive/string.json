@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "name": [{"given": ["say \"hi\"", "back\\slash", "two\nlines", "Zoë 😀", " a"]}]
+}

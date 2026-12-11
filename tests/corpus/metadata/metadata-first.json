@@ -1,0 +1,5 @@
+{
+  "resourceType": "Patient",
+  "_birthDate": {"extension": [{"url": "http://example.org/x", "valueString": "a"}]},
+  "birthDate": "1974-12-25"
+}

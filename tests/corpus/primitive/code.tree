@@ -1,0 +1,5 @@
+Patient
+  telecom: ContactPoint
+    system: code = phone
+  telecom: ContactPoint
+    system: code = a b

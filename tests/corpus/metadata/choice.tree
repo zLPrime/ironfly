@@ -1,0 +1,6 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  value[x]: string = a
+    id: string = v1

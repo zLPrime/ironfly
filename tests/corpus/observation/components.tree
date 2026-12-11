@@ -1,0 +1,14 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = Systolic
+    value[x]: Quantity
+      value: decimal = 120
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = Diastolic
+    value[x]: Quantity
+      value: decimal = 80

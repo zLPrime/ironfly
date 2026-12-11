@@ -1,0 +1,47 @@
+Patient
+  identifier: Identifier
+    value: string = 123
+  active: boolean = true
+  name: HumanName
+    family: string = Smith
+    given: string = Ann
+  telecom: ContactPoint
+    system: code = phone
+    value: string = 555 0100
+  gender: code = female
+  birthDate: date = 1974-12-25
+  deceased[x]: boolean = false
+  address: Address
+    city: string = Leeds
+  maritalStatus: CodeableConcept
+    text: string = Married
+  multipleBirth[x]: integer = 2
+  photo: Attachment
+    contentType: code = image/png
+  contact: BackboneElement
+    relationship: CodeableConcept
+      text: string = Sister
+    name: HumanName
+      family: string = Jones
+    telecom: ContactPoint
+      system: code = email
+      value: string = jones@example.org
+    address: Address
+      city: string = York
+    gender: code = female
+    organization: Reference
+      reference: string = Organization/1
+    period: Period
+      start: dateTime = 2012
+  communication: BackboneElement
+    language: CodeableConcept
+      text: string = English
+    preferred: boolean = true
+  generalPractitioner: Reference
+    reference: string = Practitioner/1
+  managingOrganization: Reference
+    reference: string = Organization/2
+  link: BackboneElement
+    other: Reference
+      reference: string = Patient/2
+    type: code = seealso

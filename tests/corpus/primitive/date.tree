@@ -1,0 +1,13 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: date = 1974
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: date = 1974-12
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: date = 1974-12-25
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: date = 2024-02-29

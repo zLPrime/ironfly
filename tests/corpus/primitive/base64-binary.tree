@@ -1,0 +1,5 @@
+Patient
+  photo: Attachment
+    data: base64Binary = aGVsbG8=
+  photo: Attachment
+    data: base64Binary = aGVs bG8h

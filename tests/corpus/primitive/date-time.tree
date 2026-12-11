@@ -1,0 +1,19 @@
+Patient
+  identifier: Identifier
+    period: Period
+      start: dateTime = 2018
+  identifier: Identifier
+    period: Period
+      start: dateTime = 1973-06
+  identifier: Identifier
+    period: Period
+      start: dateTime = 1905-08-23
+  identifier: Identifier
+    period: Period
+      start: dateTime = 2015-02-07T13:28:17Z
+  identifier: Identifier
+    period: Period
+      start: dateTime = 2015-02-07T13:28:17-05:00
+  identifier: Identifier
+    period: Period
+      start: dateTime = 2015-02-07T13:28:17.239+14:00

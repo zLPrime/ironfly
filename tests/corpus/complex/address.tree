@@ -1,0 +1,14 @@
+Patient
+  address: Address
+    use: code = home
+    type: code = both
+    text: string = 1 High St, Leeds
+    line: string = 1 High St
+    line: string = Flat 2
+    city: string = Leeds
+    district: string = West
+    state: string = Yorkshire
+    postalCode: string = LS1 1AA
+    country: string = GB
+    period: Period
+      start: dateTime = 2010

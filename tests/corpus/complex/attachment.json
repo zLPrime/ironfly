@@ -1,0 +1,15 @@
+{
+  "resourceType": "Patient",
+  "photo": [
+    {
+      "contentType": "image/png",
+      "language": "en",
+      "data": "aGVsbG8=",
+      "url": "http://example.org/a.png",
+      "size": 5,
+      "hash": "qvTGHdzF6KLavt4PO0gs2a6pQ00=",
+      "title": "Photo",
+      "creation": "2016"
+    }
+  ]
+}

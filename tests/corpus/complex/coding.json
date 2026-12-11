@@ -1,0 +1,14 @@
+{
+  "resourceType": "Patient",
+  "maritalStatus": {
+    "coding": [
+      {
+        "system": "http://terminology.hl7.org/CodeSystem/v3-MaritalStatus",
+        "version": "2018-08-12",
+        "code": "M",
+        "display": "Married",
+        "userSelected": true
+      }
+    ]
+  }
+}

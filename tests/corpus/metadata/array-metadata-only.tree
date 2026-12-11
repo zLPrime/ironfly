@@ -1,0 +1,6 @@
+Patient
+  name: HumanName
+    given: string
+      extension: Extension
+        url: uri = http://example.org/x
+        value[x]: string = a

@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "telecom": [{"system": "phone"}, {"system": "a b"}]
+}

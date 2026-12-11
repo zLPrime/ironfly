@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "extension": [{"url": "HTTP://Example.org:80/a/../b?c=%7e#d", "valueString": "a"}]
+}

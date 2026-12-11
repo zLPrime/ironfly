@@ -1,0 +1,10 @@
+Patient
+  meta: Meta
+    versionId: id = 2
+    lastUpdated: instant = 2016-03-28T10:00:00Z
+    source: uri = http://example.org/s
+    profile: canonical = http://example.org/p
+    security: Coding
+      code: code = R
+    tag: Coding
+      code: code = t

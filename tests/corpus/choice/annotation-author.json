@@ -1,0 +1,9 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "test"},
+  "note": [
+    {"authorReference": {"reference": "Patient/1"}, "text": "a"},
+    {"authorString": "Ann", "text": "b"}
+  ]
+}

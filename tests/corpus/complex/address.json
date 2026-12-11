@@ -1,0 +1,17 @@
+{
+  "resourceType": "Patient",
+  "address": [
+    {
+      "use": "home",
+      "type": "both",
+      "text": "1 High St, Leeds",
+      "line": ["1 High St", "Flat 2"],
+      "city": "Leeds",
+      "district": "West",
+      "state": "Yorkshire",
+      "postalCode": "LS1 1AA",
+      "country": "GB",
+      "period": {"start": "2010"}
+    }
+  ]
+}

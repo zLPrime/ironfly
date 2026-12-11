@@ -1,0 +1,8 @@
+Patient
+  maritalStatus: CodeableConcept
+    coding: Coding
+      system: uri = http://terminology.hl7.org/CodeSystem/v3-MaritalStatus
+      version: string = 2018-08-12
+      code: code = M
+      display: string = Married
+      userSelected: boolean = true

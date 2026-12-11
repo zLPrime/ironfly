@@ -1,0 +1,44 @@
+{
+  "resourceType": "Observation",
+  "identifier": [{"value": "o1"}],
+  "basedOn": [{"reference": "ServiceRequest/1"}],
+  "partOf": [{"reference": "Procedure/1"}],
+  "status": "final",
+  "category": [{"text": "Vital signs"}],
+  "code": {"text": "Weight"},
+  "subject": {"reference": "Patient/1"},
+  "focus": [{"reference": "Device/1"}],
+  "encounter": {"reference": "Encounter/1"},
+  "effectiveDateTime": "2016-03-28",
+  "issued": "2016-03-28T10:00:00Z",
+  "performer": [{"reference": "Practitioner/1"}],
+  "valueQuantity": {"value": 75.50, "unit": "kg"},
+  "dataAbsentReason": {"text": "Unknown"},
+  "interpretation": [{"text": "Normal"}],
+  "note": [{"text": "Weighed twice"}],
+  "bodySite": {"text": "Body"},
+  "method": {"text": "Scale"},
+  "specimen": {"reference": "Specimen/1"},
+  "device": {"reference": "Device/2"},
+  "referenceRange": [
+    {
+      "low": {"value": 50},
+      "high": {"value": 90},
+      "type": {"text": "Normal"},
+      "appliesTo": [{"text": "Adult"}],
+      "age": {"low": {"value": 18}},
+      "text": "50 to 90"
+    }
+  ],
+  "hasMember": [{"reference": "Observation/2"}],
+  "derivedFrom": [{"reference": "Media/1"}],
+  "component": [
+    {
+      "code": {"text": "Part"},
+      "valueInteger": 1,
+      "dataAbsentReason": {"text": "Unknown"},
+      "interpretation": [{"text": "Low"}],
+      "referenceRange": [{"text": "0 to 2"}]
+    }
+  ]
+}

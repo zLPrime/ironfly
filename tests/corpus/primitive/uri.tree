@@ -1,0 +1,7 @@
+Patient
+  identifier: Identifier
+    system: uri = http://example.org/A?b=c#d
+  identifier: Identifier
+    system: uri = urn:oid:1.2.3
+  identifier: Identifier
+    system: uri = urn:uuid:53fefa32-fcbb-4ff8-8a92-55ee120877b7

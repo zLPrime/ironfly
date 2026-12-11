@@ -1,0 +1,66 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Address
+      city: string = Leeds
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Annotation
+      text: markdown = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Attachment
+      title: string = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: CodeableConcept
+      text: string = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Coding
+      code: code = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: ContactPoint
+      value: string = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: HumanName
+      family: string = Smith
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Identifier
+      value: string = 1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Period
+      start: dateTime = 2016
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Quantity
+      value: decimal = 1.0
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Range
+      low: Quantity
+        value: decimal = 1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Ratio
+      numerator: Quantity
+        value: decimal = 1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Reference
+      reference: string = Patient/1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: SampledData
+      origin: Quantity
+        value: decimal = 0
+      period: decimal = 1
+      dimensions: positiveInt = 1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Meta
+      versionId: id = 1

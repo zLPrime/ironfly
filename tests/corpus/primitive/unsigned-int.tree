@@ -1,0 +1,5 @@
+Patient
+  photo: Attachment
+    size: unsignedInt = 0
+  photo: Attachment
+    size: unsignedInt = 2147483647

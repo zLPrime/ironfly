@@ -1,0 +1,9 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  value[x]: SampledData
+    origin: Quantity
+      value: decimal = 0
+    period: decimal = 1
+    dimensions: positiveInt = 1

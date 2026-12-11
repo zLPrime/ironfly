@@ -1,0 +1,8 @@
+{
+  "resourceType": "Patient",
+  "id": "p1",
+  "meta": {"versionId": "1"},
+  "implicitRules": "http://example.org/rules",
+  "language": "en-GB",
+  "active": true
+}

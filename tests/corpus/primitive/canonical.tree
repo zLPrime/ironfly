@@ -1,0 +1,4 @@
+Patient
+  meta: Meta
+    profile: canonical = http://example.org/p
+    profile: canonical = http://example.org/p|1.0

@@ -1,0 +1,4 @@
+Patient
+  modifierExtension: Extension
+    url: uri = http://example.org/x
+    value[x]: boolean = true

@@ -1,0 +1,22 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {"url": "http://example.org/x", "valueBase64Binary": "aGVsbG8="},
+    {"url": "http://example.org/x", "valueBoolean": true},
+    {"url": "http://example.org/x", "valueCanonical": "http://example.org/p"},
+    {"url": "http://example.org/x", "valueCode": "a"},
+    {"url": "http://example.org/x", "valueDate": "1974"},
+    {"url": "http://example.org/x", "valueDateTime": "1974"},
+    {"url": "http://example.org/x", "valueDecimal": 1.0},
+    {"url": "http://example.org/x", "valueId": "a"},
+    {"url": "http://example.org/x", "valueInstant": "2015-02-07T13:28:17Z"},
+    {"url": "http://example.org/x", "valueInteger": 1},
+    {"url": "http://example.org/x", "valueMarkdown": "*a*"},
+    {"url": "http://example.org/x", "valuePositiveInt": 1},
+    {"url": "http://example.org/x", "valueString": "a"},
+    {"url": "http://example.org/x", "valueTime": "13:28:17"},
+    {"url": "http://example.org/x", "valueUnsignedInt": 0},
+    {"url": "http://example.org/x", "valueUri": "urn:a:b"},
+    {"url": "http://example.org/x", "valueUrl": "http://example.org"}
+  ]
+}

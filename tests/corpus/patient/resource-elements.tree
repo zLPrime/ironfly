@@ -1,0 +1,7 @@
+Patient
+  id: id = p1
+  meta: Meta
+    versionId: id = 1
+  implicitRules: uri = http://example.org/rules
+  language: code = en-GB
+  active: boolean = true

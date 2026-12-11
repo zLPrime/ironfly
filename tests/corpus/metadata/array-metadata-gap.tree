@@ -1,0 +1,5 @@
+Patient
+  name: HumanName
+    given: string = Ann
+    given: string = Mary
+      id: string = g2

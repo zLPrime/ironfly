@@ -1,0 +1,13 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  value[x]: SampledData
+    origin: Quantity
+      value: decimal = 0
+    period: decimal = 10.0
+    factor: decimal = 1.50
+    lowerLimit: decimal = -5
+    upperLimit: decimal = 5
+    dimensions: positiveInt = 1
+    data: string = 1 2 E U L

@@ -1,0 +1,8 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  note: Annotation
+    author[x]: string = Ann
+    time: dateTime = 2016-03-28
+    text: markdown = Fasting

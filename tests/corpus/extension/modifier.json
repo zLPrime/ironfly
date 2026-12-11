@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "modifierExtension": [{"url": "http://example.org/x", "valueBoolean": true}]
+}

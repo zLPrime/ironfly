@@ -1,0 +1,52 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: base64Binary = aGVsbG8=
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: boolean = true
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: canonical = http://example.org/p
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: code = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: date = 1974
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: dateTime = 1974
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: decimal = 1.0
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: id = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: instant = 2015-02-07T13:28:17Z
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: integer = 1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: markdown = *a*
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: positiveInt = 1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: string = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: time = 13:28:17
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: unsignedInt = 0
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: uri = urn:a:b
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: url = http://example.org

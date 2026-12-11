@@ -1,0 +1,7 @@
+Patient
+  maritalStatus: CodeableConcept
+    id: string = m1
+    extension: Extension
+      url: uri = http://example.org/x
+      value[x]: string = a
+    text: string = Married

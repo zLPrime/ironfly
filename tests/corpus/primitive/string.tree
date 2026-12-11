@@ -1,0 +1,7 @@
+Patient
+  name: HumanName
+    given: string = say \"hi\"
+    given: string = back\\slash
+    given: string = two\nlines
+    given: string = Zoë 😀
+    given: string =  a

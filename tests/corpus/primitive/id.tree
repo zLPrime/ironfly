@@ -1,0 +1,10 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: id = a
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: id = A-1.b
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: id = aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa

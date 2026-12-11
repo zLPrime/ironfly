@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "telecom": [{"rank": 1}, {"rank": 2147483647}]
+}

@@ -1,0 +1,11 @@
+{
+  "resourceType": "Patient",
+  "identifier": [
+    {"period": {"start": "2018"}},
+    {"period": {"start": "1973-06"}},
+    {"period": {"start": "1905-08-23"}},
+    {"period": {"start": "2015-02-07T13:28:17Z"}},
+    {"period": {"start": "2015-02-07T13:28:17-05:00"}},
+    {"period": {"start": "2015-02-07T13:28:17.239+14:00"}}
+  ]
+}

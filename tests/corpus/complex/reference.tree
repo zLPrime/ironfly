@@ -1,0 +1,10 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  subject: Reference
+    reference: string = Patient/1
+    type: uri = Patient
+    identifier: Identifier
+      value: string = 123
+    display: string = Ann

@@ -1,0 +1,8 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {"url": "http://example.org/x", "valueTime": "00:00:00"},
+    {"url": "http://example.org/x", "valueTime": "13:28:17.239"},
+    {"url": "http://example.org/x", "valueTime": "23:59:59"}
+  ]
+}

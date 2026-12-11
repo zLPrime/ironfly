@@ -1,0 +1,8 @@
+{
+  "resourceType": "Patient",
+  "name": [
+    {
+      "_given": [{"extension": [{"url": "http://example.org/x", "valueString": "a"}]}]
+    }
+  ]
+}

@@ -1,3 +1,111 @@
 # file | expect | source | checks
 
+# Basics
 todo patient/minimal.json | ok | R4 Patient | only resourceType
+todo patient/two-names.json | ok | R4 Patient | name order
+todo patient/full.json | ok | R4 Patient | every Patient element
+todo patient/resource-elements.json | ok | R4 Resource | elements shared by all resources
+todo patient/property-order.json | ok | R4 JSON | resourceType last
+todo patient/missing-required.json | ok | R4 Patient | link without other and type
+todo observation/minimal.json | ok | R4 Observation | only required elements
+todo observation/full.json | ok | R4 Observation | every Observation element
+todo observation/missing-required.json | ok | R4 Observation | no status or code
+todo observation/components.json | ok | R4 Observation | component order
+
+# Primitives
+todo primitive/base64-binary.json | ok | R4 Datatypes | spaces and padding
+todo primitive/boolean.json | ok | R4 Datatypes | both values
+todo primitive/canonical.json | ok | R4 Datatypes | with and without version
+todo primitive/code.json | ok | R4 Datatypes | inner space
+todo primitive/date.json | ok | R4 Datatypes | every precision, leap day
+todo primitive/date-time.json | ok | R4 Datatypes | every precision and time zone form
+todo primitive/decimal.json | ok | R4 Datatypes | number text
+todo primitive/id.json | ok | R4 Datatypes | every character kind, 64 long
+todo primitive/instant.json | ok | R4 Datatypes | time zone forms
+todo primitive/integer.json | ok | R4 Datatypes | sign and limits
+todo primitive/markdown.json | ok | R4 Datatypes | line breaks
+todo primitive/positive-int.json | ok | R4 Datatypes | limits
+todo primitive/string.json | ok | R4 Datatypes | escapes, non-ASCII, leading space
+todo primitive/time.json | ok | R4 Datatypes | limits and fractions
+todo primitive/unsigned-int.json | ok | R4 Datatypes | limits
+todo primitive/uri.json | ok | R4 Datatypes | several schemes
+todo primitive/url.json | ok | R4 Datatypes | several schemes
+
+# Complex types
+todo complex/address.json | ok | R4 Datatypes | every element
+todo complex/annotation.json | ok | R4 Datatypes | every element
+todo complex/attachment.json | ok | R4 Datatypes | every element
+todo complex/backbone-element.json | ok | R4 BackboneElement | id and both extension kinds
+todo complex/codeable-concept.json | ok | R4 Datatypes | every element
+todo complex/coding.json | ok | R4 Datatypes | every element
+todo complex/contact-point.json | ok | R4 Datatypes | every element
+todo complex/element.json | ok | R4 Element | id and extension on a complex type
+todo complex/extension.json | ok | R4 Extensibility | every element
+todo complex/human-name.json | ok | R4 Datatypes | every element
+todo complex/identifier.json | ok | R4 Datatypes | every element
+todo complex/meta.json | ok | R4 Resource | every element
+todo complex/period.json | ok | R4 Datatypes | every element
+todo complex/quantity.json | ok | R4 Datatypes | every element
+todo complex/range.json | ok | R4 Datatypes | every element
+todo complex/ratio.json | ok | R4 Datatypes | every element
+todo complex/reference.json | ok | R4 References | every element
+todo complex/sampled-data.json | ok | R4 Datatypes | every element
+
+# Choices
+todo choice/patient-deceased-boolean.json | ok | R4 Patient | deceasedBoolean
+todo choice/patient-deceased-date-time.json | ok | R4 Patient | deceasedDateTime
+todo choice/patient-multiple-birth-boolean.json | ok | R4 Patient | multipleBirthBoolean
+todo choice/patient-multiple-birth-integer.json | ok | R4 Patient | multipleBirthInteger
+todo choice/observation-effective-date-time.json | ok | R4 Observation | effectiveDateTime
+todo choice/observation-effective-period.json | ok | R4 Observation | effectivePeriod
+todo choice/observation-effective-timing.json | ok | R4 Observation | effectiveTiming, kept raw
+todo choice/observation-effective-instant.json | ok | R4 Observation | effectiveInstant
+todo choice/observation-value-quantity.json | ok | R4 Observation | valueQuantity
+todo choice/observation-value-codeable-concept.json | ok | R4 Observation | valueCodeableConcept
+todo choice/observation-value-string.json | ok | R4 Observation | valueString
+todo choice/observation-value-boolean.json | ok | R4 Observation | valueBoolean
+todo choice/observation-value-integer.json | ok | R4 Observation | valueInteger
+todo choice/observation-value-range.json | ok | R4 Observation | valueRange
+todo choice/observation-value-ratio.json | ok | R4 Observation | valueRatio
+todo choice/observation-value-sampled-data.json | ok | R4 Observation | valueSampledData
+todo choice/observation-value-time.json | ok | R4 Observation | valueTime
+todo choice/observation-value-date-time.json | ok | R4 Observation | valueDateTime
+todo choice/observation-value-period.json | ok | R4 Observation | valuePeriod
+todo choice/component-value.json | ok | R4 Observation | every component value
+todo choice/annotation-author.json | ok | R4 Datatypes | every annotation author
+todo choice/extension-value-primitive.json | ok | R4 Extensibility | every primitive we parse
+todo choice/extension-value-complex.json | ok | R4 Extensibility | every complex type we parse
+todo choice/extension-value-raw.json | ok | R4 Extensibility | every type kept raw
+
+# Kept as raw JSON
+todo raw/text.json | ok | R4 Narrative | text
+todo raw/contained.json | ok | R4 References | unsupported resource, number text
+
+# Arrays
+todo array/one-item.json | ok | R4 JSON | stays an array
+todo array/many-items.json | ok | R4 JSON | order, duplicates
+
+# Primitive metadata
+todo metadata/value-and-metadata.json | ok | R4 JSON | birthDate with _birthDate
+todo metadata/metadata-only.json | ok | R4 JSON | _birthDate alone
+todo metadata/metadata-first.json | ok | R4 JSON | _birthDate before birthDate
+todo metadata/boolean.json | ok | R4 JSON | on a boolean
+todo metadata/choice.json | ok | R4 JSON | on a choice
+todo metadata/choice-metadata-only.json | ok | R4 JSON | choice with no value
+todo metadata/array-aligned.json | ok | R4 JSON | both arrays full
+todo metadata/array-metadata-gap.json | ok | R4 JSON | null in _given
+todo metadata/array-value-gap.json | ok | R4 JSON | null in given
+todo metadata/array-metadata-only.json | ok | R4 JSON | _given alone
+todo metadata/extension-value.json | ok | R4 JSON | extension with only _valueString
+
+# Extensions
+todo extension/simple.json | ok | R4 Extensibility | one value
+todo extension/complex.json | ok | R4 Extensibility | two parts
+todo extension/nested.json | ok | R4 Extensibility | three levels
+todo extension/several.json | ok | R4 Extensibility | same url twice, order
+todo extension/modifier.json | ok | R4 Extensibility | modifierExtension on a resource
+todo extension/on-value.json | ok | R4 Extensibility | extension inside an extension's value
+todo extension/url-text.json | ok | R4 Extensibility | url kept exactly
+
+# Limits
+todo limit/nesting-100.json | ok | Spec | 100 levels

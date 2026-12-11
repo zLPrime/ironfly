@@ -1,0 +1,13 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: integer = 0
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: integer = -1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: integer = 2147483647
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: integer = -2147483648

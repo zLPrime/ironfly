@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "maritalStatus": {"coding": [{"code": "M"}, {"code": "married"}], "text": "Married"}
+}

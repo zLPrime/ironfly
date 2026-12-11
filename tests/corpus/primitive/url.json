@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "photo": [{"url": "https://example.org/a.png"}, {"url": "mailto:a@example.org"}]
+}

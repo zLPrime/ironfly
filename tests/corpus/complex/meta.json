@@ -1,0 +1,11 @@
+{
+  "resourceType": "Patient",
+  "meta": {
+    "versionId": "2",
+    "lastUpdated": "2016-03-28T10:00:00Z",
+    "source": "http://example.org/s",
+    "profile": ["http://example.org/p"],
+    "security": [{"code": "R"}],
+    "tag": [{"code": "t"}]
+  }
+}

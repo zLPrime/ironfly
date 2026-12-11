@@ -1,0 +1,9 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  value[x]: Range
+    low: Quantity
+      value: decimal = 1.0
+    high: Quantity
+      value: decimal = 2.0

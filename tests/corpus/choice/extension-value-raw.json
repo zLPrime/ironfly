@@ -1,0 +1,41 @@
+{
+  "resourceType": "Patient",
+  "extension": [
+    {"url": "http://example.org/x", "valueOid": "urn:oid:1.2.3"},
+    {
+      "url": "http://example.org/x",
+      "valueUuid": "urn:uuid:53fefa32-fcbb-4ff8-8a92-55ee120877b7"
+    },
+    {"url": "http://example.org/x", "valueAge": {"value": 30, "code": "a"}},
+    {"url": "http://example.org/x", "valueCount": {"value": 3, "code": "1"}},
+    {"url": "http://example.org/x", "valueDistance": {"value": 5, "code": "km"}},
+    {"url": "http://example.org/x", "valueDuration": {"value": 2, "code": "h"}},
+    {
+      "url": "http://example.org/x",
+      "valueMoney": {"value": 9.90, "currency": "EUR"}
+    },
+    {
+      "url": "http://example.org/x",
+      "valueSignature": {"when": "2015-02-07T13:28:17Z"}
+    },
+    {"url": "http://example.org/x", "valueTiming": {"event": ["2016"]}},
+    {"url": "http://example.org/x", "valueContactDetail": {"name": "Ann"}},
+    {
+      "url": "http://example.org/x",
+      "valueContributor": {"type": "author", "name": "Ann"}
+    },
+    {"url": "http://example.org/x", "valueDataRequirement": {"type": "Patient"}},
+    {"url": "http://example.org/x", "valueExpression": {"language": "text/cql"}},
+    {
+      "url": "http://example.org/x",
+      "valueParameterDefinition": {"use": "in", "type": "string"}
+    },
+    {"url": "http://example.org/x", "valueRelatedArtifact": {"type": "citation"}},
+    {
+      "url": "http://example.org/x",
+      "valueTriggerDefinition": {"type": "named-event"}
+    },
+    {"url": "http://example.org/x", "valueUsageContext": {"code": {"code": "age"}}},
+    {"url": "http://example.org/x", "valueDosage": {"text": "daily"}}
+  ]
+}

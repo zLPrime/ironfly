@@ -1,0 +1,3 @@
+Patient
+  active: boolean = true
+  gender: code = male

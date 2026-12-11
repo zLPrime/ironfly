@@ -1,0 +1,5 @@
+Patient
+  name: HumanName
+    family: string = Smith
+  name: HumanName
+    family: string = Jones

@@ -1,0 +1,10 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = test
+  value[x]: Quantity
+    value: decimal = 75.50
+    comparator: code = <
+    unit: string = kg
+    system: uri = http://unitsofmeasure.org
+    code: code = kg

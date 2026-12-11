@@ -1,0 +1,4 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight

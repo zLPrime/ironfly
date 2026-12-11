@@ -1,0 +1,5 @@
+Patient
+  telecom: ContactPoint
+    rank: positiveInt = 1
+  telecom: ContactPoint
+    rank: positiveInt = 2147483647

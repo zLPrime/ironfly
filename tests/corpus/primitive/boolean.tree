@@ -1,0 +1,5 @@
+Patient
+  communication: BackboneElement
+    preferred: boolean = true
+  communication: BackboneElement
+    preferred: boolean = false

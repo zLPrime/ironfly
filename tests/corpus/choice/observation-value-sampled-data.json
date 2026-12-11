@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "test"},
+  "valueSampledData": {"origin": {"value": 0}, "period": 1, "dimensions": 1}
+}

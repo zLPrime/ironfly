@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "test"},
+  "effectivePeriod": {"start": "2016-03-28", "end": "2016-03-29T10:00:00Z"}
+}

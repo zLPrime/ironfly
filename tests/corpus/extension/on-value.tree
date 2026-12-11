@@ -1,0 +1,8 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Period
+      extension: Extension
+        url: uri = http://example.org/x
+        value[x]: string = a
+      start: dateTime = 2016

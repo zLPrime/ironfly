@@ -1,0 +1,8 @@
+{
+  "resourceType": "Patient",
+  "maritalStatus": {
+    "id": "m1",
+    "extension": [{"url": "http://example.org/x", "valueString": "a"}],
+    "text": "Married"
+  }
+}

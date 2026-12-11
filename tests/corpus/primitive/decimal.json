@@ -1,0 +1,16 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "test"},
+  "referenceRange": [
+    {"low": {"value": 75}},
+    {"low": {"value": 75.5}},
+    {"low": {"value": 75.50}},
+    {"low": {"value": 0.001}},
+    {"low": {"value": -1.0}},
+    {"low": {"value": 0}},
+    {"low": {"value": 1.50e2}},
+    {"low": {"value": 1E-3}},
+    {"low": {"value": 3.14159265358979323846}}
+  ]
+}

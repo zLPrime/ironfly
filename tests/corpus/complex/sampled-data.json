@@ -1,0 +1,14 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "test"},
+  "valueSampledData": {
+    "origin": {"value": 0},
+    "period": 10.0,
+    "factor": 1.50,
+    "lowerLimit": -5,
+    "upperLimit": 5,
+    "dimensions": 1,
+    "data": "1 2 E U L"
+  }
+}

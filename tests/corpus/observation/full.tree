@@ -1,0 +1,66 @@
+Observation
+  identifier: Identifier
+    value: string = o1
+  basedOn: Reference
+    reference: string = ServiceRequest/1
+  partOf: Reference
+    reference: string = Procedure/1
+  status: code = final
+  category: CodeableConcept
+    text: string = Vital signs
+  code: CodeableConcept
+    text: string = Weight
+  subject: Reference
+    reference: string = Patient/1
+  focus: Reference
+    reference: string = Device/1
+  encounter: Reference
+    reference: string = Encounter/1
+  effective[x]: dateTime = 2016-03-28
+  issued: instant = 2016-03-28T10:00:00Z
+  performer: Reference
+    reference: string = Practitioner/1
+  value[x]: Quantity
+    value: decimal = 75.50
+    unit: string = kg
+  dataAbsentReason: CodeableConcept
+    text: string = Unknown
+  interpretation: CodeableConcept
+    text: string = Normal
+  note: Annotation
+    text: markdown = Weighed twice
+  bodySite: CodeableConcept
+    text: string = Body
+  method: CodeableConcept
+    text: string = Scale
+  specimen: Reference
+    reference: string = Specimen/1
+  device: Reference
+    reference: string = Device/2
+  referenceRange: BackboneElement
+    low: Quantity
+      value: decimal = 50
+    high: Quantity
+      value: decimal = 90
+    type: CodeableConcept
+      text: string = Normal
+    appliesTo: CodeableConcept
+      text: string = Adult
+    age: Range
+      low: Quantity
+        value: decimal = 18
+    text: string = 50 to 90
+  hasMember: Reference
+    reference: string = Observation/2
+  derivedFrom: Reference
+    reference: string = Media/1
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = Part
+    value[x]: integer = 1
+    dataAbsentReason: CodeableConcept
+      text: string = Unknown
+    interpretation: CodeableConcept
+      text: string = Low
+    referenceRange: BackboneElement
+      text: string = 0 to 2
