@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 6, step 2.
+**Now:** stage 6, step 3.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 

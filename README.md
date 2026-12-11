@@ -1,0 +1,60 @@
+# Ironfly
+
+Reads FHIR R4 JSON into a tree and writes it back without losing anything.
+
+```rust
+let json = r#"{"resourceType":"Observation","status":"final","valueQuantity":{"value":75.50,"unit":"kg"}}"#;
+let resource = ironfly::parse(json).unwrap();
+
+print!("{resource}");
+assert_eq!(resource.to_json(), json); // Still 75.50, not 75.5.
+```
+
+prints
+
+```text
+Observation
+  status: code = final
+  value[x]: Quantity
+    value: decimal = 75.50
+    unit: string = kg
+```
+
+## Errors
+
+The parser stops at the first error, and never repairs or drops input:
+
+```rust
+let error = ironfly::parse(r#"{"resourceType":"Patient","birthDate":"yesterday"}"#).unwrap_err();
+
+assert_eq!(error.category, "INVALID_PRIMITIVE");
+assert_eq!(error.path, "Patient.birthDate");
+assert_eq!(error.message, "not a valid date");
+```
+
+[docs/spec.md](docs/spec.md) lists the categories.
+
+## Limits
+
+- It reads Patient and Observation. `meta/r4.txt` lists what it knows.
+- Elements of other types, such as `text` and `contained`, stay raw JSON.
+- It parses but doesn't validate: a missing `status` is fine.
+- The tree can be printed, but its elements can't be read from code yet.
+
+## Use
+
+It isn't published, so use its path. It needs Rust 1.88.
+
+```toml
+[dependencies]
+ironfly = { path = "../ironfly" }
+```
+
+## Test
+
+```sh
+cargo test                   # Every case, offline
+dotnet run tests/firely.cs   # The same files through Firely; needs .NET 10
+```
+
+[docs/test-stand.md](docs/test-stand.md) explains the cases.

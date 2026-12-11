@@ -1,4 +1,4 @@
-//! A FHIR R4 JSON parser and resource model.
+#![doc = include_str!("../README.md")]
 
 mod json;
 mod meta;
