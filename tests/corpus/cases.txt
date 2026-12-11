@@ -86,17 +86,17 @@ array/one-item.json | ok | R4 JSON | stays an array
 array/many-items.json | ok | R4 JSON | order, duplicates
 
 # Primitive metadata
-todo metadata/value-and-metadata.json | ok | R4 JSON | birthDate with _birthDate
-todo metadata/metadata-only.json | ok | R4 JSON | _birthDate alone
-todo metadata/metadata-first.json | ok | R4 JSON | _birthDate before birthDate
-todo metadata/boolean.json | ok | R4 JSON | on a boolean
-todo metadata/choice.json | ok | R4 JSON | on a choice
-todo metadata/choice-metadata-only.json | ok | R4 JSON | choice with no value
-todo metadata/array-aligned.json | ok | R4 JSON | both arrays full
-todo metadata/array-metadata-gap.json | ok | R4 JSON | null in _given
-todo metadata/array-value-gap.json | ok | R4 JSON | null in given
-todo metadata/array-metadata-only.json | ok | R4 JSON | _given alone
-todo metadata/extension-value.json | ok | R4 JSON | extension with only _valueString
+metadata/value-and-metadata.json | ok | R4 JSON | birthDate with _birthDate
+metadata/metadata-only.json | ok | R4 JSON | _birthDate alone
+metadata/metadata-first.json | ok | R4 JSON | _birthDate before birthDate
+metadata/boolean.json | ok | R4 JSON | on a boolean
+metadata/choice.json | ok | R4 JSON | on a choice
+metadata/choice-metadata-only.json | ok | R4 JSON | choice with no value
+metadata/array-aligned.json | ok | R4 JSON | both arrays full
+metadata/array-metadata-gap.json | ok | R4 JSON | null in _given
+metadata/array-value-gap.json | ok | R4 JSON | null in given
+metadata/array-metadata-only.json | ok | R4 JSON | _given alone
+metadata/extension-value.json | ok | R4 JSON | extension with only _valueString
 
 # Extensions
 extension/simple.json | ok | R4 Extensibility | one value
@@ -152,7 +152,7 @@ invalid/number-for-string.json | INVALID_TYPE Patient.name.family | R4 JSON | nu
 invalid/string-for-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | string for a CodeableConcept
 invalid/string-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | string for a HumanName
 invalid/object-for-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | object for a date
-todo invalid/string-for-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | string for _birthDate
+invalid/string-for-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | string for _birthDate
 invalid/null-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for a primitive
 invalid/null-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | null for an object
 invalid/null-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | null for a HumanName
@@ -169,7 +169,7 @@ invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | o
 invalid/two-deceased.json | MULTIPLE_CHOICES Patient.deceased[x] | R4 Formats | only one deceased[x]
 invalid/two-component-values.json | MULTIPLE_CHOICES Observation.component.value[x] | R4 Formats | in a component
 invalid/two-extension-values.json | MULTIPLE_CHOICES Patient.extension.value[x] | R4 Extensibility | in an extension
-todo invalid/value-and-other-metadata.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | valueString and _valueInteger
+invalid/value-and-other-metadata.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | valueString and _valueInteger
 
 # Errors: cardinality
 invalid/array-for-one.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for a 0..1 primitive
@@ -178,9 +178,9 @@ invalid/object-for-many.json | INVALID_CARDINALITY Patient.name | R4 JSON | obje
 invalid/string-for-many.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | string for a 0..* primitive
 invalid/empty-array.json | INVALID_CARDINALITY Patient.name | R4 JSON | empty array of objects
 invalid/empty-primitive-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | empty array of primitives
-todo invalid/array-for-metadata.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for _birthDate
-todo invalid/object-for-metadata-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | object for _given
-todo invalid/metadata-length.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | given and _given differ in length
+invalid/array-for-metadata.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for _birthDate
+invalid/object-for-metadata-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | object for _given
+invalid/metadata-length.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | given and _given differ in length
 invalid/array-for-choice.json | INVALID_CARDINALITY Observation.value[x] | R4 JSON | array for a choice
 
 # Errors: primitive format
@@ -209,7 +209,7 @@ invalid/canonical-space.json | INVALID_PRIMITIVE Patient.meta.profile | R4 Datat
 invalid/base64-character.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not base64
 invalid/base64-length.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not a multiple of 4
 invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name.given | R4 Datatypes | second item is empty
-todo invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.extension.value[x] | R4 Datatypes | inside _birthDate
+invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.extension.value[x] | R4 Datatypes | inside _birthDate
 
 # Errors: extension
 invalid/extension-no-url.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | no url
@@ -217,30 +217,30 @@ invalid/extension-no-content.json | INVALID_EXTENSION Patient.extension | R4 Ext
 invalid/extension-value-and-nested.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | value and nested extensions
 invalid/nested-extension-no-url.json | INVALID_EXTENSION Patient.extension.extension | R4 Extensibility | no url inside
 invalid/modifier-extension-no-url.json | INVALID_EXTENSION Patient.modifierExtension | R4 Extensibility | no url
-todo invalid/metadata-extension-no-url.json | INVALID_EXTENSION Patient.birthDate.extension | R4 Extensibility | no url in _birthDate
+invalid/metadata-extension-no-url.json | INVALID_EXTENSION Patient.birthDate.extension | R4 Extensibility | no url in _birthDate
 
 # Official examples, from https://hl7.org/fhir/R4/examples-json.zip
-todo official/json-edge-cases.json | ok | R4 Patient examples | round-trip
+official/json-edge-cases.json | ok | R4 Patient examples | round-trip
 official/patient-example-a.json | ok | R4 Patient examples | round-trip
 official/patient-example-animal.json | ok | R4 Patient examples | round-trip
-todo official/patient-example-b.json | ok | R4 Patient examples | round-trip
+official/patient-example-b.json | ok | R4 Patient examples | round-trip
 official/patient-example-c.json | ok | R4 Patient examples | round-trip
 official/patient-example-chinese.json | ok | R4 Patient examples | round-trip
 official/patient-example-d.json | ok | R4 Patient examples | round-trip
-todo official/patient-example-dicom.json | ok | R4 Patient examples | round-trip
+official/patient-example-dicom.json | ok | R4 Patient examples | round-trip
 official/patient-example-f001-pieter.json | ok | R4 Patient examples | round-trip
 official/patient-example-f201-roel.json | ok | R4 Patient examples | round-trip
 official/patient-example-ihe-pcd.json | ok | R4 Patient examples | round-trip
 official/patient-example-infant-fetal.json | ok | R4 Patient examples | round-trip
 official/patient-example-infant-mom.json | ok | R4 Patient examples | round-trip
-todo official/patient-example-infant-twin-1.json | ok | R4 Patient examples | round-trip
-todo official/patient-example-infant-twin-2.json | ok | R4 Patient examples | round-trip
+official/patient-example-infant-twin-1.json | ok | R4 Patient examples | round-trip
+official/patient-example-infant-twin-2.json | ok | R4 Patient examples | round-trip
 official/patient-example-mom.json | ok | R4 Patient examples | round-trip
-todo official/patient-example-newborn.json | ok | R4 Patient examples | round-trip
+official/patient-example-newborn.json | ok | R4 Patient examples | round-trip
 official/patient-example-proband.json | ok | R4 Patient examples | round-trip
 official/patient-example-xcda.json | ok | R4 Patient examples | round-trip
 official/patient-example-xds.json | ok | R4 Patient examples | round-trip
-todo official/patient-example.json | ok | R4 Patient examples | round-trip
+official/patient-example.json | ok | R4 Patient examples | round-trip
 official/patient-genetics-example1.json | ok | R4 Patient examples | round-trip
 official/patient-glossy-example.json | ok | R4 Patient examples | round-trip
 official/observation-decimal.json | ok | R4 Observation examples | round-trip

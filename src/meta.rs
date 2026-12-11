@@ -18,6 +18,8 @@ pub struct Definition {
     pub name: &'static str,
     /// Such as `given` or `valueDateTime`.
     pub json_name: String,
+    /// Such as `_given`, for primitive types only.
+    pub metadata_name: Option<String>,
     pub repeats: bool,
     pub type_name: &'static str,
 }
@@ -37,11 +39,22 @@ fn load() -> HashMap<&'static str, Type> {
         let name = next();
         if line.starts_with(' ') {
             let repeats = next().ends_with('*');
-            let definitions = words.map(|type_name| Definition {
-                name,
-                json_name: json_name(name, type_name),
-                repeats,
-                type_name,
+            let (name, can_have_metadata) = match name.strip_prefix('@') {
+                Some(name) => (name, false),
+                None => (name, true),
+            };
+            let definitions = words.map(|type_name| {
+                let json_name = json_name(name, type_name);
+                // This includes `oid` and `uuid`, which are kept raw.
+                let is_primitive = type_name.starts_with(char::is_lowercase);
+                Definition {
+                    name,
+                    metadata_name: (is_primitive && can_have_metadata)
+                        .then(|| format!("_{json_name}")),
+                    json_name,
+                    repeats,
+                    type_name,
+                }
             });
             let current = types.entry(current).or_default();
             current.elements.extend(definitions);

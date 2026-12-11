@@ -35,20 +35,35 @@ fn parse_fields(
     path: &str,
 ) -> Result<Vec<Element>, Error> {
     let mut elements: Vec<Element> = Vec::new();
-    for (key, json) in fields {
+    for (key, _) in fields {
         let definition = find(parent, key, path)?;
         let name = definition.name;
         let path = format!("{path}.{name}");
-        // Keys are unique, so only a choice can come twice.
-        if elements.iter().any(|e| e.definition.name == name) {
+        if let Some(earlier) = elements.iter().find(|e| e.definition.name == name) {
+            if earlier.definition.json_name == definition.json_name {
+                continue; // `birthDate` was read along with `_birthDate`.
+            }
             return Err(error("MULTIPLE_CHOICES", &path, &format!("also {key}")));
         }
+        let get = |name: &String| {
+            let field = fields.iter().find(|(key, _)| key == name);
+            field.map(|(_, json)| json)
+        };
+        let values = items(definition, get(&definition.json_name), &path)?;
+        let metadata = definition.metadata_name.as_ref().and_then(get);
+        let metadata = items(definition, metadata, &path)?;
+        if !values.is_empty() && !metadata.is_empty() && values.len() != metadata.len() {
+            let message = format!("{} values, {} metadata", values.len(), metadata.len());
+            return Err(error("INVALID_CARDINALITY", &path, &message));
+        }
         let type_name = definition.type_name;
-        for item in items(definition, json, &path)? {
+        for i in 0..values.len().max(metadata.len()) {
+            let (value, metadata) = (values.get(i), metadata.get(i));
             elements.push(Element {
                 definition,
                 type_name: meta::find(type_name).map_or(type_name, |t| t.shown_name),
-                value: parse_value(type_name, item, &path)?,
+                value: parse_item(type_name, value, metadata, &path)?,
+                metadata: parse_item("Element", metadata, value, &path)?,
             });
         }
     }
@@ -56,7 +71,8 @@ fn parse_fields(
 }
 
 fn find(parent: &'static Type, key: &str, path: &str) -> Result<&'static Definition, Error> {
-    if let Some(definition) = parent.elements.iter().find(|d| d.json_name == key) {
+    let has_key = |d: &&Definition| d.json_name == key || d.metadata_name.as_deref() == Some(key);
+    if let Some(definition) = parent.elements.iter().find(has_key) {
         return Ok(definition);
     }
     let is_choice = |d: &&Definition| {
@@ -79,9 +95,12 @@ fn find(parent: &'static Type, key: &str, path: &str) -> Result<&'static Definit
 /// The array's items, or just `json` if the element doesn't repeat.
 fn items<'a, 'b>(
     definition: &Definition,
-    json: &'b Json<'a>,
+    json: Option<&'b Json<'a>>,
     path: &str,
 ) -> Result<&'b [Json<'a>], Error> {
+    let Some(json) = json else {
+        return Ok(&[]);
+    };
     let wrong_count = |message| Err(error("INVALID_CARDINALITY", path, message));
     match (&json.kind, definition.repeats) {
         (Kind::Null, _) => Err(error("INVALID_TYPE", path, "null")),
@@ -90,6 +109,21 @@ fn items<'a, 'b>(
         (_, true) => wrong_count("not an array"),
         (Kind::Array(_), false) => wrong_count("an array"),
         (_, false) => Ok(slice::from_ref(json)),
+    }
+}
+
+/// `other` is the item's value if `json` is its metadata, and the reverse.
+fn parse_item(
+    type_name: &str,
+    json: Option<&Json>,
+    other: Option<&Json>,
+    path: &str,
+) -> Result<Option<Value>, Error> {
+    let is_null = |json: &Json| matches!(json.kind, Kind::Null);
+    match (json, other) {
+        (None, _) => Ok(None),
+        (Some(json), Some(other)) if is_null(json) && !is_null(other) => Ok(Some(Value::Null)),
+        (Some(json), _) => parse_value(type_name, json, path).map(Some),
     }
 }
 

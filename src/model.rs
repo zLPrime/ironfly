@@ -15,7 +15,9 @@ pub struct Resource {
 pub(crate) struct Element {
     pub definition: &'static Definition,
     pub type_name: &'static str,
-    pub value: Value,
+    /// `None` if the JSON only has metadata, such as `_birthDate`.
+    pub value: Option<Value>,
+    pub metadata: Option<Value>,
 }
 
 #[derive(Debug)]
@@ -24,6 +26,8 @@ pub(crate) enum Value {
     Primitive(String),
     Raw(String),
     Complex(Vec<Element>),
+    /// Fills a gap in an array.
+    Null,
 }
 
 impl Resource {
@@ -40,22 +44,35 @@ fn json_fields(elements: &[Element]) -> Vec<String> {
         let Some(definition) = items.first().map(|i| i.definition) else {
             continue; // Never happens: a chunk has at least one item.
         };
-        let values: Vec<_> = items.iter().map(|i| i.value.to_json()).collect();
-        let values = values.join(",");
-        let name = &definition.json_name;
-        fields.push(if definition.repeats {
-            format!("\"{name}\":[{values}]")
-        } else {
-            format!("\"{name}\":{values}")
-        });
+        let values = items.iter().filter_map(|i| i.value.as_ref());
+        let metadata = items.iter().filter_map(|i| i.metadata.as_ref());
+        fields.extend(json_field(definition, &definition.json_name, values));
+        if let Some(name) = &definition.metadata_name {
+            fields.extend(json_field(definition, name, metadata));
+        }
     }
     fields
+}
+
+fn json_field<'a>(
+    definition: &Definition,
+    name: &str,
+    values: impl Iterator<Item = &'a Value>,
+) -> Option<String> {
+    let values: Vec<_> = values.map(Value::to_json).collect();
+    let is_absent = values.is_empty();
+    let mut text = values.join(",");
+    if definition.repeats {
+        text = format!("[{text}]");
+    }
+    (!is_absent).then(|| format!("\"{name}\":{text}"))
 }
 
 impl Value {
     fn to_json(&self) -> String {
         match self {
             Value::Primitive(text) | Value::Raw(text) => text.clone(),
+            Value::Null => "null".into(),
             Value::Complex(elements) => format!("{{{}}}", json_fields(elements).join(",")),
         }
     }
@@ -73,13 +90,15 @@ fn write_tree(f: &mut fmt::Formatter, elements: &[Element], indent: &str) -> fmt
         let name = element.definition.name;
         write!(f, "{indent}{name}: {}", element.type_name)?;
         match &element.value {
-            Value::Primitive(text) => {
+            Some(Value::Primitive(text)) => {
                 let unquoted = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
                 writeln!(f, " = {}", unquoted.unwrap_or(text))?;
             }
-            Value::Raw(text) => writeln!(f, " = {text}")?,
-            Value::Complex(children) => {
-                writeln!(f)?;
+            Some(Value::Raw(text)) => writeln!(f, " = {text}")?,
+            Some(Value::Complex(_) | Value::Null) | None => writeln!(f)?,
+        }
+        for value in [&element.value, &element.metadata] {
+            if let Some(Value::Complex(children)) = value {
                 write_tree(f, children, &format!("{indent}  "))?;
             }
         }

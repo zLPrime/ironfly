@@ -1,17 +1,18 @@
 # Each type and its base type, then its own elements: name, how many, type.
 # A choice, such as value[x], has several types.
+# An element with @, such as @url, can't have metadata, such as _url.
 # A type that isn't listed here is kept as raw JSON, unless it is a primitive.
 # A type with a dot, such as Patient.contact, is shown as its base type.
 
 Element
-  id         0..1  string
+  @id        0..1  string
   extension  0..*  Extension
 
 BackboneElement  Element
   modifierExtension  0..*  Extension
 
 DomainResource
-  id                 0..1  id
+  @id                0..1  id
   meta               0..1  Meta
   implicitRules      0..1  uri
   language           0..1  code
@@ -142,7 +143,7 @@ ContactPoint  Element
   period  0..1  Period
 
 Extension  Element
-  url       1..1  uri
+  @url      1..1  uri
   value[x]  0..1  base64Binary boolean canonical code date dateTime decimal id instant integer markdown oid positiveInt string time unsignedInt uri url uuid Address Age Annotation Attachment CodeableConcept Coding ContactPoint Count Distance Duration HumanName Identifier Money Period Quantity Range Ratio Reference SampledData Signature Timing ContactDetail Contributor DataRequirement Expression ParameterDefinition RelatedArtifact TriggerDefinition UsageContext Dosage Meta
 
 HumanName  Element
