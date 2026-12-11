@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 4, step 3.
+**Now:** stage 5, not started.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
@@ -10,11 +10,8 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when every disagreement is settled against the specification.
 - [x] **3. Patient.** Metadata, model, parser, writer for ordinary elements.
   Done when the basic Patient, array and decimal cases pass.
-- [ ] **4. Observation.** Choice elements and nested components.
+- [x] **4. Observation.** Choice elements and nested components.
   Done when the Observation and choice cases pass.
-  - [x] 1. Choice elements, with Patient's
-  - [x] 2. The choice elements of Observation and Annotation
-  - [x] 3. Observation's components
 - [ ] **5. Extensions.** Extensions and primitive metadata.
   Done when no case is `todo`, including the official examples.
 - [ ] **6. Finish.** README, CI, HL7 validator (needs Java).
