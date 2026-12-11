@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 3, step 6.
+**Now:** stage 4, not started.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
@@ -8,14 +8,8 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when `cargo test` reads every case and all are `todo`.
 - [x] **2. Firely check.** A small .NET program that round-trips the test files.
   Done when every disagreement is settled against the specification.
-- [ ] **3. Patient.** Metadata, model, parser, writer for ordinary elements.
+- [x] **3. Patient.** Metadata, model, parser, writer for ordinary elements.
   Done when the basic Patient, array and decimal cases pass.
-  - [x] 1. JSON reader: bad syntax, duplicate keys, nesting
-  - [x] 2. Metadata file and its reader
-  - [x] 3. Model, parser and writer, with Patient's simplest elements
-  - [x] 4. Primitive formats
-  - [x] 5. The rest of Patient's ordinary elements
-  - [ ] 6. Observation's ordinary elements
 - [ ] **4. Observation.** Choice elements and nested components.
   Done when the Observation and choice cases pass.
 - [ ] **5. Extensions.** Extensions and primitive metadata.
