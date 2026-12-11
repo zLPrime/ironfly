@@ -1,0 +1,38 @@
+# Ironfly
+
+A FHIR R4 JSON parser and resource model in Rust.
+
+- [docs/plan.md](docs/plan.md): stages and progress. Read it first; update it when a step is done.
+- [docs/spec.md](docs/spec.md): what to build.
+- [docs/test-stand.md](docs/test-stand.md): how it is tested.
+- `docs/originals/`: history. The files above replace it.
+
+## Code
+
+- One purpose per change, under 200 lines excluding test files.
+- Write the least code that passes the tests. No abstraction before its second use.
+- No resource names in `src/`. They belong in `meta/r4.txt`.
+- Ask before adding a dependency.
+- Never panic on input. Never silently drop or fix it.
+
+## Comments and docs
+
+- Comment only to explain why, such as an odd FHIR rule.
+- Concrete and short. Show an example first, then explain.
+- Commit messages are one short line. Add a body only if the reason isn't obvious.
+- No new documents without asking. The README stays under 100 lines.
+
+## Tests
+
+- Write the failing test file first.
+- Change an expected result only with a link to the FHIR specification.
+- Before calling work done, run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
+
+## Commits
+
+- Commit to `main` after each finished step in the plan, without asking.
+- Ask before pushing.
+
+## Conflicts
+
+The FHIR specification wins, then our documents, then Firely and the HL7 validator. If our documents conflict, ask.

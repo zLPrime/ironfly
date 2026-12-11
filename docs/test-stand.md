@@ -1,0 +1,40 @@
+# Test stand
+
+## How a test works
+
+Test files live in `tests/corpus/`. Each has one line in `cases.txt`:
+
+```text
+# file                  | expect                                | source       | checks
+patient/two-names.json  | ok                                    | R4 Patient   | name order
+invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats   | only one value[x]
+```
+
+`cargo test` runs every case, offline:
+
+- **`ok`:** parse, write, and compare with the input. Property order may differ; number text may not.
+- **An error:** category and path must match.
+- **`todo` in front:** not built yet. The run fails if it passes, so old marks get removed.
+
+Round-trip alone would pass a parser that only copies JSON. So our own valid files also have a `.tree` file with the expected tree, in the format shown in [spec.md](spec.md).
+
+## What to cover
+
+| Area | Cases |
+|---|---|
+| Basics | Simplest Patient and Observation, every primitive, every complex type |
+| Choices | Every alternative of each choice element |
+| Arrays | One item, many items, order, empty |
+| Decimals | `75`, `75.5`, `75.50`, `0.001`, `-1.0` |
+| Primitive metadata | Value and metadata, metadata only, arrays with gaps |
+| Extensions | Simple, complex, nested, several, modifier |
+| Errors | Every category in the spec |
+| Realistic | All official R4 Patient and Observation examples |
+
+## Who decides what is right
+
+1. **The R4 specification** has the final word.
+2. **Firely** round-trips the same files. It checks our tests before our parser exists.
+3. **The HL7 validator** confirms that valid files are valid FHIR.
+
+Firely and the validator run on demand, with pinned versions. If they disagree with us, check the specification. Never change an expected result just to make tools agree.
