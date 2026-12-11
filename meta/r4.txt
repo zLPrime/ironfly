@@ -75,6 +75,7 @@ Observation  DomainResource
   referenceRange    0..*  Observation.referenceRange
   hasMember         0..*  Reference
   derivedFrom       0..*  Reference
+  component         0..*  Observation.component
 
 Observation.referenceRange  BackboneElement
   low        0..1  Quantity
@@ -83,6 +84,13 @@ Observation.referenceRange  BackboneElement
   appliesTo  0..*  CodeableConcept
   age        0..1  Range
   text       0..1  string
+
+Observation.component  BackboneElement
+  code              1..1  CodeableConcept
+  value[x]          0..1  Quantity CodeableConcept string boolean integer Range Ratio SampledData time dateTime Period
+  dataAbsentReason  0..1  CodeableConcept
+  interpretation    0..*  CodeableConcept
+  referenceRange    0..*  Observation.referenceRange
 
 Address  Element
   use         0..1  code

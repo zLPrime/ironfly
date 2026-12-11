@@ -14,7 +14,7 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when the Observation and choice cases pass.
   - [x] 1. Choice elements, with Patient's
   - [x] 2. The choice elements of Observation and Annotation
-  - [ ] 3. Observation's components
+  - [x] 3. Observation's components
 - [ ] **5. Extensions.** Extensions and primitive metadata.
   Done when no case is `todo`, including the official examples.
 - [ ] **6. Finish.** README, CI, HL7 validator (needs Java).

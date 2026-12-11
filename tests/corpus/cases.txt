@@ -8,9 +8,9 @@ patient/resource-elements.json | ok | R4 Resource | elements shared by all resou
 patient/property-order.json | ok | R4 JSON | resourceType last
 patient/missing-required.json | ok | R4 Patient | link without other and type
 observation/minimal.json | ok | R4 Observation | only required elements
-todo observation/full.json | ok | R4 Observation | every Observation element
+observation/full.json | ok | R4 Observation | every Observation element
 observation/missing-required.json | ok | R4 Observation | no status or code
-todo observation/components.json | ok | R4 Observation | component order
+observation/components.json | ok | R4 Observation | component order
 
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
@@ -71,7 +71,7 @@ choice/observation-value-sampled-data.json | ok | R4 Observation | valueSampledD
 choice/observation-value-time.json | ok | R4 Observation | valueTime
 choice/observation-value-date-time.json | ok | R4 Observation | valueDateTime
 choice/observation-value-period.json | ok | R4 Observation | valuePeriod
-todo choice/component-value.json | ok | R4 Observation | every component value
+choice/component-value.json | ok | R4 Observation | every component value
 choice/annotation-author.json | ok | R4 Datatypes | every annotation author
 todo choice/extension-value-primitive.json | ok | R4 Extensibility | every primitive we parse
 todo choice/extension-value-complex.json | ok | R4 Extensibility | every complex type we parse
@@ -162,12 +162,12 @@ invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name.given | R4 JSON | n
 # Errors: choice
 invalid/choice-type.json | INVALID_CHOICE Observation.value[x] | R4 Observation | type not allowed
 invalid/choice-type-patient.json | INVALID_CHOICE Patient.multipleBirth[x] | R4 Patient | type not allowed
-todo invalid/choice-type-component.json | INVALID_CHOICE Observation.component.value[x] | R4 Observation | type not allowed in a component
+invalid/choice-type-component.json | INVALID_CHOICE Observation.component.value[x] | R4 Observation | type not allowed in a component
 
 # Errors: several choices
 invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | only one value[x]
 invalid/two-deceased.json | MULTIPLE_CHOICES Patient.deceased[x] | R4 Formats | only one deceased[x]
-todo invalid/two-component-values.json | MULTIPLE_CHOICES Observation.component.value[x] | R4 Formats | in a component
+invalid/two-component-values.json | MULTIPLE_CHOICES Observation.component.value[x] | R4 Formats | in a component
 todo invalid/two-extension-values.json | MULTIPLE_CHOICES Patient.extension.value[x] | R4 Extensibility | in an extension
 todo invalid/value-and-other-metadata.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | valueString and _valueInteger
 
@@ -243,7 +243,7 @@ official/patient-example-xds.json | ok | R4 Patient examples | round-trip
 todo official/patient-example.json | ok | R4 Patient examples | round-trip
 official/patient-genetics-example1.json | ok | R4 Patient examples | round-trip
 todo official/patient-glossy-example.json | ok | R4 Patient examples | round-trip
-todo official/observation-decimal.json | ok | R4 Observation examples | round-trip
+official/observation-decimal.json | ok | R4 Observation examples | round-trip
 todo official/observation-example-10minute-apgar-score.json | ok | R4 Observation examples | round-trip
 todo official/observation-example-1minute-apgar-score.json | ok | R4 Observation examples | round-trip
 todo official/observation-example-20minute-apgar-score.json | ok | R4 Observation examples | round-trip
@@ -253,12 +253,12 @@ todo official/observation-example-TPMT-diplotype.json | ok | R4 Observation exam
 todo official/observation-example-TPMT-haplotype-one.json | ok | R4 Observation examples | round-trip
 todo official/observation-example-TPMT-haplotype-two.json | ok | R4 Observation examples | round-trip
 official/observation-example-abdo-tender.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-alcohol-type.json | ok | R4 Observation examples | round-trip
+official/observation-example-alcohol-type.json | ok | R4 Observation examples | round-trip
 official/observation-example-bgpanel.json | ok | R4 Observation examples | round-trip
 official/observation-example-bloodgroup.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-bloodpressure-cancel.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-bloodpressure-dar.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-bloodpressure.json | ok | R4 Observation examples | round-trip
+official/observation-example-bloodpressure-cancel.json | ok | R4 Observation examples | round-trip
+official/observation-example-bloodpressure-dar.json | ok | R4 Observation examples | round-trip
+official/observation-example-bloodpressure.json | ok | R4 Observation examples | round-trip
 official/observation-example-bmd.json | ok | R4 Observation examples | round-trip
 official/observation-example-bmi-using-related.json | ok | R4 Observation examples | round-trip
 official/observation-example-bmi.json | ok | R4 Observation examples | round-trip
@@ -277,10 +277,10 @@ official/observation-example-f005-hemoglobin.json | ok | R4 Observation examples
 official/observation-example-f202-temperature.json | ok | R4 Observation examples | round-trip
 official/observation-example-f203-bicarbonate.json | ok | R4 Observation examples | round-trip
 official/observation-example-f204-creatinine.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-f205-egfr.json | ok | R4 Observation examples | round-trip
+official/observation-example-f205-egfr.json | ok | R4 Observation examples | round-trip
 official/observation-example-f206-staphylococcus.json | ok | R4 Observation examples | round-trip
 todo official/observation-example-genetics-1.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-genetics-2.json | ok | R4 Observation examples | round-trip
+official/observation-example-genetics-2.json | ok | R4 Observation examples | round-trip
 official/observation-example-genetics-3.json | ok | R4 Observation examples | round-trip
 official/observation-example-genetics-4.json | ok | R4 Observation examples | round-trip
 todo official/observation-example-genetics-5.json | ok | R4 Observation examples | round-trip
@@ -297,7 +297,7 @@ official/observation-example-mbp.json | ok | R4 Observation examples | round-tri
 todo official/observation-example-phenotype.json | ok | R4 Observation examples | round-trip
 official/observation-example-respiratory-rate.json | ok | R4 Observation examples | round-trip
 official/observation-example-rhstatus.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-sample-data.json | ok | R4 Observation examples | round-trip
+official/observation-example-sample-data.json | ok | R4 Observation examples | round-trip
 official/observation-example-satO2.json | ok | R4 Observation examples | round-trip
 official/observation-example-secondsmoke.json | ok | R4 Observation examples | round-trip
 official/observation-example-spirometry.json | ok | R4 Observation examples | round-trip
