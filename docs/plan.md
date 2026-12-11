@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 3, step 3.
+**Now:** stage 3, step 4.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
@@ -12,7 +12,7 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when the basic Patient, array and decimal cases pass.
   - [x] 1. JSON reader: bad syntax, duplicate keys, nesting
   - [x] 2. Metadata file and its reader
-  - [ ] 3. Model, parser and writer, with Patient's simplest elements
+  - [x] 3. Model, parser and writer, with Patient's simplest elements
   - [ ] 4. Primitive formats
   - [ ] 5. The rest of Patient's ordinary elements
   - [ ] 6. Observation's ordinary elements

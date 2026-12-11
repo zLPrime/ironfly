@@ -1,11 +1,11 @@
 # file | expect | source | checks
 
 # Basics
-todo patient/minimal.json | ok | R4 Patient | only resourceType
-todo patient/two-names.json | ok | R4 Patient | name order
+patient/minimal.json | ok | R4 Patient | only resourceType
+patient/two-names.json | ok | R4 Patient | name order
 todo patient/full.json | ok | R4 Patient | every Patient element
-todo patient/resource-elements.json | ok | R4 Resource | elements shared by all resources
-todo patient/property-order.json | ok | R4 JSON | resourceType last
+patient/resource-elements.json | ok | R4 Resource | elements shared by all resources
+patient/property-order.json | ok | R4 JSON | resourceType last
 todo patient/missing-required.json | ok | R4 Patient | link without other and type
 todo observation/minimal.json | ok | R4 Observation | only required elements
 todo observation/full.json | ok | R4 Observation | every Observation element
@@ -15,7 +15,7 @@ todo observation/components.json | ok | R4 Observation | component order
 # Primitives
 todo primitive/base64-binary.json | ok | R4 Datatypes | spaces and padding
 todo primitive/boolean.json | ok | R4 Datatypes | both values
-todo primitive/canonical.json | ok | R4 Datatypes | with and without version
+primitive/canonical.json | ok | R4 Datatypes | with and without version
 todo primitive/code.json | ok | R4 Datatypes | inner space
 todo primitive/date.json | ok | R4 Datatypes | every precision, leap day
 todo primitive/date-time.json | ok | R4 Datatypes | every precision and time zone form
@@ -24,8 +24,8 @@ todo primitive/id.json | ok | R4 Datatypes | every character kind, 64 long
 todo primitive/instant.json | ok | R4 Datatypes | time zone forms
 todo primitive/integer.json | ok | R4 Datatypes | sign and limits
 todo primitive/markdown.json | ok | R4 Datatypes | line breaks
-todo primitive/positive-int.json | ok | R4 Datatypes | limits
-todo primitive/string.json | ok | R4 Datatypes | escapes, non-ASCII, leading space
+primitive/positive-int.json | ok | R4 Datatypes | limits
+primitive/string.json | ok | R4 Datatypes | escapes, non-ASCII, leading space
 todo primitive/time.json | ok | R4 Datatypes | limits and fractions
 todo primitive/unsigned-int.json | ok | R4 Datatypes | limits
 todo primitive/uri.json | ok | R4 Datatypes | several schemes
@@ -38,10 +38,10 @@ todo complex/attachment.json | ok | R4 Datatypes | every element
 todo complex/backbone-element.json | ok | R4 BackboneElement | id and both extension kinds
 todo complex/codeable-concept.json | ok | R4 Datatypes | every element
 todo complex/coding.json | ok | R4 Datatypes | every element
-todo complex/contact-point.json | ok | R4 Datatypes | every element
+complex/contact-point.json | ok | R4 Datatypes | every element
 todo complex/element.json | ok | R4 Element | id and extension on a complex type
 todo complex/extension.json | ok | R4 Extensibility | every element
-todo complex/human-name.json | ok | R4 Datatypes | every element
+complex/human-name.json | ok | R4 Datatypes | every element
 todo complex/identifier.json | ok | R4 Datatypes | every element
 todo complex/meta.json | ok | R4 Resource | every element
 todo complex/period.json | ok | R4 Datatypes | every element
@@ -78,12 +78,12 @@ todo choice/extension-value-complex.json | ok | R4 Extensibility | every complex
 todo choice/extension-value-raw.json | ok | R4 Extensibility | every type kept raw
 
 # Kept as raw JSON
-todo raw/text.json | ok | R4 Narrative | text
-todo raw/contained.json | ok | R4 References | unsupported resource, number text
+raw/text.json | ok | R4 Narrative | text
+raw/contained.json | ok | R4 References | unsupported resource, number text
 
 # Arrays
-todo array/one-item.json | ok | R4 JSON | stays an array
-todo array/many-items.json | ok | R4 JSON | order, duplicates
+array/one-item.json | ok | R4 JSON | stays an array
+array/many-items.json | ok | R4 JSON | order, duplicates
 
 # Primitive metadata
 todo metadata/value-and-metadata.json | ok | R4 JSON | birthDate with _birthDate
@@ -133,30 +133,30 @@ invalid/resource-type-case.json | UNSUPPORTED_RESOURCE patient | R4 JSON | wrong
 invalid/type-for-resource.json | UNSUPPORTED_RESOURCE HumanName | R4 JSON | a type, not a resource
 
 # Errors: unknown element
-todo invalid/unknown-element.json | UNKNOWN_ELEMENT Patient.favouriteColour | R4 Patient | on a resource
-todo invalid/unknown-nested-element.json | UNKNOWN_ELEMENT Patient.name.nickname | R4 Datatypes | on a type
+invalid/unknown-element.json | UNKNOWN_ELEMENT Patient.favouriteColour | R4 Patient | on a resource
+invalid/unknown-nested-element.json | UNKNOWN_ELEMENT Patient.name.nickname | R4 Datatypes | on a type
 todo invalid/unknown-backbone-element.json | UNKNOWN_ELEMENT Patient.contact.birthDate | R4 Patient | on a backbone element
-todo invalid/element-case.json | UNKNOWN_ELEMENT Patient.birthdate | R4 JSON | wrong case
+invalid/element-case.json | UNKNOWN_ELEMENT Patient.birthdate | R4 JSON | wrong case
 todo invalid/choice-without-type.json | UNKNOWN_ELEMENT Observation.value | R4 Formats | value with no type
-todo invalid/other-resource-element.json | UNKNOWN_ELEMENT Patient.status | R4 Patient | an Observation element
-todo invalid/unknown-metadata.json | UNKNOWN_ELEMENT Patient._favouriteColour | R4 JSON | metadata for an unknown element
-todo invalid/metadata-on-complex.json | UNKNOWN_ELEMENT Patient._maritalStatus | R4 JSON | metadata is only for primitives
+invalid/other-resource-element.json | UNKNOWN_ELEMENT Patient.status | R4 Patient | an Observation element
+invalid/unknown-metadata.json | UNKNOWN_ELEMENT Patient._favouriteColour | R4 JSON | metadata for an unknown element
+invalid/metadata-on-complex.json | UNKNOWN_ELEMENT Patient._maritalStatus | R4 JSON | metadata is only for primitives
 
 # Errors: wrong JSON type
-todo invalid/string-for-boolean.json | INVALID_TYPE Patient.active | R4 JSON | string for a boolean
-todo invalid/number-for-date.json | INVALID_TYPE Patient.birthDate | R4 JSON | number for a date
+invalid/string-for-boolean.json | INVALID_TYPE Patient.active | R4 JSON | string for a boolean
+invalid/number-for-date.json | INVALID_TYPE Patient.birthDate | R4 JSON | number for a date
 todo invalid/string-for-decimal.json | INVALID_TYPE Observation.value[x].value | R4 JSON | string for a decimal
 todo invalid/string-for-integer.json | INVALID_TYPE Patient.multipleBirth[x] | R4 JSON | string for an integer
-todo invalid/number-for-string.json | INVALID_TYPE Patient.name.family | R4 JSON | number for a string
+invalid/number-for-string.json | INVALID_TYPE Patient.name.family | R4 JSON | number for a string
 todo invalid/string-for-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | string for a CodeableConcept
-todo invalid/string-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | string for a HumanName
-todo invalid/object-for-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | object for a date
+invalid/string-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | string for a HumanName
+invalid/object-for-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | object for a date
 todo invalid/string-for-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | string for _birthDate
-todo invalid/null-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for a primitive
+invalid/null-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for a primitive
 todo invalid/null-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | null for an object
-todo invalid/null-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | null for a HumanName
-todo invalid/null-without-metadata.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given, no _given
-todo invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given and _given
+invalid/null-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | null for a HumanName
+invalid/null-without-metadata.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given, no _given
+invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given and _given
 
 # Errors: choice
 todo invalid/choice-type.json | INVALID_CHOICE Observation.value[x] | R4 Observation | type not allowed
@@ -171,12 +171,12 @@ todo invalid/two-extension-values.json | MULTIPLE_CHOICES Patient.extension.valu
 todo invalid/value-and-other-metadata.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | valueString and _valueInteger
 
 # Errors: cardinality
-todo invalid/array-for-one.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for a 0..1 primitive
+invalid/array-for-one.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for a 0..1 primitive
 todo invalid/array-for-one-object.json | INVALID_CARDINALITY Patient.maritalStatus | R4 JSON | array for a 0..1 object
-todo invalid/object-for-many.json | INVALID_CARDINALITY Patient.name | R4 JSON | object for a 0..* element
-todo invalid/string-for-many.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | string for a 0..* primitive
-todo invalid/empty-array.json | INVALID_CARDINALITY Patient.name | R4 JSON | empty array of objects
-todo invalid/empty-primitive-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | empty array of primitives
+invalid/object-for-many.json | INVALID_CARDINALITY Patient.name | R4 JSON | object for a 0..* element
+invalid/string-for-many.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | string for a 0..* primitive
+invalid/empty-array.json | INVALID_CARDINALITY Patient.name | R4 JSON | empty array of objects
+invalid/empty-primitive-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | empty array of primitives
 todo invalid/array-for-metadata.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for _birthDate
 todo invalid/object-for-metadata-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | object for _given
 todo invalid/metadata-length.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | given and _given differ in length
