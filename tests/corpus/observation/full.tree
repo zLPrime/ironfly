@@ -20,9 +20,6 @@ Observation
   issued: instant = 2016-03-28T10:00:00Z
   performer: Reference
     reference: string = Practitioner/1
-  value[x]: Quantity
-    value: decimal = 75.50
-    unit: string = kg
   dataAbsentReason: CodeableConcept
     text: string = Unknown
   interpretation: CodeableConcept

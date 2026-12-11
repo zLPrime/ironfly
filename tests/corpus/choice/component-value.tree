@@ -36,6 +36,8 @@ Observation
     value[x]: Ratio
       numerator: Quantity
         value: decimal = 1
+      denominator: Quantity
+        value: decimal = 2
   component: BackboneElement
     code: CodeableConcept
       text: string = test

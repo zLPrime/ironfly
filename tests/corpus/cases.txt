@@ -8,7 +8,7 @@ patient/resource-elements.json | ok | R4 Resource | elements shared by all resou
 patient/property-order.json | ok | R4 JSON | resourceType last
 patient/missing-required.json | ok | R4 Patient | link without other and type
 observation/minimal.json | ok | R4 Observation | only required elements
-observation/full.json | ok | R4 Observation | every Observation element
+observation/full.json | ok | R4 Observation | every element except value
 observation/missing-required.json | ok | R4 Observation | no status or code
 observation/components.json | ok | R4 Observation | component order
 

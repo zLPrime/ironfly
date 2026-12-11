@@ -4,8 +4,11 @@ Patient
     given: string = Mary
     given: string = Ann
   telecom: ContactPoint
+    system: code = phone
     value: string = b
   telecom: ContactPoint
+    system: code = phone
     value: string = a
   telecom: ContactPoint
+    system: code = phone
     value: string = c

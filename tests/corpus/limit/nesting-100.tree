@@ -1,6 +1,6 @@
 Patient
   extension: Extension
-    url: uri = a
+    url: uri = http://example.org/x
     extension: Extension
       url: uri = a
       extension: Extension

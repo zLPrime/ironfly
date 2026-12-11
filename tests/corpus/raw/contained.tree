@@ -1,3 +1,11 @@
 Patient
   contained: Resource = {"resourceType": "Location", "id": "l1", "position": {"longitude": 1.50, "latitude": 2}}
   contained: Resource = {"resourceType": "Patient", "id": "p1"}
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Reference
+      reference: string = #l1
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Reference
+      reference: string = #p1

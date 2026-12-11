@@ -8,3 +8,5 @@ Patient
       url: uri = http://example.org/x
       value[x]: string = a
     gender: code = male
+    name: HumanName
+      text: string = Ann

@@ -22,6 +22,7 @@ Patient
   extension: Extension
     url: uri = http://example.org/x
     value[x]: ContactPoint
+      system: code = phone
       value: string = a
   extension: Extension
     url: uri = http://example.org/x
@@ -49,6 +50,8 @@ Patient
     value[x]: Ratio
       numerator: Quantity
         value: decimal = 1
+      denominator: Quantity
+        value: decimal = 2
   extension: Extension
     url: uri = http://example.org/x
     value[x]: Reference

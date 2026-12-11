@@ -1,5 +1,5 @@
 {
   "resourceType": "Patient",
   "name": [{"given": ["Ann", "Mary", "Ann"]}],
-  "telecom": [{"value": "b"}, {"value": "a"}, {"value": "c"}]
+  "telecom": [{"system": "phone", "value": "b"}, {"system": "phone", "value": "a"}, {"system": "phone", "value": "c"}]
 }

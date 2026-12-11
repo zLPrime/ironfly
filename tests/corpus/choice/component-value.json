@@ -9,7 +9,7 @@
     {"code": {"text": "test"}, "valueBoolean": true},
     {"code": {"text": "test"}, "valueInteger": 3},
     {"code": {"text": "test"}, "valueRange": {"low": {"value": 1}}},
-    {"code": {"text": "test"}, "valueRatio": {"numerator": {"value": 1}}},
+    {"code": {"text": "test"}, "valueRatio": {"numerator": {"value": 1}, "denominator": {"value": 2}}},
     {
       "code": {"text": "test"},
       "valueSampledData": {"origin": {"value": 0}, "period": 1, "dimensions": 1}

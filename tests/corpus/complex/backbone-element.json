@@ -5,7 +5,8 @@
       "id": "c1",
       "extension": [{"url": "http://example.org/x", "valueString": "a"}],
       "modifierExtension": [{"url": "http://example.org/x", "valueString": "a"}],
-      "gender": "male"
+      "gender": "male",
+      "name": {"text": "Ann"}
     }
   ]
 }

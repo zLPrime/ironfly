@@ -1,4 +1,8 @@
 {
   "resourceType": "Patient",
-  "photo": [{"data": "aGVsbG8="}, {"data": "aGVs bG8h"}, {"data": "+/8="}]
+  "photo": [
+    {"contentType": "text/plain", "data": "aGVsbG8="},
+    {"contentType": "text/plain", "data": "aGVs bG8h"},
+    {"contentType": "text/plain", "data": "+/8="}
+  ]
 }

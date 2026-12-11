@@ -3,5 +3,9 @@
   "contained": [
     {"resourceType": "Location", "id": "l1", "position": {"longitude": 1.50, "latitude": 2}},
     {"resourceType": "Patient", "id": "p1"}
+  ],
+  "extension": [
+    {"url": "http://example.org/x", "valueReference": {"reference": "#l1"}},
+    {"url": "http://example.org/x", "valueReference": {"reference": "#p1"}}
   ]
 }
