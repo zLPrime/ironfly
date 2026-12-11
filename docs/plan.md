@@ -16,7 +16,7 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when no case is `todo`, including the official examples.
   - [x] Extensions
   - [x] Primitive metadata
-  - [ ] Cases for what R4 leaves open, such as `"given": [null]`
+  - [x] Cases for what R4 leaves open, such as `"given": [null]`
 - [ ] **6. Finish.** README, CI, HL7 validator (needs Java).
   Done when CI passes and the validator's findings are settled.
 

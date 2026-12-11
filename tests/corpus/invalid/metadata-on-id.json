@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "_id": {"extension": [{"url": "http://example.org/x", "valueString": "a"}]}
+}

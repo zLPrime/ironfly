@@ -96,7 +96,10 @@ metadata/array-aligned.json | ok | R4 JSON | both arrays full
 metadata/array-metadata-gap.json | ok | R4 JSON | null in _given
 metadata/array-value-gap.json | ok | R4 JSON | null in given
 metadata/array-metadata-only.json | ok | R4 JSON | _given alone
+metadata/array-null-value.json | ok | R4 JSON | only null in given
+metadata/array-null-metadata.json | ok | R4 JSON | only null in _given
 metadata/extension-value.json | ok | R4 JSON | extension with only _valueString
+metadata/raw-primitive.json | ok | R4 JSON | on an oid and a uuid, kept raw
 
 # Extensions
 extension/simple.json | ok | R4 Extensibility | one value
@@ -142,6 +145,8 @@ invalid/choice-type-case.json | UNKNOWN_ELEMENT Patient.deceasedboolean | R4 For
 invalid/other-resource-element.json | UNKNOWN_ELEMENT Patient.status | R4 Patient | an Observation element
 invalid/unknown-metadata.json | UNKNOWN_ELEMENT Patient._favouriteColour | R4 JSON | metadata for an unknown element
 invalid/metadata-on-complex.json | UNKNOWN_ELEMENT Patient._maritalStatus | R4 JSON | metadata is only for primitives
+invalid/metadata-on-id.json | UNKNOWN_ELEMENT Patient._id | R4 Resource | an id has no metadata
+invalid/metadata-on-url.json | UNKNOWN_ELEMENT Patient.extension._url | R4 Extensibility | a url in an extension has no metadata
 
 # Errors: wrong JSON type
 invalid/string-for-boolean.json | INVALID_TYPE Patient.active | R4 JSON | string for a boolean
@@ -154,6 +159,7 @@ invalid/string-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | stri
 invalid/object-for-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | object for a date
 invalid/string-for-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | string for _birthDate
 invalid/null-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for a primitive
+invalid/null-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for _birthDate
 invalid/null-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | null for an object
 invalid/null-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | null for a HumanName
 invalid/null-without-metadata.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given, no _given

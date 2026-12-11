@@ -25,6 +25,13 @@ var settled = new HashSet<string>
     "invalid/value-and-other-metadata.json",
     // Nulls fill out both arrays: https://hl7.org/fhir/R4/json.html#primitive
     "invalid/metadata-length.json",
+    // A null marks an item with no value, or no metadata: https://hl7.org/fhir/R4/json.html#primitive
+    "metadata/array-null-value.json",
+    "metadata/array-null-metadata.json",
+    // An id is a plain string, with no extensions: https://hl7.org/fhir/R4/resource.profile.json
+    "invalid/metadata-on-id.json",
+    // So is an extension's url: https://hl7.org/fhir/R4/extension.profile.json
+    "invalid/metadata-on-url.json",
     // Seconds must be provided: https://hl7.org/fhir/R4/datatypes.html#time
     "invalid/time-no-seconds.json",
     // A URI has no spaces: https://hl7.org/fhir/R4/datatypes.html#uri
