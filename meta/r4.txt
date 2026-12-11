@@ -48,6 +48,37 @@ Patient.link  BackboneElement
   other  1..1  Reference
   type   1..1  code
 
+Observation  DomainResource
+  identifier        0..*  Identifier
+  basedOn           0..*  Reference
+  partOf            0..*  Reference
+  status            1..1  code
+  category          0..*  CodeableConcept
+  code              1..1  CodeableConcept
+  subject           0..1  Reference
+  focus             0..*  Reference
+  encounter         0..1  Reference
+  issued            0..1  instant
+  performer         0..*  Reference
+  dataAbsentReason  0..1  CodeableConcept
+  interpretation    0..*  CodeableConcept
+  note              0..*  Annotation
+  bodySite          0..1  CodeableConcept
+  method            0..1  CodeableConcept
+  specimen          0..1  Reference
+  device            0..1  Reference
+  referenceRange    0..*  Observation.referenceRange
+  hasMember         0..*  Reference
+  derivedFrom       0..*  Reference
+
+Observation.referenceRange  BackboneElement
+  low        0..1  Quantity
+  high       0..1  Quantity
+  type       0..1  CodeableConcept
+  appliesTo  0..*  CodeableConcept
+  age        0..1  Range
+  text       0..1  string
+
 Address  Element
   use         0..1  code
   type        0..1  code
@@ -59,6 +90,10 @@ Address  Element
   postalCode  0..1  string
   country     0..1  string
   period      0..1  Period
+
+Annotation  Element
+  time  0..1  dateTime
+  text  1..1  markdown
 
 Attachment  Element
   contentType  0..1  code
@@ -116,6 +151,17 @@ Meta  Element
 Period  Element
   start  0..1  dateTime
   end    0..1  dateTime
+
+Quantity  Element
+  value       0..1  decimal
+  comparator  0..1  code
+  unit        0..1  string
+  system      0..1  uri
+  code        0..1  code
+
+Range  Element
+  low   0..1  Quantity
+  high  0..1  Quantity
 
 Reference  Element
   reference   0..1  string
