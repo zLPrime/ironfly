@@ -97,7 +97,13 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
     let wrong_type = || error("INVALID_TYPE", path, &format!("not a {type_name}"));
     if let Some(t) = meta::find(type_name) {
         return match &json.kind {
-            Kind::Object(fields) => Ok(Value::Complex(parse_fields(t, fields, path)?)),
+            Kind::Object(fields) => {
+                let elements = parse_fields(t, fields, path)?;
+                if type_name == "Extension" {
+                    check_extension(&elements, path)?;
+                }
+                Ok(Value::Complex(elements))
+            }
             _ => Err(wrong_type()),
         };
     }
@@ -111,6 +117,17 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
         Some(false) => Err(wrong_type()),
         None if matches!(json.kind, Kind::Null) => Err(wrong_type()),
         None => Ok(Value::Raw(text)),
+    }
+}
+
+fn check_extension(elements: &[Element], path: &str) -> Result<(), Error> {
+    let has = |name| elements.iter().any(|e| e.definition.name == name);
+    let invalid = |message| Err(error("INVALID_EXTENSION", path, message));
+    match (has("url"), has("value[x]"), has("extension")) {
+        (false, _, _) => invalid("no url"),
+        (_, true, true) => invalid("both a value and nested extensions"),
+        (_, false, false) => invalid("no value or nested extensions"),
+        _ => Ok(()),
     }
 }
 

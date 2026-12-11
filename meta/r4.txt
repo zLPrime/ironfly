@@ -4,17 +4,21 @@
 # A type with a dot, such as Patient.contact, is shown as its base type.
 
 Element
-  id  0..1  string
+  id         0..1  string
+  extension  0..*  Extension
 
 BackboneElement  Element
+  modifierExtension  0..*  Extension
 
 DomainResource
-  id             0..1  id
-  meta           0..1  Meta
-  implicitRules  0..1  uri
-  language       0..1  code
-  text           0..1  Narrative
-  contained      0..*  Resource
+  id                 0..1  id
+  meta               0..1  Meta
+  implicitRules      0..1  uri
+  language           0..1  code
+  text               0..1  Narrative
+  contained          0..*  Resource
+  extension          0..*  Extension
+  modifierExtension  0..*  Extension
 
 Patient  DomainResource
   identifier            0..*  Identifier
@@ -136,6 +140,10 @@ ContactPoint  Element
   use     0..1  code
   rank    0..1  positiveInt
   period  0..1  Period
+
+Extension  Element
+  url       1..1  uri
+  value[x]  0..1  base64Binary boolean canonical code date dateTime decimal id instant integer markdown oid positiveInt string time unsignedInt uri url uuid Address Age Annotation Attachment CodeableConcept Coding ContactPoint Count Distance Duration HumanName Identifier Money Period Quantity Range Ratio Reference SampledData Signature Timing ContactDetail Contributor DataRequirement Expression ParameterDefinition RelatedArtifact TriggerDefinition UsageContext Dosage Meta
 
 HumanName  Element
   use     0..1  code

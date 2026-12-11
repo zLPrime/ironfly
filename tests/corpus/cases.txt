@@ -17,16 +17,16 @@ primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
 primitive/boolean.json | ok | R4 Datatypes | both values
 primitive/canonical.json | ok | R4 Datatypes | with and without version
 primitive/code.json | ok | R4 Datatypes | inner space
-todo primitive/date.json | ok | R4 Datatypes | every precision, leap day
+primitive/date.json | ok | R4 Datatypes | every precision, leap day
 primitive/date-time.json | ok | R4 Datatypes | every precision and time zone form
 primitive/decimal.json | ok | R4 Datatypes | number text
-todo primitive/id.json | ok | R4 Datatypes | every character kind, 64 long
-todo primitive/instant.json | ok | R4 Datatypes | time zone forms
-todo primitive/integer.json | ok | R4 Datatypes | sign and limits
+primitive/id.json | ok | R4 Datatypes | every character kind, 64 long
+primitive/instant.json | ok | R4 Datatypes | time zone forms
+primitive/integer.json | ok | R4 Datatypes | sign and limits
 primitive/markdown.json | ok | R4 Datatypes | line breaks
 primitive/positive-int.json | ok | R4 Datatypes | limits
 primitive/string.json | ok | R4 Datatypes | escapes, non-ASCII, leading space
-todo primitive/time.json | ok | R4 Datatypes | limits and fractions
+primitive/time.json | ok | R4 Datatypes | limits and fractions
 primitive/unsigned-int.json | ok | R4 Datatypes | limits
 primitive/uri.json | ok | R4 Datatypes | several schemes
 primitive/url.json | ok | R4 Datatypes | several schemes
@@ -35,12 +35,12 @@ primitive/url.json | ok | R4 Datatypes | several schemes
 complex/address.json | ok | R4 Datatypes | every element
 complex/annotation.json | ok | R4 Datatypes | every element
 complex/attachment.json | ok | R4 Datatypes | every element
-todo complex/backbone-element.json | ok | R4 BackboneElement | id and both extension kinds
+complex/backbone-element.json | ok | R4 BackboneElement | id and both extension kinds
 complex/codeable-concept.json | ok | R4 Datatypes | every element
 complex/coding.json | ok | R4 Datatypes | every element
 complex/contact-point.json | ok | R4 Datatypes | every element
-todo complex/element.json | ok | R4 Element | id and extension on a complex type
-todo complex/extension.json | ok | R4 Extensibility | every element
+complex/element.json | ok | R4 Element | id and extension on a complex type
+complex/extension.json | ok | R4 Extensibility | every element
 complex/human-name.json | ok | R4 Datatypes | every element
 complex/identifier.json | ok | R4 Datatypes | every element
 complex/meta.json | ok | R4 Resource | every element
@@ -73,9 +73,9 @@ choice/observation-value-date-time.json | ok | R4 Observation | valueDateTime
 choice/observation-value-period.json | ok | R4 Observation | valuePeriod
 choice/component-value.json | ok | R4 Observation | every component value
 choice/annotation-author.json | ok | R4 Datatypes | every annotation author
-todo choice/extension-value-primitive.json | ok | R4 Extensibility | every primitive we parse
-todo choice/extension-value-complex.json | ok | R4 Extensibility | every complex type we parse
-todo choice/extension-value-raw.json | ok | R4 Extensibility | every type kept raw
+choice/extension-value-primitive.json | ok | R4 Extensibility | every primitive we parse
+choice/extension-value-complex.json | ok | R4 Extensibility | every complex type we parse
+choice/extension-value-raw.json | ok | R4 Extensibility | every type kept raw
 
 # Kept as raw JSON
 raw/text.json | ok | R4 Narrative | text
@@ -99,16 +99,16 @@ todo metadata/array-metadata-only.json | ok | R4 JSON | _given alone
 todo metadata/extension-value.json | ok | R4 JSON | extension with only _valueString
 
 # Extensions
-todo extension/simple.json | ok | R4 Extensibility | one value
-todo extension/complex.json | ok | R4 Extensibility | two parts
-todo extension/nested.json | ok | R4 Extensibility | three levels
-todo extension/several.json | ok | R4 Extensibility | same url twice, order
-todo extension/modifier.json | ok | R4 Extensibility | modifierExtension on a resource
-todo extension/on-value.json | ok | R4 Extensibility | extension inside an extension's value
-todo extension/url-text.json | ok | R4 Extensibility | url kept exactly
+extension/simple.json | ok | R4 Extensibility | one value
+extension/complex.json | ok | R4 Extensibility | two parts
+extension/nested.json | ok | R4 Extensibility | three levels
+extension/several.json | ok | R4 Extensibility | same url twice, order
+extension/modifier.json | ok | R4 Extensibility | modifierExtension on a resource
+extension/on-value.json | ok | R4 Extensibility | extension inside an extension's value
+extension/url-text.json | ok | R4 Extensibility | url kept exactly
 
 # Limits
-todo limit/nesting-100.json | ok | Spec | 100 levels
+limit/nesting-100.json | ok | Spec | 100 levels
 
 # Errors: JSON
 invalid/empty-file.json | MALFORMED_JSON | R4 JSON | no content
@@ -168,7 +168,7 @@ invalid/choice-type-component.json | INVALID_CHOICE Observation.component.value[
 invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | only one value[x]
 invalid/two-deceased.json | MULTIPLE_CHOICES Patient.deceased[x] | R4 Formats | only one deceased[x]
 invalid/two-component-values.json | MULTIPLE_CHOICES Observation.component.value[x] | R4 Formats | in a component
-todo invalid/two-extension-values.json | MULTIPLE_CHOICES Patient.extension.value[x] | R4 Extensibility | in an extension
+invalid/two-extension-values.json | MULTIPLE_CHOICES Patient.extension.value[x] | R4 Extensibility | in an extension
 todo invalid/value-and-other-metadata.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | valueString and _valueInteger
 
 # Errors: cardinality
@@ -212,17 +212,17 @@ invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name.given | R4 
 todo invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.extension.value[x] | R4 Datatypes | inside _birthDate
 
 # Errors: extension
-todo invalid/extension-no-url.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | no url
-todo invalid/extension-no-content.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | url only
-todo invalid/extension-value-and-nested.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | value and nested extensions
-todo invalid/nested-extension-no-url.json | INVALID_EXTENSION Patient.extension.extension | R4 Extensibility | no url inside
-todo invalid/modifier-extension-no-url.json | INVALID_EXTENSION Patient.modifierExtension | R4 Extensibility | no url
+invalid/extension-no-url.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | no url
+invalid/extension-no-content.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | url only
+invalid/extension-value-and-nested.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | value and nested extensions
+invalid/nested-extension-no-url.json | INVALID_EXTENSION Patient.extension.extension | R4 Extensibility | no url inside
+invalid/modifier-extension-no-url.json | INVALID_EXTENSION Patient.modifierExtension | R4 Extensibility | no url
 todo invalid/metadata-extension-no-url.json | INVALID_EXTENSION Patient.birthDate.extension | R4 Extensibility | no url in _birthDate
 
 # Official examples, from https://hl7.org/fhir/R4/examples-json.zip
 todo official/json-edge-cases.json | ok | R4 Patient examples | round-trip
 official/patient-example-a.json | ok | R4 Patient examples | round-trip
-todo official/patient-example-animal.json | ok | R4 Patient examples | round-trip
+official/patient-example-animal.json | ok | R4 Patient examples | round-trip
 todo official/patient-example-b.json | ok | R4 Patient examples | round-trip
 official/patient-example-c.json | ok | R4 Patient examples | round-trip
 official/patient-example-chinese.json | ok | R4 Patient examples | round-trip
@@ -231,7 +231,7 @@ todo official/patient-example-dicom.json | ok | R4 Patient examples | round-trip
 official/patient-example-f001-pieter.json | ok | R4 Patient examples | round-trip
 official/patient-example-f201-roel.json | ok | R4 Patient examples | round-trip
 official/patient-example-ihe-pcd.json | ok | R4 Patient examples | round-trip
-todo official/patient-example-infant-fetal.json | ok | R4 Patient examples | round-trip
+official/patient-example-infant-fetal.json | ok | R4 Patient examples | round-trip
 official/patient-example-infant-mom.json | ok | R4 Patient examples | round-trip
 todo official/patient-example-infant-twin-1.json | ok | R4 Patient examples | round-trip
 todo official/patient-example-infant-twin-2.json | ok | R4 Patient examples | round-trip
@@ -242,16 +242,16 @@ official/patient-example-xcda.json | ok | R4 Patient examples | round-trip
 official/patient-example-xds.json | ok | R4 Patient examples | round-trip
 todo official/patient-example.json | ok | R4 Patient examples | round-trip
 official/patient-genetics-example1.json | ok | R4 Patient examples | round-trip
-todo official/patient-glossy-example.json | ok | R4 Patient examples | round-trip
+official/patient-glossy-example.json | ok | R4 Patient examples | round-trip
 official/observation-decimal.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-10minute-apgar-score.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-1minute-apgar-score.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-20minute-apgar-score.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-2minute-apgar-score.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-5minute-apgar-score.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-TPMT-diplotype.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-TPMT-haplotype-one.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-TPMT-haplotype-two.json | ok | R4 Observation examples | round-trip
+official/observation-example-10minute-apgar-score.json | ok | R4 Observation examples | round-trip
+official/observation-example-1minute-apgar-score.json | ok | R4 Observation examples | round-trip
+official/observation-example-20minute-apgar-score.json | ok | R4 Observation examples | round-trip
+official/observation-example-2minute-apgar-score.json | ok | R4 Observation examples | round-trip
+official/observation-example-5minute-apgar-score.json | ok | R4 Observation examples | round-trip
+official/observation-example-TPMT-diplotype.json | ok | R4 Observation examples | round-trip
+official/observation-example-TPMT-haplotype-one.json | ok | R4 Observation examples | round-trip
+official/observation-example-TPMT-haplotype-two.json | ok | R4 Observation examples | round-trip
 official/observation-example-abdo-tender.json | ok | R4 Observation examples | round-trip
 official/observation-example-alcohol-type.json | ok | R4 Observation examples | round-trip
 official/observation-example-bgpanel.json | ok | R4 Observation examples | round-trip
@@ -267,7 +267,7 @@ official/observation-example-body-length.json | ok | R4 Observation examples | r
 official/observation-example-body-temperature.json | ok | R4 Observation examples | round-trip
 official/observation-example-clinical-gender.json | ok | R4 Observation examples | round-trip
 official/observation-example-date-lastmp.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-diplotype1.json | ok | R4 Observation examples | round-trip
+official/observation-example-diplotype1.json | ok | R4 Observation examples | round-trip
 official/observation-example-eye-color.json | ok | R4 Observation examples | round-trip
 official/observation-example-f001-glucose.json | ok | R4 Observation examples | round-trip
 official/observation-example-f002-excess.json | ok | R4 Observation examples | round-trip
@@ -279,22 +279,22 @@ official/observation-example-f203-bicarbonate.json | ok | R4 Observation example
 official/observation-example-f204-creatinine.json | ok | R4 Observation examples | round-trip
 official/observation-example-f205-egfr.json | ok | R4 Observation examples | round-trip
 official/observation-example-f206-staphylococcus.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-genetics-1.json | ok | R4 Observation examples | round-trip
+official/observation-example-genetics-1.json | ok | R4 Observation examples | round-trip
 official/observation-example-genetics-2.json | ok | R4 Observation examples | round-trip
 official/observation-example-genetics-3.json | ok | R4 Observation examples | round-trip
 official/observation-example-genetics-4.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-genetics-5.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-genetics-brcapat.json | ok | R4 Observation examples | round-trip
+official/observation-example-genetics-5.json | ok | R4 Observation examples | round-trip
+official/observation-example-genetics-brcapat.json | ok | R4 Observation examples | round-trip
 official/observation-example-glasgow-qa.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-glasgow.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-haplotype1.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-haplotype2.json | ok | R4 Observation examples | round-trip
+official/observation-example-glasgow.json | ok | R4 Observation examples | round-trip
+official/observation-example-haplotype1.json | ok | R4 Observation examples | round-trip
+official/observation-example-haplotype2.json | ok | R4 Observation examples | round-trip
 official/observation-example-head-circumference.json | ok | R4 Observation examples | round-trip
 official/observation-example-heart-rate.json | ok | R4 Observation examples | round-trip
 official/observation-example-herd1.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-map-sitting.json | ok | R4 Observation examples | round-trip
+official/observation-example-map-sitting.json | ok | R4 Observation examples | round-trip
 official/observation-example-mbp.json | ok | R4 Observation examples | round-trip
-todo official/observation-example-phenotype.json | ok | R4 Observation examples | round-trip
+official/observation-example-phenotype.json | ok | R4 Observation examples | round-trip
 official/observation-example-respiratory-rate.json | ok | R4 Observation examples | round-trip
 official/observation-example-rhstatus.json | ok | R4 Observation examples | round-trip
 official/observation-example-sample-data.json | ok | R4 Observation examples | round-trip
