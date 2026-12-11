@@ -1,0 +1,50 @@
+# Each type and its base type, then its own elements: name, how many, type.
+# A type that isn't listed here is kept as raw JSON, unless it is a primitive.
+
+Element
+  id  0..1  string
+
+BackboneElement  Element
+
+DomainResource
+  id             0..1  id
+  meta           0..1  Meta
+  implicitRules  0..1  uri
+  language       0..1  code
+  text           0..1  Narrative
+  contained      0..*  Resource
+
+Patient  DomainResource
+  active     0..1  boolean
+  name       0..*  HumanName
+  telecom    0..*  ContactPoint
+  gender     0..1  code
+  birthDate  0..1  date
+
+ContactPoint  Element
+  system  0..1  code
+  value   0..1  string
+  use     0..1  code
+  rank    0..1  positiveInt
+  period  0..1  Period
+
+HumanName  Element
+  use     0..1  code
+  text    0..1  string
+  family  0..1  string
+  given   0..*  string
+  prefix  0..*  string
+  suffix  0..*  string
+  period  0..1  Period
+
+Meta  Element
+  versionId    0..1  id
+  lastUpdated  0..1  instant
+  source       0..1  uri
+  profile      0..*  canonical
+  security     0..*  Coding
+  tag          0..*  Coding
+
+Period  Element
+  start  0..1  dateTime
+  end    0..1  dateTime

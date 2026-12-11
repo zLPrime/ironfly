@@ -1,7 +1,9 @@
 //! A FHIR R4 JSON parser and resource model.
 
-#[expect(dead_code, reason = "used from step 2")]
+#[expect(dead_code, reason = "used from step 3")]
 mod json;
+#[expect(dead_code, reason = "used from step 3")]
+mod meta;
 mod parser;
 
 pub use parser::parse;
