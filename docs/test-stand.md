@@ -16,7 +16,20 @@ invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats   |
 - **An error:** category and path must match.
 - **`todo` in front:** not built yet. The run fails if it passes, so old marks get removed.
 
-Round-trip alone would pass a parser that only copies JSON. So our own valid files also have a `.tree` file with the expected tree, in the format shown in [spec.md](spec.md).
+Round-trip alone would pass a parser that only copies JSON. So our own valid files also have a `.tree` file with the expected tree, in the format shown in [spec.md](spec.md):
+
+```text
+Patient
+  text: Narrative = {"status": "empty"}
+  name: HumanName
+    given: string = Peter
+    given: string
+      id: string = a1
+```
+
+- **Repeating elements** get one line per item.
+- **Primitive metadata** goes under its element. Without a value, there is no `=`.
+- **Strings** use JSON escapes, without the quotes. Raw JSON is shown as it is.
 
 ## What to cover
 

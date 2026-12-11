@@ -1,0 +1,3 @@
+# file | expect | source | checks
+
+todo patient/minimal.json | ok | R4 Patient | only resourceType

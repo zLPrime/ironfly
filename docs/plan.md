@@ -7,7 +7,7 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
 - [ ] **1. Tests first.** Git, crate, lints, test files, runner.
   Done when `cargo test` reads every case and all are `todo`.
   - [x] Git, crate, lints
-  - [ ] Runner
+  - [x] Runner
   - [ ] Valid files
   - [ ] Error files
   - [ ] Official examples
