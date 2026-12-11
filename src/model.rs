@@ -37,12 +37,13 @@ impl Resource {
 fn json_fields(elements: &[Element]) -> Vec<String> {
     let mut fields = Vec::new();
     for items in elements.chunk_by(|a, b| a.definition.name == b.definition.name) {
-        let Some(Definition { name, repeats, .. }) = items.first().map(|i| i.definition) else {
+        let Some(definition) = items.first().map(|i| i.definition) else {
             continue; // Never happens: a chunk has at least one item.
         };
         let values: Vec<_> = items.iter().map(|i| i.value.to_json()).collect();
         let values = values.join(",");
-        fields.push(if *repeats {
+        let name = &definition.json_name;
+        fields.push(if definition.repeats {
             format!("\"{name}\":[{values}]")
         } else {
             format!("\"{name}\":{values}")

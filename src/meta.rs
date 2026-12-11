@@ -11,10 +11,13 @@ pub struct Type {
     pub elements: Vec<Definition>,
 }
 
-/// One line, such as `given 0..* string`.
+/// One line, such as `given 0..* string`. A choice has one for each of its types.
 #[derive(Clone, Debug)]
 pub struct Definition {
+    /// Such as `given` or `value[x]`.
     pub name: &'static str,
+    /// Such as `given` or `valueDateTime`.
+    pub json_name: String,
     pub repeats: bool,
     pub type_name: &'static str,
 }
@@ -33,12 +36,15 @@ fn load() -> HashMap<&'static str, Type> {
         let mut next = || words.next().unwrap_or_default();
         let name = next();
         if line.starts_with(' ') {
-            let definition = Definition {
+            let repeats = next().ends_with('*');
+            let definitions = words.map(|type_name| Definition {
                 name,
-                repeats: next().ends_with('*'),
-                type_name: next(),
-            };
-            types.entry(current).or_default().elements.push(definition);
+                json_name: json_name(name, type_name),
+                repeats,
+                type_name,
+            });
+            let current = types.entry(current).or_default();
+            current.elements.extend(definitions);
         } else {
             current = name;
             let base = next();
@@ -52,4 +58,15 @@ fn load() -> HashMap<&'static str, Type> {
         }
     }
     types
+}
+
+/// `value[x]` as a `dateTime` is `valueDateTime`.
+fn json_name(name: &str, type_name: &str) -> String {
+    let mut letters = type_name.chars();
+    match (name.strip_suffix("[x]"), letters.next()) {
+        (Some(prefix), Some(first)) => {
+            format!("{prefix}{}{}", first.to_ascii_uppercase(), letters.as_str())
+        }
+        _ => name.into(),
+    }
 }

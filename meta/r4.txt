@@ -1,4 +1,5 @@
 # Each type and its base type, then its own elements: name, how many, type.
+# A choice, such as value[x], has several types.
 # A type that isn't listed here is kept as raw JSON, unless it is a primitive.
 # A type with a dot, such as Patient.contact, is shown as its base type.
 
@@ -22,8 +23,10 @@ Patient  DomainResource
   telecom               0..*  ContactPoint
   gender                0..1  code
   birthDate             0..1  date
+  deceased[x]           0..1  boolean dateTime
   address               0..*  Address
   maritalStatus         0..1  CodeableConcept
+  multipleBirth[x]      0..1  boolean integer
   photo                 0..*  Attachment
   contact               0..*  Patient.contact
   communication         0..*  Patient.communication

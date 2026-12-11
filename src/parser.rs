@@ -34,12 +34,15 @@ fn parse_fields(
     fields: &[(String, Json)],
     path: &str,
 ) -> Result<Vec<Element>, Error> {
-    let mut elements = Vec::new();
-    for (name, json) in fields {
+    let mut elements: Vec<Element> = Vec::new();
+    for (key, json) in fields {
+        let definition = find(parent, key, path)?;
+        let name = definition.name;
         let path = format!("{path}.{name}");
-        let Some(definition) = parent.elements.iter().find(|d| d.name == name) else {
-            return Err(error("UNKNOWN_ELEMENT", &path, "not in the metadata"));
-        };
+        // Keys are unique, so only a choice can come twice.
+        if elements.iter().any(|e| e.definition.name == name) {
+            return Err(error("MULTIPLE_CHOICES", &path, &format!("also {key}")));
+        }
         let type_name = definition.type_name;
         for item in items(definition, json, &path)? {
             elements.push(Element {
@@ -50,6 +53,27 @@ fn parse_fields(
         }
     }
     Ok(elements)
+}
+
+fn find(parent: &'static Type, key: &str, path: &str) -> Result<&'static Definition, Error> {
+    if let Some(definition) = parent.elements.iter().find(|d| d.json_name == key) {
+        return Ok(definition);
+    }
+    let is_choice = |d: &&Definition| {
+        let prefix = d.name.strip_suffix("[x]");
+        let type_name = prefix.and_then(|p| key.strip_prefix(p));
+        type_name.is_some_and(|t| t.starts_with(char::is_uppercase))
+    };
+    Err(match parent.elements.iter().find(is_choice) {
+        Some(d) => {
+            let path = format!("{path}.{}", d.name);
+            error("INVALID_CHOICE", &path, &format!("{key} is not allowed"))
+        }
+        None => {
+            let path = format!("{path}.{key}");
+            error("UNKNOWN_ELEMENT", &path, "not in the metadata")
+        }
+    })
 }
 
 /// The array's items, or just `json` if the element doesn't repeat.
