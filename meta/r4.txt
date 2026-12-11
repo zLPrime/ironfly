@@ -61,8 +61,10 @@ Observation  DomainResource
   subject           0..1  Reference
   focus             0..*  Reference
   encounter         0..1  Reference
+  effective[x]      0..1  dateTime Period Timing instant
   issued            0..1  instant
   performer         0..*  Reference
+  value[x]          0..1  Quantity CodeableConcept string boolean integer Range Ratio SampledData time dateTime Period
   dataAbsentReason  0..1  CodeableConcept
   interpretation    0..*  CodeableConcept
   note              0..*  Annotation
@@ -95,8 +97,9 @@ Address  Element
   period      0..1  Period
 
 Annotation  Element
-  time  0..1  dateTime
-  text  1..1  markdown
+  author[x]  0..1  Reference string
+  time       0..1  dateTime
+  text       1..1  markdown
 
 Attachment  Element
   contentType  0..1  code
@@ -166,8 +169,21 @@ Range  Element
   low   0..1  Quantity
   high  0..1  Quantity
 
+Ratio  Element
+  numerator    0..1  Quantity
+  denominator  0..1  Quantity
+
 Reference  Element
   reference   0..1  string
   type        0..1  uri
   identifier  0..1  Identifier
   display     0..1  string
+
+SampledData  Element
+  origin      1..1  Quantity
+  period      1..1  decimal
+  factor      0..1  decimal
+  lowerLimit  0..1  decimal
+  upperLimit  0..1  decimal
+  dimensions  1..1  positiveInt
+  data        0..1  string
