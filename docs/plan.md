@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 6, not started.
+**Now:** stage 6, step 2.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
@@ -16,6 +16,12 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when no case is `todo`, including the official examples.
 - [ ] **6. Finish.** README, CI, HL7 validator (needs Java).
   Done when CI passes and the validator's findings are settled.
+  1. Check again that damaged test files cause no panic
+  2. README
+  3. CI workflow
+  4. Validator script
+  5. Run the validator and settle its findings
+  6. Push, and see CI pass
 
 ## Decisions
 
