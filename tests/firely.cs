@@ -1,0 +1,67 @@
+// Round-trips the test files through the Firely SDK: `dotnet run tests/firely.cs`.
+// Prints what Firely did with each file, and DIFF where that disagrees with cases.txt.
+
+#:package Hl7.Fhir.R4@6.10.0
+#:property PublishAot=false
+
+using System.Runtime.CompilerServices;
+using System.Text.Json;
+using Hl7.Fhir.Serialization;
+
+var corpus = Path.Combine(Path.GetDirectoryName(ThisFile())!, "corpus");
+int files = 0, diffs = 0;
+
+foreach (var line in File.ReadLines(Path.Combine(corpus, "cases.txt")))
+{
+    if (line == "" || line.StartsWith('#')) continue;
+    var fields = line.Split('|', StringSplitOptions.TrimEntries);
+    var (file, expect) = (fields[0].Replace("todo ", ""), fields[1]);
+
+    var got = RoundTrip(File.ReadAllBytes(Path.Combine(corpus, file)));
+    var agrees = expect == "ok" ? got == "ok" : got.StartsWith("rejected");
+    files++;
+    if (!agrees) diffs++;
+    Console.WriteLine($"{(agrees ? "ok  " : "DIFF")}  {file}: expected {expect}, got {got}");
+}
+
+Console.WriteLine($"\n{files} files, {diffs} disagreements");
+return diffs > 0 ? 1 : 0;
+
+static string RoundTrip(byte[] json)
+{
+    try
+    {
+        // Our nesting limit; the default is 64.
+        var reader = new Utf8JsonReader(json, new JsonReaderOptions { MaxDepth = 100 });
+        if (!FhirJsonDeserializer.STRICT.TryDeserializeResource(ref reader, out var resource, out var issues))
+            return "rejected: " + string.Join(" ", issues.Select(i => i.Message));
+        reader.Read(); // Throws if anything follows the resource.
+
+        using var output = new MemoryStream();
+        using (var writer = new Utf8JsonWriter(output))
+            FhirJsonSerializer.Default.Serialize(resource!, writer, null);
+
+        var options = new JsonDocumentOptions { MaxDepth = 100 };
+        using var before = JsonDocument.Parse(json, options);
+        using var after = JsonDocument.Parse(output.ToArray(), options);
+        return Same(before.RootElement, after.RootElement) ? "ok" : $"changed: {after.RootElement}";
+    }
+    catch (Exception e) when (e is JsonException or InvalidOperationException)
+    {
+        return "rejected: " + e.Message;
+    }
+}
+
+// Ignores property order and whitespace, but not number text.
+static bool Same(JsonElement a, JsonElement b) =>
+    a.ValueKind == b.ValueKind && a.ValueKind switch
+    {
+        JsonValueKind.Object => a.GetPropertyCount() == b.GetPropertyCount()
+            && a.EnumerateObject().All(p => b.TryGetProperty(p.Name, out var v) && Same(p.Value, v)),
+        JsonValueKind.Array => a.GetArrayLength() == b.GetArrayLength()
+            && a.EnumerateArray().Zip(b.EnumerateArray(), Same).All(same => same),
+        JsonValueKind.String => a.GetString() == b.GetString(),
+        _ => a.GetRawText() == b.GetRawText(),
+    };
+
+static string ThisFile([CallerFilePath] string path = "") => path;

@@ -50,4 +50,4 @@ Patient
 2. **Firely** round-trips the same files. It checks our tests before our parser exists.
 3. **The HL7 validator** confirms that valid files are valid FHIR.
 
-Firely and the validator run on demand, with pinned versions. If they disagree with us, check the specification. Never change an expected result just to make tools agree.
+Firely (`dotnet run tests/firely.cs`) and the validator run on demand, with pinned versions. If they disagree with us, check the specification. Never change an expected result just to make tools agree.
