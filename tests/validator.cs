@@ -15,6 +15,35 @@ const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e
 // The validator reports an error, but the file belongs in our tests.
 var settled = new HashSet<string>
 {
+    // Required elements are part of validation, not parsing: https://hl7.org/fhir/R4/validation.html
+    "patient/missing-required.json Validation_VAL_Profile_Minimum",
+    "observation/missing-required.json Validation_VAL_Profile_Minimum",
+    // ele-1 counts an element with only an id as empty. We reject only `{}`: https://hl7.org/fhir/R4/element.html
+    "patient/missing-required.json ele-1",
+    "metadata/array-null-value.json ele-1",
+    "metadata/extension-value.json ele-1",
+    "metadata/raw-primitive.json ele-1",
+    // Seconds may have fractions: https://hl7.org/fhir/R4/datatypes.html#time
+    "primitive/time.json Type_Specific_Checks_DT_Time_Valid",
+    // `urn:oid:1.2.3` matches R4's pattern: https://hl7.org/fhir/R4/datatypes.html#oid
+    "primitive/uri.json Type_Specific_Checks_DT_OID_Valid",
+    "choice/extension-value-raw.json Type_Specific_Checks_DT_OID_Valid",
+    "metadata/raw-primitive.json Type_Specific_Checks_DT_OID_Valid",
+    // EUR is a currency, but looking it up needs a terminology server: https://hl7.org/fhir/R4/valueset-currencies.html
+    "choice/extension-value-raw.json UNABLE_TO_INFER_CODESYSTEM_UNKNOWN_SYSTEM",
+    "choice/extension-value-raw.json Terminology_TX_NoValid_16",
+    // `HTTP://` is absolute too: https://hl7.org/fhir/R4/extensibility.html#Extension
+    "extension/url-text.json Extension_EXT_URL_Absolute",
+    // HL7's examples use extensions with no definition in R4. It should exist, but needn't:
+    // https://hl7.org/fhir/R4/extensibility.html#Extension
+    "official/json-edge-cases.json Extension_EXT_Unknown_NotHere",
+    "official/json-edge-cases.json Type_Specific_Checks_DT_URL_Resolve",
+    "official/observation-example-genetics-brcapat.json Extension_EXT_Unknown_NotHere",
+    "official/observation-example-genetics-brcapat.json Type_Specific_Checks_DT_URL_Resolve",
+    // HL7's example has an OID without `urn:oid:`: https://hl7.org/fhir/R4/datatypes.html#Identifier
+    "official/json-edge-cases.json TYPE_SPECIFIC_CHECKS_DT_IDENTIFIER_IETF_SYSTEM_VALUE",
+    // HL7's example has no date, which a profile requires: https://hl7.org/fhir/R4/bodytemp.html
+    "official/observation-example-f202-temperature.json Validation_VAL_Profile_Minimum",
 };
 
 var tests = Path.GetDirectoryName(ThisFile())!;
