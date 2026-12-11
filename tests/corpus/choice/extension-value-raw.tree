@@ -49,7 +49,7 @@ Patient
     value[x]: TriggerDefinition = {"type": "named-event"}
   extension: Extension
     url: uri = http://example.org/x
-    value[x]: UsageContext = {"code": {"code": "age"}}
+    value[x]: UsageContext = {"code": {"code": "age"}, "valueRange": {"low": {"value": 1}}}
   extension: Extension
     url: uri = http://example.org/x
     value[x]: Dosage = {"text": "daily"}

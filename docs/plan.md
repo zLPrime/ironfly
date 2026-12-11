@@ -9,7 +9,7 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
 - [ ] **2. Firely check.** A small .NET program that round-trips the test files.
   Done when every disagreement is settled against the specification.
   - [x] Round-trip program
-  - [ ] Valid files and official examples settled
+  - [x] Valid files and official examples settled
   - [ ] Error files settled
 - [ ] **3. Patient.** Metadata, model, parser, writer for ordinary elements.
   Done when the basic Patient, array and decimal cases pass.

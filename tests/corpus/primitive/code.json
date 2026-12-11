@@ -1,4 +1,4 @@
 {
   "resourceType": "Patient",
-  "telecom": [{"system": "phone"}, {"system": "a b"}]
+  "maritalStatus": {"coding": [{"code": "M"}, {"code": "a b"}]}
 }

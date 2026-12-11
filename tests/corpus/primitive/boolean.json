@@ -1,4 +1,7 @@
 {
   "resourceType": "Patient",
-  "communication": [{"preferred": true}, {"preferred": false}]
+  "communication": [
+    {"language": {"text": "en"}, "preferred": true},
+    {"language": {"text": "fr"}, "preferred": false}
+  ]
 }

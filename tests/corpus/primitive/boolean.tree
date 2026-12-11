@@ -1,5 +1,9 @@
 Patient
   communication: BackboneElement
+    language: CodeableConcept
+      text: string = en
     preferred: boolean = true
   communication: BackboneElement
+    language: CodeableConcept
+      text: string = fr
     preferred: boolean = false

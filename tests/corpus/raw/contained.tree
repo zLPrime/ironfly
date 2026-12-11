@@ -1,3 +1,3 @@
 Patient
-  contained: Resource = {"resourceType": "Location", "id": "l1", "position": {"longitude": 1.50}}
-  contained: Resource = {"resourceType": "Patient"}
+  contained: Resource = {"resourceType": "Location", "id": "l1", "position": {"longitude": 1.50, "latitude": 2}}
+  contained: Resource = {"resourceType": "Patient", "id": "p1"}

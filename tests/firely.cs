@@ -1,5 +1,5 @@
 // Round-trips the test files through the Firely SDK: `dotnet run tests/firely.cs`.
-// Prints what Firely did with each file, and DIFF where that disagrees with cases.txt.
+// Prints what Firely did with each file, and DIFF for a disagreement not settled below.
 
 #:package Hl7.Fhir.R4@6.10.0
 #:property PublishAot=false
@@ -7,6 +7,21 @@
 using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Hl7.Fhir.Serialization;
+
+// Firely disagrees, but R4 agrees with us.
+var settled = new HashSet<string>
+{
+    // A Patient needs no elements: https://hl7.org/fhir/R4/patient.html#resource
+    "patient/minimal.json",
+    // Cardinality is part of validation: https://hl7.org/fhir/R4/validation.html
+    "patient/missing-required.json",
+    "observation/missing-required.json",
+    // Whitespace is significant: https://hl7.org/fhir/R4/json.html#primitive
+    "primitive/base64-binary.json",
+    // Exponents are allowed: https://hl7.org/fhir/R4/datatypes.html#decimal
+    "primitive/decimal.json",
+    "official/observation-decimal.json",
+};
 
 var corpus = Path.Combine(Path.GetDirectoryName(ThisFile())!, "corpus");
 int files = 0, diffs = 0;
@@ -19,12 +34,13 @@ foreach (var line in File.ReadLines(Path.Combine(corpus, "cases.txt")))
 
     var got = RoundTrip(File.ReadAllBytes(Path.Combine(corpus, file)));
     var agrees = expect == "ok" ? got == "ok" : got.StartsWith("rejected");
+    var known = settled.Contains(file);
     files++;
-    if (!agrees) diffs++;
-    Console.WriteLine($"{(agrees ? "ok  " : "DIFF")}  {file}: expected {expect}, got {got}");
+    if (agrees == known) diffs++;
+    Console.WriteLine($"{(agrees == known ? "DIFF" : "ok  ")}  {file}: expected {expect}, got {got}");
 }
 
-Console.WriteLine($"\n{files} files, {diffs} disagreements");
+Console.WriteLine($"\n{files} files, {settled.Count} settled, {diffs} to settle");
 return diffs > 0 ? 1 : 0;
 
 static string RoundTrip(byte[] json)

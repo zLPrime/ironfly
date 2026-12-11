@@ -1,5 +1,6 @@
 Patient
-  telecom: ContactPoint
-    system: code = phone
-  telecom: ContactPoint
-    system: code = a b
+  maritalStatus: CodeableConcept
+    coding: Coding
+      code: code = M
+    coding: Coding
+      code: code = a b

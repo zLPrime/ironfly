@@ -1,7 +1,7 @@
 {
   "resourceType": "Patient",
   "contained": [
-    {"resourceType": "Location", "id": "l1", "position": {"longitude": 1.50}},
-    {"resourceType": "Patient"}
+    {"resourceType": "Location", "id": "l1", "position": {"longitude": 1.50, "latitude": 2}},
+    {"resourceType": "Patient", "id": "p1"}
   ]
 }

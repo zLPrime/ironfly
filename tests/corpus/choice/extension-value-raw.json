@@ -35,7 +35,7 @@
       "url": "http://example.org/x",
       "valueTriggerDefinition": {"type": "named-event"}
     },
-    {"url": "http://example.org/x", "valueUsageContext": {"code": {"code": "age"}}},
+    {"url": "http://example.org/x", "valueUsageContext": {"code": {"code": "age"}, "valueRange": {"low": {"value": 1}}}},
     {"url": "http://example.org/x", "valueDosage": {"text": "daily"}}
   ]
 }
