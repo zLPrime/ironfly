@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 5.
+**Now:** stage 6, not started.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
@@ -12,11 +12,8 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   Done when the basic Patient, array and decimal cases pass.
 - [x] **4. Observation.** Choice elements and nested components.
   Done when the Observation and choice cases pass.
-- [ ] **5. Extensions.** Extensions and primitive metadata.
+- [x] **5. Extensions.** Extensions and primitive metadata.
   Done when no case is `todo`, including the official examples.
-  - [x] Extensions
-  - [x] Primitive metadata
-  - [x] Cases for what R4 leaves open, such as `"given": [null]`
 - [ ] **6. Finish.** README, CI, HL7 validator (needs Java).
   Done when CI passes and the validator's findings are settled.
 
