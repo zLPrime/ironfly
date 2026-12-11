@@ -1,5 +1,6 @@
 # Each type and its base type, then its own elements: name, how many, type.
 # A type that isn't listed here is kept as raw JSON, unless it is a primitive.
+# A type with a dot, such as Patient.contact, is shown as its base type.
 
 Element
   id  0..1  string
@@ -15,11 +16,70 @@ DomainResource
   contained      0..*  Resource
 
 Patient  DomainResource
-  active     0..1  boolean
-  name       0..*  HumanName
-  telecom    0..*  ContactPoint
-  gender     0..1  code
-  birthDate  0..1  date
+  identifier            0..*  Identifier
+  active                0..1  boolean
+  name                  0..*  HumanName
+  telecom               0..*  ContactPoint
+  gender                0..1  code
+  birthDate             0..1  date
+  address               0..*  Address
+  maritalStatus         0..1  CodeableConcept
+  photo                 0..*  Attachment
+  contact               0..*  Patient.contact
+  communication         0..*  Patient.communication
+  generalPractitioner   0..*  Reference
+  managingOrganization  0..1  Reference
+  link                  0..*  Patient.link
+
+Patient.contact  BackboneElement
+  relationship  0..*  CodeableConcept
+  name          0..1  HumanName
+  telecom       0..*  ContactPoint
+  address       0..1  Address
+  gender        0..1  code
+  organization  0..1  Reference
+  period        0..1  Period
+
+Patient.communication  BackboneElement
+  language   1..1  CodeableConcept
+  preferred  0..1  boolean
+
+Patient.link  BackboneElement
+  other  1..1  Reference
+  type   1..1  code
+
+Address  Element
+  use         0..1  code
+  type        0..1  code
+  text        0..1  string
+  line        0..*  string
+  city        0..1  string
+  district    0..1  string
+  state       0..1  string
+  postalCode  0..1  string
+  country     0..1  string
+  period      0..1  Period
+
+Attachment  Element
+  contentType  0..1  code
+  language     0..1  code
+  data         0..1  base64Binary
+  url          0..1  url
+  size         0..1  unsignedInt
+  hash         0..1  base64Binary
+  title        0..1  string
+  creation     0..1  dateTime
+
+CodeableConcept  Element
+  coding  0..*  Coding
+  text    0..1  string
+
+Coding  Element
+  system        0..1  uri
+  version       0..1  string
+  code          0..1  code
+  display       0..1  string
+  userSelected  0..1  boolean
 
 ContactPoint  Element
   system  0..1  code
@@ -37,6 +97,14 @@ HumanName  Element
   suffix  0..*  string
   period  0..1  Period
 
+Identifier  Element
+  use       0..1  code
+  type      0..1  CodeableConcept
+  system    0..1  uri
+  value     0..1  string
+  period    0..1  Period
+  assigner  0..1  Reference
+
 Meta  Element
   versionId    0..1  id
   lastUpdated  0..1  instant
@@ -48,3 +116,9 @@ Meta  Element
 Period  Element
   start  0..1  dateTime
   end    0..1  dateTime
+
+Reference  Element
+  reference   0..1  string
+  type        0..1  uri
+  identifier  0..1  Identifier
+  display     0..1  string

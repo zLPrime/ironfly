@@ -21,9 +21,9 @@ pub fn parse(text: &str) -> Result<Resource, Error> {
         return Err(error("INVALID_TYPE", "resourceType", "not a string"));
     };
     match meta::find(&name) {
-        Some((type_name, t)) if t.is_resource => Ok(Resource {
-            type_name,
-            elements: parse_fields(t, &fields, type_name)?,
+        Some(t) if t.is_resource => Ok(Resource {
+            type_name: t.shown_name,
+            elements: parse_fields(t, &fields, &name)?,
         }),
         _ => Err(error("UNSUPPORTED_RESOURCE", &name, "not in the metadata")),
     }
@@ -40,9 +40,13 @@ fn parse_fields(
         let Some(definition) = parent.elements.iter().find(|d| d.name == name) else {
             return Err(error("UNKNOWN_ELEMENT", &path, "not in the metadata"));
         };
+        let type_name = definition.type_name;
         for item in items(definition, json, &path)? {
-            let value = parse_value(definition.type_name, item, &path)?;
-            elements.push(Element { definition, value });
+            elements.push(Element {
+                definition,
+                type_name: meta::find(type_name).map_or(type_name, |t| t.shown_name),
+                value: parse_value(type_name, item, &path)?,
+            });
         }
     }
     Ok(elements)
@@ -67,7 +71,7 @@ fn items<'a, 'b>(
 
 fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
     let wrong_type = || error("INVALID_TYPE", path, &format!("not a {type_name}"));
-    if let Some((_, t)) = meta::find(type_name) {
+    if let Some(t) = meta::find(type_name) {
         return match &json.kind {
             Kind::Object(fields) => Ok(Value::Complex(parse_fields(t, fields, path)?)),
             _ => Err(wrong_type()),

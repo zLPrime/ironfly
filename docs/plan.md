@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 3, step 5.
+**Now:** stage 3, step 6.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
@@ -14,7 +14,7 @@ When a stage starts, list its steps under it. When it ends, tick it and delete t
   - [x] 2. Metadata file and its reader
   - [x] 3. Model, parser and writer, with Patient's simplest elements
   - [x] 4. Primitive formats
-  - [ ] 5. The rest of Patient's ordinary elements
+  - [x] 5. The rest of Patient's ordinary elements
   - [ ] 6. Observation's ordinary elements
 - [ ] **4. Observation.** Choice elements and nested components.
   Done when the Observation and choice cases pass.

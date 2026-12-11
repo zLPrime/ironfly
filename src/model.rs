@@ -14,6 +14,7 @@ pub struct Resource {
 #[derive(Debug)]
 pub(crate) struct Element {
     pub definition: &'static Definition,
+    pub type_name: &'static str,
     pub value: Value,
 }
 
@@ -68,10 +69,8 @@ impl fmt::Display for Resource {
 
 fn write_tree(f: &mut fmt::Formatter, elements: &[Element], indent: &str) -> fmt::Result {
     for element in elements {
-        let Definition {
-            name, type_name, ..
-        } = element.definition;
-        write!(f, "{indent}{name}: {type_name}")?;
+        let name = element.definition.name;
+        write!(f, "{indent}{name}: {}", element.type_name)?;
         match &element.value {
             Value::Primitive(text) => {
                 let unquoted = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));

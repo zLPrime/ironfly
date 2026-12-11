@@ -4,6 +4,8 @@ use std::{collections::HashMap, sync::LazyLock};
 
 #[derive(Default)]
 pub struct Type {
+    /// Such as `HumanName`, or `BackboneElement` for a type nested in a resource.
+    pub shown_name: &'static str,
     pub is_resource: bool,
     /// Includes the base type's elements.
     pub elements: Vec<Definition>,
@@ -17,10 +19,9 @@ pub struct Definition {
     pub type_name: &'static str,
 }
 
-/// The type's full name and contents.
-pub fn find(type_name: &str) -> Option<(&'static str, &'static Type)> {
+pub fn find(type_name: &str) -> Option<&'static Type> {
     static TYPES: LazyLock<HashMap<&str, Type>> = LazyLock::new(load);
-    TYPES.get_key_value(type_name).map(|(name, t)| (*name, t))
+    TYPES.get(type_name)
 }
 
 fn load() -> HashMap<&'static str, Type> {
@@ -43,6 +44,7 @@ fn load() -> HashMap<&'static str, Type> {
             let base = next();
             let elements = types.get(base).map(|t| t.elements.clone());
             let new = Type {
+                shown_name: if name.contains('.') { base } else { name },
                 is_resource: base == "DomainResource",
                 elements: elements.unwrap_or_default(),
             };
