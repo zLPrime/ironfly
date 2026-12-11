@@ -53,8 +53,9 @@ ironfly = { path = "../ironfly" }
 ## Test
 
 ```sh
-cargo test                   # Every case, offline
-dotnet run tests/firely.cs   # The same files through Firely; needs .NET 10
+cargo test                      # Every case, offline
+dotnet run tests/firely.cs      # The same files through Firely; needs .NET 10
+dotnet run tests/validator.cs   # The HL7 validator; also needs Java 17
 ```
 
 [docs/test-stand.md](docs/test-stand.md) explains the cases.
