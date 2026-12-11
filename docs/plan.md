@@ -1,11 +1,16 @@
 # Plan
 
-**Now:** stage 1, not started.
+**Now:** stage 1.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 
 - [ ] **1. Tests first.** Git, crate, lints, test files, runner.
   Done when `cargo test` reads every case and all are `todo`.
+  - [x] Git, crate, lints
+  - [ ] Runner
+  - [ ] Valid files
+  - [ ] Error files
+  - [ ] Official examples
 - [ ] **2. Firely check.** A small .NET program that round-trips the test files.
   Done when every disagreement is settled against the specification.
 - [ ] **3. Patient.** Metadata, model, parser, writer for ordinary elements.
