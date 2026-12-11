@@ -21,6 +21,19 @@ var settled = new HashSet<string>
     // Exponents are allowed: https://hl7.org/fhir/R4/datatypes.html#decimal
     "primitive/decimal.json",
     "official/observation-decimal.json",
+    // A choice is a single element: https://hl7.org/fhir/R4/formats.html#choice
+    "invalid/value-and-other-metadata.json",
+    // Nulls fill out both arrays: https://hl7.org/fhir/R4/json.html#primitive
+    "invalid/metadata-length.json",
+    // Seconds must be provided: https://hl7.org/fhir/R4/datatypes.html#time
+    "invalid/time-no-seconds.json",
+    // A URI has no spaces: https://hl7.org/fhir/R4/datatypes.html#uri
+    "invalid/uri-space.json",
+    "invalid/url-space.json",
+    "invalid/canonical-space.json",
+    // Either a value or nested extensions: https://hl7.org/fhir/R4/extensibility.html#extension
+    "invalid/extension-no-content.json",
+    "invalid/extension-value-and-nested.json",
 };
 
 var corpus = Path.Combine(Path.GetDirectoryName(ThisFile())!, "corpus");
