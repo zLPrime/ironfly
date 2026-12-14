@@ -20,6 +20,23 @@ Observation
     unit: string = kg
 ```
 
+## Reading
+
+Code reads any element by its R4 name, with its type:
+
+```rust
+let resource = ironfly::parse(r#"{"resourceType":"Observation","status":"final","valueQuantity":{"value":75.50,"unit":"kg"}}"#).unwrap();
+
+let value = resource.get("value[x]").unwrap();
+assert_eq!(value.type_name(), "Quantity");
+
+let number = value.get("value").unwrap();
+assert_eq!(number.text().unwrap(), "75.50"); // The exact text,
+assert_eq!(number.as_f64(), Some(75.5)); // or a number.
+```
+
+`all` gives every item of a repeating element, `extension` finds one by URL, and `resource` reads one nested in `contained` or a Bundle. [docs/spec.md](docs/spec.md) lists the rest.
+
 ## Errors
 
 The parser reports every error at once, and never repairs or drops input. It returns a resource or errors, never both:
@@ -40,7 +57,6 @@ assert_eq!(errors[1].message, "not a valid date");
 
 - It reads every R4 resource. `meta/r4.txt`, generated from the official definitions, lists what it knows.
 - It parses but doesn't validate: a missing `status` is fine.
-- The tree can be printed, but its elements can't be read from code yet.
 
 ## Use
 
