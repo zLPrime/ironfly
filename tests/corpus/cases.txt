@@ -1,4 +1,6 @@
 # file | expect | source | checks
+# A path counts items from 0, like the FHIRPath indexer: https://hl7.org/fhirpath/N1/#index-integer-collection
+# and OperationOutcome.issue.expression: https://hl7.org/fhir/R4/operationoutcome-definitions.html#OperationOutcome.issue.expression
 
 # Basics
 patient/minimal.json | ok | R4 Patient | only resourceType
@@ -146,9 +148,9 @@ invalid/abstract-domain-resource.json | UNSUPPORTED_RESOURCE DomainResource | R4
 
 # Errors: unknown element
 invalid/unknown-element.json | UNKNOWN_ELEMENT Patient.favouriteColour | R4 Patient | on a resource
-invalid/unknown-nested-element.json | UNKNOWN_ELEMENT Patient.name.nickname | R4 Datatypes | on a type
-invalid/unknown-backbone-element.json | UNKNOWN_ELEMENT Patient.contact.birthDate | R4 Patient | on a backbone element
-invalid/unknown-reused-element.json | UNKNOWN_ELEMENT Questionnaire.item.item.colour | R4 Questionnaire | in an element that reuses another
+invalid/unknown-nested-element.json | UNKNOWN_ELEMENT Patient.name[0].nickname | R4 Datatypes | on a type
+invalid/unknown-backbone-element.json | UNKNOWN_ELEMENT Patient.contact[0].birthDate | R4 Patient | on a backbone element
+invalid/unknown-reused-element.json | UNKNOWN_ELEMENT Questionnaire.item[0].item[0].colour | R4 Questionnaire | in an element that reuses another
 invalid/element-case.json | UNKNOWN_ELEMENT Patient.birthdate | R4 JSON | wrong case
 invalid/choice-without-type.json | UNKNOWN_ELEMENT Observation.value | R4 Formats | value with no type
 invalid/choice-type-case.json | UNKNOWN_ELEMENT Patient.deceasedboolean | R4 Formats | type in lower case
@@ -156,7 +158,7 @@ invalid/other-resource-element.json | UNKNOWN_ELEMENT Patient.status | R4 Patien
 invalid/unknown-metadata.json | UNKNOWN_ELEMENT Patient._favouriteColour | R4 JSON | metadata for an unknown element
 invalid/metadata-on-complex.json | UNKNOWN_ELEMENT Patient._maritalStatus | R4 JSON | metadata is only for primitives
 invalid/metadata-on-id.json | UNKNOWN_ELEMENT Patient._id | R4 Resource | an id has no metadata
-invalid/metadata-on-url.json | UNKNOWN_ELEMENT Patient.extension._url | R4 Extensibility | a url in an extension has no metadata
+invalid/metadata-on-url.json | UNKNOWN_ELEMENT Patient.extension[0]._url | R4 Extensibility | a url in an extension has no metadata
 invalid/metadata-on-div.json | UNKNOWN_ELEMENT Patient.text._div | R4 Narrative | xhtml has no extensions
 
 # Errors: wrong JSON type
@@ -164,47 +166,47 @@ invalid/string-for-boolean.json | INVALID_TYPE Patient.active | R4 JSON | string
 invalid/number-for-date.json | INVALID_TYPE Patient.birthDate | R4 JSON | number for a date
 invalid/string-for-decimal.json | INVALID_TYPE Observation.value[x].value | R4 JSON | string for a decimal
 invalid/string-for-integer.json | INVALID_TYPE Patient.multipleBirth[x] | R4 JSON | string for an integer
-invalid/number-for-string.json | INVALID_TYPE Patient.name.family | R4 JSON | number for a string
+invalid/number-for-string.json | INVALID_TYPE Patient.name[0].family | R4 JSON | number for a string
 invalid/number-for-xhtml.json | INVALID_TYPE Patient.text.div | R4 JSON | number for xhtml
 invalid/string-for-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | string for a CodeableConcept
-invalid/string-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | string for a HumanName
+invalid/string-in-object-array.json | INVALID_TYPE Patient.name[0] | R4 JSON | string for a HumanName
 invalid/object-for-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | object for a date
 invalid/string-for-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | string for _birthDate
 invalid/null-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for a primitive
 invalid/null-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for _birthDate
 invalid/null-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | null for an object
-invalid/null-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | null for a HumanName
-invalid/null-without-metadata.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given, no _given
-invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name.given | R4 JSON | null in given and _given
+invalid/null-in-object-array.json | INVALID_TYPE Patient.name[0] | R4 JSON | null for a HumanName
+invalid/null-without-metadata.json | INVALID_TYPE Patient.name[0].given[1] | R4 JSON | null in given, no _given
+invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name[0].given[1] | R4 JSON | null in given and _given
 
 # Errors: empty element
-invalid/empty-object.json | EMPTY_ELEMENT Patient.name | R4 JSON | empty HumanName
+invalid/empty-object.json | EMPTY_ELEMENT Patient.name[0] | R4 JSON | empty HumanName
 invalid/empty-metadata.json | EMPTY_ELEMENT Patient.birthDate | R4 JSON | empty _birthDate
-invalid/empty-extension.json | EMPTY_ELEMENT Patient.extension | R4 JSON | empty extension
+invalid/empty-extension.json | EMPTY_ELEMENT Patient.extension[0] | R4 JSON | empty extension
 invalid/empty-raw.json | EMPTY_ELEMENT Patient.text | R4 JSON | empty element kept raw
 
 # Errors: choice
 invalid/choice-type.json | INVALID_CHOICE Observation.value[x] | R4 Observation | type not allowed
 invalid/choice-type-patient.json | INVALID_CHOICE Patient.multipleBirth[x] | R4 Patient | type not allowed
-invalid/choice-type-component.json | INVALID_CHOICE Observation.component.value[x] | R4 Observation | type not allowed in a component
+invalid/choice-type-component.json | INVALID_CHOICE Observation.component[0].value[x] | R4 Observation | type not allowed in a component
 
 # Errors: several choices
 invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | only one value[x]
 invalid/two-deceased.json | MULTIPLE_CHOICES Patient.deceased[x] | R4 Formats | only one deceased[x]
-invalid/two-component-values.json | MULTIPLE_CHOICES Observation.component.value[x] | R4 Formats | in a component
-invalid/two-extension-values.json | MULTIPLE_CHOICES Patient.extension.value[x] | R4 Extensibility | in an extension
+invalid/two-component-values.json | MULTIPLE_CHOICES Observation.component[0].value[x] | R4 Formats | in a component
+invalid/two-extension-values.json | MULTIPLE_CHOICES Patient.extension[0].value[x] | R4 Extensibility | in an extension
 invalid/value-and-other-metadata.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats | valueString and _valueInteger
 
 # Errors: cardinality
 invalid/array-for-one.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for a 0..1 primitive
 invalid/array-for-one-object.json | INVALID_CARDINALITY Patient.maritalStatus | R4 JSON | array for a 0..1 object
 invalid/object-for-many.json | INVALID_CARDINALITY Patient.name | R4 JSON | object for a 0..* element
-invalid/string-for-many.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | string for a 0..* primitive
+invalid/string-for-many.json | INVALID_CARDINALITY Patient.name[0].given | R4 JSON | string for a 0..* primitive
 invalid/empty-array.json | INVALID_CARDINALITY Patient.name | R4 JSON | empty array of objects
-invalid/empty-primitive-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | empty array of primitives
+invalid/empty-primitive-array.json | INVALID_CARDINALITY Patient.name[0].given | R4 JSON | empty array of primitives
 invalid/array-for-metadata.json | INVALID_CARDINALITY Patient.birthDate | R4 JSON | array for _birthDate
-invalid/object-for-metadata-array.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | object for _given
-invalid/metadata-length.json | INVALID_CARDINALITY Patient.name.given | R4 JSON | given and _given differ in length
+invalid/object-for-metadata-array.json | INVALID_CARDINALITY Patient.name[0].given | R4 JSON | object for _given
+invalid/metadata-length.json | INVALID_CARDINALITY Patient.name[0].given | R4 JSON | given and _given differ in length
 invalid/array-for-choice.json | INVALID_CARDINALITY Observation.value[x] | R4 JSON | array for a choice
 
 # Errors: primitive format
@@ -219,35 +221,35 @@ invalid/time-no-seconds.json | INVALID_PRIMITIVE Observation.value[x] | R4 Datat
 invalid/time-with-zone.json | INVALID_PRIMITIVE Observation.value[x] | R4 Datatypes | zone on a time
 invalid/integer-too-big.json | INVALID_PRIMITIVE Patient.multipleBirth[x] | R4 Datatypes | over 32 bits
 invalid/integer-fraction.json | INVALID_PRIMITIVE Patient.multipleBirth[x] | R4 Datatypes | decimal point
-invalid/unsigned-int-negative.json | INVALID_PRIMITIVE Patient.photo.size | R4 Datatypes | negative
-invalid/positive-int-zero.json | INVALID_PRIMITIVE Patient.telecom.rank | R4 Datatypes | zero
-invalid/string-empty.json | INVALID_PRIMITIVE Patient.name.family | R4 Datatypes | empty string
-invalid/markdown-empty.json | INVALID_PRIMITIVE Observation.note.text | R4 Datatypes | empty markdown
+invalid/unsigned-int-negative.json | INVALID_PRIMITIVE Patient.photo[0].size | R4 Datatypes | negative
+invalid/positive-int-zero.json | INVALID_PRIMITIVE Patient.telecom[0].rank | R4 Datatypes | zero
+invalid/string-empty.json | INVALID_PRIMITIVE Patient.name[0].family | R4 Datatypes | empty string
+invalid/markdown-empty.json | INVALID_PRIMITIVE Observation.note[0].text | R4 Datatypes | empty markdown
 invalid/xhtml-empty.json | INVALID_PRIMITIVE Patient.text.div | R4 JSON | empty xhtml
 invalid/code-outer-space.json | INVALID_PRIMITIVE Patient.gender | R4 Datatypes | leading space
-invalid/code-double-space.json | INVALID_PRIMITIVE Patient.telecom.system | R4 Datatypes | two spaces inside
+invalid/code-double-space.json | INVALID_PRIMITIVE Patient.telecom[0].system | R4 Datatypes | two spaces inside
 invalid/id-character.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | underscore
 invalid/id-too-long.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | 65 characters
-invalid/uri-space.json | INVALID_PRIMITIVE Patient.identifier.system | R4 Datatypes | space in a uri
-invalid/url-space.json | INVALID_PRIMITIVE Patient.photo.url | R4 Datatypes | space in a url
-invalid/canonical-space.json | INVALID_PRIMITIVE Patient.meta.profile | R4 Datatypes | space in a canonical
-invalid/uri-uuid-upper-case.json | INVALID_PRIMITIVE Patient.identifier.system | R4 Datatypes | UUID in upper case
-invalid/oid-no-prefix.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | no urn:oid:
-invalid/oid-leading-zero.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | 02
-invalid/uuid-no-prefix.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | no urn:uuid:
-invalid/uuid-upper-case.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | upper case
-invalid/base64-character.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not base64
-invalid/base64-length.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not a multiple of 4
-invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name.given | R4 Datatypes | second item is empty
-invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.extension.value[x] | R4 Datatypes | inside _birthDate
+invalid/uri-space.json | INVALID_PRIMITIVE Patient.identifier[0].system | R4 Datatypes | space in a uri
+invalid/url-space.json | INVALID_PRIMITIVE Patient.photo[0].url | R4 Datatypes | space in a url
+invalid/canonical-space.json | INVALID_PRIMITIVE Patient.meta.profile[0] | R4 Datatypes | space in a canonical
+invalid/uri-uuid-upper-case.json | INVALID_PRIMITIVE Patient.identifier[0].system | R4 Datatypes | UUID in upper case
+invalid/oid-no-prefix.json | INVALID_PRIMITIVE Patient.extension[0].value[x] | R4 Datatypes | no urn:oid:
+invalid/oid-leading-zero.json | INVALID_PRIMITIVE Patient.extension[0].value[x] | R4 Datatypes | 02
+invalid/uuid-no-prefix.json | INVALID_PRIMITIVE Patient.extension[0].value[x] | R4 Datatypes | no urn:uuid:
+invalid/uuid-upper-case.json | INVALID_PRIMITIVE Patient.extension[0].value[x] | R4 Datatypes | upper case
+invalid/base64-character.json | INVALID_PRIMITIVE Patient.photo[0].data | R4 Datatypes | not base64
+invalid/base64-length.json | INVALID_PRIMITIVE Patient.photo[0].data | R4 Datatypes | not a multiple of 4
+invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name[0].given[1] | R4 Datatypes | second item is empty
+invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.extension[0].value[x] | R4 Datatypes | inside _birthDate
 
 # Errors: extension
-invalid/extension-no-url.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | no url
-invalid/extension-no-content.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | url only
-invalid/extension-value-and-nested.json | INVALID_EXTENSION Patient.extension | R4 Extensibility | value and nested extensions
-invalid/nested-extension-no-url.json | INVALID_EXTENSION Patient.extension.extension | R4 Extensibility | no url inside
-invalid/modifier-extension-no-url.json | INVALID_EXTENSION Patient.modifierExtension | R4 Extensibility | no url
-invalid/metadata-extension-no-url.json | INVALID_EXTENSION Patient.birthDate.extension | R4 Extensibility | no url in _birthDate
+invalid/extension-no-url.json | INVALID_EXTENSION Patient.extension[0] | R4 Extensibility | no url
+invalid/extension-no-content.json | INVALID_EXTENSION Patient.extension[0] | R4 Extensibility | url only
+invalid/extension-value-and-nested.json | INVALID_EXTENSION Patient.extension[0] | R4 Extensibility | value and nested extensions
+invalid/nested-extension-no-url.json | INVALID_EXTENSION Patient.extension[0].extension[0] | R4 Extensibility | no url inside
+invalid/modifier-extension-no-url.json | INVALID_EXTENSION Patient.modifierExtension[0] | R4 Extensibility | no url
+invalid/metadata-extension-no-url.json | INVALID_EXTENSION Patient.birthDate.extension[0] | R4 Extensibility | no url in _birthDate
 
 # Official examples, from https://hl7.org/fhir/R4/examples-json.zip
 official/json-edge-cases.json | ok | R4 Patient examples | round-trip

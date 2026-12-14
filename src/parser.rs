@@ -59,6 +59,10 @@ fn parse_fields(
         let type_name = definition.type_name;
         for i in 0..values.len().max(metadata.len()) {
             let (value, metadata) = (values.get(i), metadata.get(i));
+            let path = match definition.repeats {
+                true => format!("{path}[{i}]"),
+                false => path.clone(),
+            };
             elements.push(Element {
                 definition,
                 type_name: meta::find(type_name).map_or(type_name, |t| t.shown_name),
