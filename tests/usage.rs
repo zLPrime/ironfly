@@ -159,7 +159,7 @@ fn pipeline_extracts_an_observation() {
         minute: 30,
         second: 10,
         fraction: "250",
-        offset: 60,
+        offset: Some(60),
     };
     let expected = Row {
         system: "http://snomed.info/sct".into(),
@@ -232,6 +232,28 @@ fn dates_keep_their_precision() {
 }
 
 #[test]
+fn times_have_no_offset() {
+    let observation = parse(
+        r#"{"resourceType": "Observation", "status": "final", "code": {"text": "Woke up"}, "valueTime": "09:30:10.250"}"#,
+    );
+
+    let value = observation.get("value[x]").unwrap();
+    assert_eq!(value.type_name(), "time");
+    let expected = Time {
+        hour: 9,
+        minute: 30,
+        second: 10,
+        fraction: "250",
+        offset: None,
+    };
+    assert_eq!(value.as_time(), Some(expected));
+    assert_eq!(value.as_date_time(), None);
+    let weight = parse(OBSERVATION);
+    let effective = weight.get("effective[x]").unwrap();
+    assert_eq!(effective.as_time(), None); // A dateTime's time is in its DateTime.
+}
+
+#[test]
 fn primitives_convert_only_to_their_own_type() {
     let patient = parse(PATIENT);
 
@@ -283,7 +305,7 @@ fn pipeline_reads_an_extension_of_a_primitive() {
     assert_eq!(birth_date.text().unwrap(), "1974-12-25");
     let birth_time = birth_date.extension(BIRTH_TIME).unwrap();
     let time = birth_time.get("valueDateTime").unwrap().as_date_time();
-    assert_eq!(time.unwrap().time.unwrap().offset, -300);
+    assert_eq!(time.unwrap().time.unwrap().offset, Some(-300));
 }
 
 #[test]

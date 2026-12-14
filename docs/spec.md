@@ -94,17 +94,19 @@ impl Element {
     fn as_i32(&self) -> Option<i32>;              // integer, positiveInt, unsignedInt
     fn as_f64(&self) -> Option<f64>;              // decimal and the integer types
     fn as_date_time(&self) -> Option<DateTime>;   // date, dateTime, instant
+    fn as_time(&self) -> Option<Time>;            // time
     fn resource(&self) -> Option<&Resource>;      // A nested resource, as in contained or Bundle.entry.resource
 }
 
 /// As precise as its text: 1974-12 has no day.
 pub struct DateTime<'a> { year: u16, month: Option<u8>, day: Option<u8>, time: Option<Time<'a>> }
 
-/// 09:30:10.250+01:00 has the fraction "250" and the offset 60, in minutes.
-pub struct Time<'a> { hour: u8, minute: u8, second: u8, fraction: &'a str, offset: i16 }
+/// 09:30:10.250+01:00 has the fraction "250" and the offset Some(60), in minutes. A time alone has no offset.
+pub struct Time<'a> { hour: u8, minute: u8, second: u8, fraction: &'a str, offset: Option<i16> }
 ```
 
 - An item with only metadata, such as a `null` in `given` filled by `_given`, has no `text()`.
+- A date written with JSON escapes, such as `"\u0032015"`, has no `as_date_time()` or `as_time()`, as `Time` borrows its fraction from the JSON text. Its `text()` is right.
 - Names are R4's, not resource-specific helpers: a gateway finds the patient with `get("subject")` or `get("patient")` itself.
 
 ## Errors
