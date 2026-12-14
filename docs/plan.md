@@ -34,6 +34,14 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
   Done when each error file reports exactly its expected errors, including files with several.
 - [ ] **10. Read access.** Typed values, choices, extensions by URL, exact decimals. The team reviews the API before it is built.
   Done when usage tests for gateway and pipeline jobs pass, and Firely extracts the same values from every official example.
+  - [x] Proposal: usage tests in `tests/usage.rs`, the API in the spec's Reading section.
+  - [ ] Review of the proposal.
+  - [ ] Elements: `get`, `all`, `children`, `name`, `type_name`, `resource`.
+  - [ ] Primitives: `text`, `as_bool`, `as_i32`, `as_f64`.
+  - [ ] Dates: `DateTime` and `Time`.
+  - [ ] Extensions by URL.
+  - [ ] Firely extracts code, value, unit, date and subject from every official example; findings settled.
+  - [ ] README: Limits and an example.
 
 Stage 10 can start after stage 7, next to stages 8 and 9.
 

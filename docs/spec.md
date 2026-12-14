@@ -63,6 +63,50 @@ Patient
 - **Extensions** need a `url`, kept exactly, plus either a value or nested extensions.
 - **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation.
 
+## Reading
+
+```rust
+let quantity = observation.get("valueQuantity")?;  // Or get("value[x]"), whichever type it took
+quantity.get("value")?.text()      // Some("75.50"): the exact text
+quantity.get("value")?.as_f64()    // Some(75.5)
+patient.extension("http://hl7.org/fhir/us/core/StructureDefinition/us-core-race")?
+```
+
+Code reads a parsed resource without copying it. A missing element, or a value of another type, gives `None`: nothing is converted or guessed.
+
+```rust
+impl Resource {
+    fn resource_type(&self) -> &str;                                   // Patient
+    fn get(&self, name: &str) -> Option<&Element>;                     // The first item: name, value[x] or valueQuantity
+    fn all(&self, name: &str) -> impl Iterator<Item = &Element>;       // Every item, in order
+    fn extension(&self, url: &str) -> Option<&Element>;                // The first extension with exactly this url
+    fn extensions(&self, url: &str) -> impl Iterator<Item = &Element>; // Every one, in order
+    fn children(&self) -> impl Iterator<Item = &Element>;              // Every element, in order
+}
+
+impl Element {
+    // The same get, all, extension, extensions and children.
+    // A primitive's children are its metadata: id and extension, from _birthDate.
+    fn name(&self) -> &str;                       // As defined: given, value[x]
+    fn type_name(&self) -> &str;                  // decimal, Quantity; for a choice, the type it took
+    fn text(&self) -> Option<Cow<str>>;           // A primitive's value: 75.50, true, 1974-12, an unescaped string
+    fn as_bool(&self) -> Option<bool>;            // boolean
+    fn as_i32(&self) -> Option<i32>;              // integer, positiveInt, unsignedInt
+    fn as_f64(&self) -> Option<f64>;              // decimal and the integer types
+    fn as_date_time(&self) -> Option<DateTime>;   // date, dateTime, instant
+    fn resource(&self) -> Option<&Resource>;      // A nested resource, as in contained or Bundle.entry.resource
+}
+
+/// As precise as its text: 1974-12 has no day.
+pub struct DateTime<'a> { year: u16, month: Option<u8>, day: Option<u8>, time: Option<Time<'a>> }
+
+/// 09:30:10.250+01:00 has the fraction "250" and the offset 60, in minutes.
+pub struct Time<'a> { hour: u8, minute: u8, second: u8, fraction: &'a str, offset: i16 }
+```
+
+- An item with only metadata, such as a `null` in `given` filled by `_given`, has no `text()`.
+- Names are R4's, not resource-specific helpers: a gateway finds the patient with `get("subject")` or `get("patient")` itself.
+
 ## Errors
 
 The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both.
