@@ -25,11 +25,11 @@ Observation
 | Part | Job |
 |---|---|
 | Metadata (`meta/r4.txt`) | Lists each type's elements, their types and how many are allowed |
-| Model | Holds any resource as a tree; no struct per resource |
+| Model | Holds any resource as a tree; no struct per resource; code can read every value |
 | Parser | Turns JSON into the tree, guided by metadata |
 | Writer | Turns the tree into JSON, guided by the same metadata |
 
-Adding a resource or type means editing `r4.txt` only:
+`r4.txt` is generated from the official R4 definitions, so no resource needs Rust code:
 
 ```text
 Patient
@@ -40,17 +40,18 @@ Patient
 
 ## Scope
 
-- **Resources:** Patient and Observation, with all their R4 elements.
-- **Primitives:** base64Binary, boolean, canonical, code, date, dateTime, decimal, id, instant, integer, markdown, positiveInt, string, time, unsignedInt, uri, url.
-- **Complex types:** Address, Annotation, Attachment, BackboneElement, CodeableConcept, Coding, ContactPoint, Element, Extension, HumanName, Identifier, Meta, Period, Quantity, Range, Ratio, Reference, SampledData.
+- **Resources:** every R4 resource, alone or nested, as in `contained` or `Bundle.entry.resource`.
+- **Primitives:** every R4 primitive. `xhtml` is checked only as a string: its XHTML rules are invariants, which are validation.
+- **Complex types:** every R4 data type.
 
 | Element in the JSON | What happens |
 |---|---|
-| In R4, type listed above | Parsed |
-| In R4, other type (such as `text`, `contained`, Timing) | Kept as raw JSON |
+| In R4 | Parsed |
 | Not in R4 | `UNKNOWN_ELEMENT` |
+| A nested resource | Parsed as the type its own `resourceType` names |
 
-**Out of scope:** XML, REST, FHIRPath, profile validation, terminology, following references, code generation.
+**Out of scope:** XML, REST, following references, code generation.
+**Later** ([plan](plan.md), phase 4): terminology, FHIRPath, profile validation, writing and patch.
 
 ## Behaviour
 
@@ -64,13 +65,15 @@ Patient
 
 ## Errors
 
-The parser stops at the first error and never repairs or drops input. Each error has a category, a path such as `Observation.value[x]`, and a message.
+The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both. Malformed JSON stops it at once.
+
+Each error has a category, a path, and a message. A path counts items from 0: `Bundle.entry[3].resource.name[0].given[1]`.
 
 | Category | Example |
 |---|---|
 | `MALFORMED_JSON` | Bad syntax, a duplicate key, nesting over 100 levels |
 | `MISSING_RESOURCE_TYPE` | No `resourceType` |
-| `UNSUPPORTED_RESOURCE` | `"resourceType": "Encounter"` |
+| `UNSUPPORTED_RESOURCE` | `"resourceType": "Patients"` |
 | `UNKNOWN_ELEMENT` | `favouriteColour` on Patient |
 | `INVALID_TYPE` | `"active": "true"` |
 | `EMPTY_ELEMENT` | `"name": [{}]` |
