@@ -1,0 +1,11 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "a"},
+  "valueAddress": {"city": "Leeds"},
+  "component": [
+    {"code": {"text": "b"}, "valueAttachment": {"url": "http://example.org/b"}},
+    {"code": {"text": "c"}, "valueString": "c"},
+    {"code": {"text": "d"}, "valueAttachment": {"url": "http://example.org/d"}}
+  ]
+}

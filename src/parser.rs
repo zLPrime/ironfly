@@ -1,4 +1,7 @@
 //! Turns JSON into the tree, guided by the metadata.
+//!
+//! Every error is collected. An element with an error isn't checked further, but the elements beside it,
+//! and the other items of its array, are.
 
 use crate::{
     Error, Resource,
@@ -9,13 +12,31 @@ use crate::{
 };
 use std::slice;
 
-pub fn parse(text: &str) -> Result<Resource, Error> {
-    let json = json::read(text).map_err(|why| error("MALFORMED_JSON", "", &why))?;
-    parse_resource(&json, "")
+pub fn parse(text: &str) -> Result<Resource, Vec<Error>> {
+    let json = json::read(text).map_err(|why| vec![error("MALFORMED_JSON", "", &why)])?;
+    let mut errors = Vec::new();
+    match parse_resource(&json, "", &mut errors) {
+        Some(resource) if errors.is_empty() => Ok(resource),
+        _ => Err(errors),
+    }
 }
 
 /// `path` is empty at the root, where the resource's path is its type, such as `Patient`.
-fn parse_resource(json: &Json, path: &str) -> Result<Resource, Error> {
+/// Without a valid resourceType, none of its elements can be checked.
+fn parse_resource(json: &Json, path: &str, errors: &mut Vec<Error>) -> Option<Resource> {
+    let (t, fields, path) = keep(resource_type(json, path), errors)?;
+    Some(Resource {
+        type_name: t.shown_name,
+        elements: parse_fields(t, fields, path, errors),
+    })
+}
+
+type Fields<'a> = [(String, Json<'a>)];
+
+fn resource_type<'a, 'b>(
+    json: &'b Json<'a>,
+    path: &'b str,
+) -> Result<(&'static Type, &'b Fields<'a>, &'b str), Error> {
     let Kind::Object(fields) = &json.kind else {
         return Err(error("MISSING_RESOURCE_TYPE", path, "not an object"));
     };
@@ -32,10 +53,7 @@ fn parse_resource(json: &Json, path: &str) -> Result<Resource, Error> {
     };
     let path = if path.is_empty() { name } else { path };
     match meta::find(name) {
-        Some(t) if t.is_resource && !t.is_abstract => Ok(Resource {
-            type_name: t.shown_name,
-            elements: parse_fields(t, fields, path)?,
-        }),
+        Some(t) if t.is_resource && !t.is_abstract => Ok((t, fields, path)),
         _ => {
             let message = format!("{name} is not a resource, or is abstract");
             Err(error("UNSUPPORTED_RESOURCE", path, &message))
@@ -43,59 +61,101 @@ fn parse_resource(json: &Json, path: &str) -> Result<Resource, Error> {
     }
 }
 
+/// Returns the elements that parsed. They are only used if nothing failed.
 fn parse_fields(
     parent: &'static Type,
-    fields: &[(String, Json)],
+    fields: &Fields,
     path: &str,
-) -> Result<Vec<Element>, Error> {
-    let mut elements: Vec<Element> = Vec::new();
+    errors: &mut Vec<Error>,
+) -> Vec<Element> {
+    let mut elements = Vec::new();
+    // Each element read so far, even if it failed.
+    let mut seen: Vec<&Definition> = Vec::new();
     for (key, _) in fields {
         if parent.is_resource && key == "resourceType" {
             continue; // Read by `parse_resource`.
         }
-        let definition = find(parent, key, path)?;
+        let definition = match find(parent, key) {
+            Ok(definition) => definition,
+            Err(choice) => {
+                errors.push(not_found(choice, key, path));
+                continue;
+            }
+        };
+        if seen.iter().any(|d| d.json_name == definition.json_name) {
+            continue; // `birthDate` was read along with `_birthDate`.
+        }
         let name = definition.name;
         let path = format!("{path}.{name}");
-        if let Some(earlier) = elements.iter().find(|e| e.definition.name == name) {
-            if earlier.definition.json_name == definition.json_name {
-                continue; // `birthDate` was read along with `_birthDate`.
-            }
-            return Err(error("MULTIPLE_CHOICES", &path, &format!("also {key}")));
+        let is_another_choice = seen.iter().any(|d| d.name == name);
+        seen.push(definition);
+        if is_another_choice {
+            errors.push(error("MULTIPLE_CHOICES", &path, &format!("also {key}")));
+            continue;
         }
-        let get = |name: &String| {
-            let field = fields.iter().find(|(key, _)| key == name);
-            field.map(|(_, json)| json)
-        };
-        let values = items(definition, get(&definition.json_name), &path)?;
-        let metadata = definition.metadata_name.as_ref().and_then(get);
-        let metadata = items(definition, metadata, &path)?;
-        if !values.is_empty() && !metadata.is_empty() && values.len() != metadata.len() {
-            let message = format!("{} values, {} metadata", values.len(), metadata.len());
-            return Err(error("INVALID_CARDINALITY", &path, &message));
-        }
-        let type_name = definition.type_name;
-        for i in 0..values.len().max(metadata.len()) {
-            let (value, metadata) = (values.get(i), metadata.get(i));
-            let path = match definition.repeats {
-                true => format!("{path}[{i}]"),
-                false => path.clone(),
-            };
-            let item = parse_item(type_name, value, metadata, &path)?;
-            elements.push(Element {
-                definition,
-                type_name: match &item {
-                    Some(Value::Resource(r)) => r.type_name,
-                    _ => meta::find(type_name).map_or(type_name, |t| t.shown_name),
-                },
-                value: item,
-                metadata: parse_item("Element", metadata, value, &path)?,
-            });
-        }
+        parse_element(definition, fields, &path, &mut elements, errors);
     }
-    Ok(elements)
+    elements
 }
 
-fn find(parent: &'static Type, key: &str, path: &str) -> Result<&'static Definition, Error> {
+/// Adds an item to `elements` for each item of the element's value and metadata.
+fn parse_element(
+    definition: &'static Definition,
+    fields: &Fields,
+    path: &str,
+    elements: &mut Vec<Element>,
+    errors: &mut Vec<Error>,
+) {
+    let get = |name: &String| {
+        let field = fields.iter().find(|(key, _)| key == name);
+        field.map(|(_, json)| json)
+    };
+    let values = keep(items(definition, get(&definition.json_name), path), errors);
+    let metadata = definition.metadata_name.as_ref().and_then(get);
+    let metadata = keep(items(definition, metadata, path), errors);
+    let (Some(values), Some(metadata)) = (values, metadata) else {
+        return;
+    };
+    if !values.is_empty() && !metadata.is_empty() && values.len() != metadata.len() {
+        let message = format!("{} values, {} metadata", values.len(), metadata.len());
+        errors.push(error("INVALID_CARDINALITY", path, &message));
+        return;
+    }
+    let type_name = definition.type_name;
+    for i in 0..values.len().max(metadata.len()) {
+        let (value, metadata) = (values.get(i), metadata.get(i));
+        let path = match definition.repeats {
+            true => format!("{path}[{i}]"),
+            false => path.into(),
+        };
+        let item = parse_item(type_name, value, metadata, &path, errors);
+        // A null in both arrays is one error, reported for the value.
+        let is_null = |json: Option<&Json>| json.is_some_and(|j| matches!(j.kind, Kind::Null));
+        let metadata = match is_null(value) && is_null(metadata) {
+            true => None,
+            false => parse_item("Element", metadata, value, &path, errors),
+        };
+        let (Some(item), Some(metadata)) = (item, metadata) else {
+            continue;
+        };
+        elements.push(Element {
+            definition,
+            type_name: match &item {
+                Some(Value::Resource(r)) => r.type_name,
+                _ => meta::find(type_name).map_or(type_name, |t| t.shown_name),
+            },
+            value: item,
+            metadata,
+        });
+    }
+}
+
+/// The definition `key` names. If there is none, the choice element it would be, if any,
+/// such as `value[x]` for `valueAddress` on Observation.
+fn find(
+    parent: &'static Type,
+    key: &str,
+) -> Result<&'static Definition, Option<&'static Definition>> {
     let has_key = |d: &&Definition| d.json_name == key || d.metadata_name.as_deref() == Some(key);
     if let Some(definition) = parent.elements.iter().find(has_key) {
         return Ok(definition);
@@ -105,7 +165,11 @@ fn find(parent: &'static Type, key: &str, path: &str) -> Result<&'static Definit
         let type_name = prefix.and_then(|p| key.strip_prefix(p));
         type_name.is_some_and(|t| t.starts_with(char::is_uppercase))
     };
-    Err(match parent.elements.iter().find(is_choice) {
+    Err(parent.elements.iter().find(is_choice))
+}
+
+fn not_found(choice: Option<&Definition>, key: &str, path: &str) -> Error {
+    match choice {
         Some(d) => {
             let path = format!("{path}.{}", d.name);
             error("INVALID_CHOICE", &path, &format!("{key} is not allowed"))
@@ -114,7 +178,7 @@ fn find(parent: &'static Type, key: &str, path: &str) -> Result<&'static Definit
             let path = format!("{path}.{key}");
             error("UNKNOWN_ELEMENT", &path, "not in the metadata")
         }
-    })
+    }
 }
 
 /// The array's items, or just `json` if the element doesn't repeat.
@@ -138,43 +202,47 @@ fn items<'a, 'b>(
 }
 
 /// `other` is the item's value if `json` is its metadata, and the reverse.
+/// `None` if it failed, `Some(None)` if there is nothing to parse.
 fn parse_item(
     type_name: &str,
     json: Option<&Json>,
     other: Option<&Json>,
     path: &str,
-) -> Result<Option<Value>, Error> {
+    errors: &mut Vec<Error>,
+) -> Option<Option<Value>> {
     let is_null = |json: &Json| matches!(json.kind, Kind::Null);
     match (json, other) {
-        (None, _) => Ok(None),
-        (Some(json), Some(other)) if is_null(json) && !is_null(other) => Ok(Some(Value::Null)),
-        (Some(json), _) => parse_value(type_name, json, path).map(Some),
+        (None, _) => Some(None),
+        (Some(json), Some(other)) if is_null(json) && !is_null(other) => Some(Some(Value::Null)),
+        (Some(json), _) => parse_value(type_name, json, path, errors).map(Some),
     }
 }
 
-fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
+fn parse_value(type_name: &str, json: &Json, path: &str, errors: &mut Vec<Error>) -> Option<Value> {
     // Before ele-1, so that `{}` is a resource with no resourceType.
     if meta::find(type_name).is_some_and(|t| t.is_resource) {
-        return parse_resource(json, path).map(Value::Resource);
+        return parse_resource(json, path, errors).map(Value::Resource);
     }
+    match (meta::find(type_name), &json.kind) {
+        (Some(t), Kind::Object(fields)) if !fields.is_empty() => {
+            let elements = parse_fields(t, fields, path, errors);
+            if type_name == "Extension" {
+                keep(check_extension(t, fields, path), errors)?;
+            }
+            Some(Value::Complex(elements))
+        }
+        _ => keep(parse_primitive(type_name, json, path), errors),
+    }
+}
+
+/// A primitive value. Anything else here, even `{}`, is an error.
+fn parse_primitive(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
     let wrong_type = || error("INVALID_TYPE", path, &format!("not a {type_name}"));
     let fits = primitive::fits(type_name, &json.kind);
     // An object is the wrong type for a primitive, even if it is empty.
     if fits.is_none() && matches!(&json.kind, Kind::Object(fields) if fields.is_empty()) {
         let message = "must have a value or children (ele-1)";
         return Err(error("EMPTY_ELEMENT", path, message));
-    }
-    if let Some(t) = meta::find(type_name) {
-        return match &json.kind {
-            Kind::Object(fields) => {
-                let elements = parse_fields(t, fields, path)?;
-                if type_name == "Extension" {
-                    check_extension(&elements, path)?;
-                }
-                Ok(Value::Complex(elements))
-            }
-            _ => Err(wrong_type()),
-        };
     }
     let text = json.text.to_string();
     match fits {
@@ -183,13 +251,19 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
             Err(error("INVALID_PRIMITIVE", path, &message))
         }
         Some(true) => Ok(Value::Primitive(text)),
-        // `None`: neither a primitive nor in the metadata, which `r4.txt` never has.
+        // `None`: a complex type that isn't an object.
         Some(false) | None => Err(wrong_type()),
     }
 }
 
-fn check_extension(elements: &[Element], path: &str) -> Result<(), Error> {
-    let has = |name| elements.iter().any(|e| e.definition.name == name);
+/// By key, so that an element with an error doesn't also count as missing.
+fn check_extension(t: &'static Type, fields: &Fields, path: &str) -> Result<(), Error> {
+    let names: Vec<_> = fields
+        .iter()
+        .filter_map(|(key, _)| find(t, key).map_or_else(|choice| choice, Some))
+        .map(|d| d.name)
+        .collect();
+    let has = |name| names.contains(&name);
     let invalid = |message| Err(error("INVALID_EXTENSION", path, message));
     match (has("url"), has("value[x]"), has("extension")) {
         (false, _, _) => invalid("no url"),
@@ -197,6 +271,11 @@ fn check_extension(elements: &[Element], path: &str) -> Result<(), Error> {
         (_, false, false) => invalid("no value or nested extensions"),
         _ => Ok(()),
     }
+}
+
+/// Keeps the error, so that parsing can go on.
+fn keep<T>(result: Result<T, Error>, errors: &mut Vec<Error>) -> Option<T> {
+    result.map_err(|e| errors.push(e)).ok()
 }
 
 fn error(category: &'static str, path: &str, message: &str) -> Error {

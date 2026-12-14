@@ -1,0 +1,5 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [{"resource": {"resourceType": 1, "colour": "red"}}]
+}

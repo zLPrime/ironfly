@@ -1,0 +1,6 @@
+{
+  "resourceType": "Patient",
+  "birthDate": ["1970"],
+  "name": {"family": "Smith"},
+  "telecom": []
+}

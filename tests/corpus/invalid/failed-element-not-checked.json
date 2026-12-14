@@ -1,0 +1,6 @@
+{
+  "resourceType": "Patient",
+  "name": {"family": 5},
+  "maritalStatus": [{"text": 5}],
+  "birthDate": {"id": 5}
+}

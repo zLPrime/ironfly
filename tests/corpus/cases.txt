@@ -171,7 +171,6 @@ invalid/metadata-on-complex.json | UNKNOWN_ELEMENT Patient._maritalStatus | R4 J
 invalid/metadata-on-id.json | UNKNOWN_ELEMENT Patient._id | R4 Resource | an id has no metadata
 invalid/metadata-on-url.json | UNKNOWN_ELEMENT Patient.extension[0]._url | R4 Extensibility | a url in an extension has no metadata
 invalid/metadata-on-div.json | UNKNOWN_ELEMENT Patient.text._div | R4 Narrative | xhtml has no extensions
-todo invalid/two-unknown-elements.json | UNKNOWN_ELEMENT Patient.colour, UNKNOWN_ELEMENT Patient.size | Spec | both reported
 
 # Errors: wrong JSON type
 invalid/string-for-boolean.json | INVALID_TYPE Patient.active | R4 JSON | string for a boolean
@@ -262,6 +261,36 @@ invalid/extension-value-and-nested.json | INVALID_EXTENSION Patient.extension[0]
 invalid/nested-extension-no-url.json | INVALID_EXTENSION Patient.extension[0].extension[0] | R4 Extensibility | no url inside
 invalid/modifier-extension-no-url.json | INVALID_EXTENSION Patient.modifierExtension[0] | R4 Extensibility | no url
 invalid/metadata-extension-no-url.json | INVALID_EXTENSION Patient.birthDate.extension[0] | R4 Extensibility | no url in _birthDate
+
+# Errors: several at once
+invalid/two-unknown-elements.json | UNKNOWN_ELEMENT Patient.colour, UNKNOWN_ELEMENT Patient.size | Spec | both reported
+invalid/unknown-element-in-items.json | UNKNOWN_ELEMENT Patient.name[0].nickname, UNKNOWN_ELEMENT Patient.name[2].nickname | Spec | across items
+invalid/two-invalid-types.json | INVALID_TYPE Patient.active, INVALID_TYPE Patient.birthDate | Spec | both reported
+invalid/invalid-types-in-items.json | INVALID_TYPE Patient.name[0], INVALID_TYPE Patient.name[2] | Spec | across items
+invalid/two-empty-elements.json | EMPTY_ELEMENT Patient.name[0], EMPTY_ELEMENT Patient.name[2], EMPTY_ELEMENT Patient.maritalStatus | Spec | across items and elements
+invalid/two-invalid-choices.json | INVALID_CHOICE Observation.value[x], INVALID_CHOICE Observation.component[0].value[x], INVALID_CHOICE Observation.component[2].value[x] | Spec | across components
+invalid/three-values.json | MULTIPLE_CHOICES Observation.value[x], MULTIPLE_CHOICES Observation.value[x], MULTIPLE_CHOICES Observation.component[0].value[x], MULTIPLE_CHOICES Observation.component[2].value[x] | Spec | one for each extra value, not its metadata
+invalid/three-cardinalities.json | INVALID_CARDINALITY Patient.birthDate, INVALID_CARDINALITY Patient.name, INVALID_CARDINALITY Patient.telecom | Spec | each element
+invalid/invalid-primitives-in-items.json | INVALID_PRIMITIVE Patient.name[0].given[0], INVALID_PRIMITIVE Patient.name[0].given[2], INVALID_PRIMITIVE Patient.birthDate, INVALID_PRIMITIVE Patient.telecom[0].rank, INVALID_PRIMITIVE Patient.telecom[2].rank | Spec | across items
+invalid/invalid-extensions-in-items.json | INVALID_EXTENSION Patient.extension[0], INVALID_EXTENSION Patient.extension[2], INVALID_EXTENSION Patient.modifierExtension[0] | Spec | across items
+invalid/missing-resource-types-in-entries.json | MISSING_RESOURCE_TYPE Bundle.entry[0].resource, MISSING_RESOURCE_TYPE Bundle.entry[2].resource | Spec | across entries
+invalid/unsupported-resources-in-contained.json | UNSUPPORTED_RESOURCE Patient.contained[0], UNSUPPORTED_RESOURCE Patient.contained[2] | Spec | across contained resources
+invalid/errors-in-entries.json | INVALID_PRIMITIVE Bundle.entry[0].resource.birthDate, UNKNOWN_ELEMENT Bundle.entry[0].resource.colour, INVALID_TYPE Bundle.entry[2].resource.status, MULTIPLE_CHOICES Bundle.entry[2].resource.value[x], EMPTY_ELEMENT Bundle.entry[3].resource.contained[0].name[0], UNKNOWN_ELEMENT Bundle.colour | Spec | inside nested resources
+
+# Errors: what ends the checks
+invalid/duplicate-key-with-errors.json | MALFORMED_JSON | Spec | stops at once
+invalid/nesting-101-with-errors.json | MALFORMED_JSON | Spec | stops at once
+invalid/no-resource-type-with-errors.json | MISSING_RESOURCE_TYPE | Spec | elements of an unknown type aren't checked
+invalid/unknown-resource-with-errors.json | UNSUPPORTED_RESOURCE Patients | Spec | elements of an unknown type aren't checked
+invalid/nested-no-resource-type-with-errors.json | INVALID_TYPE Bundle.entry[0].fullUrl, MISSING_RESOURCE_TYPE Bundle.entry[0].resource, INVALID_PRIMITIVE Bundle.entry[1].resource.birthDate | Spec | the entry's other elements and the other entries are
+invalid/nested-resource-type-number-with-errors.json | INVALID_TYPE Bundle.entry[0].resource.resourceType | Spec | elements of an unknown type aren't checked
+invalid/nested-unknown-resource-with-errors.json | UNSUPPORTED_RESOURCE Patient.contained[0], UNKNOWN_ELEMENT Patient.colour | Spec | the resource around it is
+invalid/failed-element-not-checked.json | INVALID_CARDINALITY Patient.name, INVALID_CARDINALITY Patient.maritalStatus, INVALID_TYPE Patient.birthDate | Spec | not checked inside
+invalid/metadata-length-with-errors.json | INVALID_CARDINALITY Patient.name[0].given | Spec | items not checked
+invalid/value-and-metadata-errors.json | INVALID_PRIMITIVE Patient.birthDate, INVALID_EXTENSION Patient.birthDate.extension[0], INVALID_PRIMITIVE Patient.name[0].given[0], INVALID_EXTENSION Patient.name[0].given[0].extension[0] | Spec | value and metadata both checked
+invalid/value-and-metadata-arrays.json | INVALID_CARDINALITY Patient.birthDate, INVALID_CARDINALITY Patient.birthDate | Spec | value and metadata both checked
+invalid/extension-with-errors.json | INVALID_TYPE Patient.extension[0].url, INVALID_CHOICE Patient.extension[1].value[x], INVALID_TYPE Patient.extension[2].value[x] | Spec | a url or value with an error isn't also missing
+invalid/second-choice-not-checked.json | MULTIPLE_CHOICES Observation.value[x] | Spec | its value isn't checked
 
 # Official examples, from https://hl7.org/fhir/R4/examples-json.zip
 official/json-edge-cases.json | ok | R4 Patient examples | round-trip

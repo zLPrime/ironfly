@@ -65,9 +65,21 @@ Patient
 
 ## Errors
 
-The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both. Malformed JSON stops it at once.
+The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both.
+
+```rust
+pub fn parse(json: &str) -> Result<Resource, Vec<Error>>;
+pub struct Error { pub category: &'static str, pub path: String, pub message: String }
+```
 
 Each error has a category, a path, and a message. A path counts items from 0: `Bundle.entry[3].resource.name[0].given[1]`.
+Errors come in the order of the JSON.
+
+- **Malformed JSON** stops the parser at once: after it, positions mean nothing.
+- **An element with an error** isn't checked further, but the elements beside it, and the other items of its array, are.
+- **A resource without a valid `resourceType`** isn't checked at all: without a type, its elements mean nothing.
+- **One error per mistake:** a second choice is `MULTIPLE_CHOICES`, and its value isn't checked.
+  An extension whose `url` has an error isn't also missing one.
 
 | Category | Example |
 |---|---|

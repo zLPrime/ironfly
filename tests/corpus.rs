@@ -85,8 +85,7 @@ fn run(dir: &Path, file: &str, expect: &str) -> Result<(), String> {
     let tree = (expect == "ok" && has_tree).then(|| read(&dir.join(file).with_extension("tree")));
 
     match ironfly::parse(&json) {
-        Err(e) => {
-            let errors = std::slice::from_ref(&e);
+        Err(errors) => {
             let got: Vec<_> = errors
                 .iter()
                 .map(|e| format!("{} {}", e.category, e.path))

@@ -1,0 +1,6 @@
+{
+  "resourceType": "Patient",
+  "birthDate": "yesterday",
+  "_birthDate": {"extension": [{"valueString": "a"}]},
+  "name": [{"given": ["", "Ann"], "_given": [{"extension": [{"url": "http://example.org/a"}]}, null]}]
+}

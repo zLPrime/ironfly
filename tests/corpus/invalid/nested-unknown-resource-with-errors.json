@@ -1,0 +1,5 @@
+{
+  "resourceType": "Patient",
+  "contained": [{"resourceType": "Patients", "colour": "red"}],
+  "colour": "blue"
+}

@@ -22,14 +22,16 @@ Observation
 
 ## Errors
 
-The parser stops at the first error, and never repairs or drops input:
+The parser reports every error at once, and never repairs or drops input. It returns a resource or errors, never both:
 
 ```rust
-let error = ironfly::parse(r#"{"resourceType":"Patient","birthDate":"yesterday"}"#).unwrap_err();
+let json = r#"{"resourceType":"Patient","active":"yes","birthDate":"yesterday"}"#;
+let errors = ironfly::parse(json).unwrap_err();
 
-assert_eq!(error.category, "INVALID_PRIMITIVE");
-assert_eq!(error.path, "Patient.birthDate");
-assert_eq!(error.message, "not a valid date");
+assert_eq!(errors.len(), 2);
+assert_eq!(errors[1].category, "INVALID_PRIMITIVE");
+assert_eq!(errors[1].path, "Patient.birthDate");
+assert_eq!(errors[1].message, "not a valid date");
 ```
 
 [docs/spec.md](docs/spec.md) lists the categories.

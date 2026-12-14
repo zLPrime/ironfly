@@ -9,7 +9,7 @@ mod primitive;
 pub use model::Resource;
 pub use parser::parse;
 
-/// Where and why parsing stopped.
+/// What is wrong with the input, and where.
 #[derive(Debug)]
 pub struct Error {
     pub category: &'static str,

@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "name": [{"nickname": "Al"}, {"family": "Smith"}, {"nickname": "Bo"}]
+}

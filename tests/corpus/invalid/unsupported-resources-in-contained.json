@@ -1,0 +1,8 @@
+{
+  "resourceType": "Patient",
+  "contained": [
+    {"resourceType": "Patients", "id": "0"},
+    {"resourceType": "Organization", "id": "1"},
+    {"resourceType": "Resource", "id": "2"}
+  ]
+}

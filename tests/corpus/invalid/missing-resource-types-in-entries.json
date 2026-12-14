@@ -1,0 +1,9 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {}},
+    {"resource": {"resourceType": "Patient"}},
+    {"resource": {"id": "2"}}
+  ]
+}

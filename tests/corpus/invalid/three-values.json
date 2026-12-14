@@ -1,0 +1,14 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "a"},
+  "valueString": "a",
+  "valueInteger": 1,
+  "_valueInteger": {"id": "i"},
+  "valueBoolean": true,
+  "component": [
+    {"code": {"text": "b"}, "valueString": "b", "valueInteger": 2},
+    {"code": {"text": "c"}, "valueString": "c"},
+    {"code": {"text": "d"}, "valueBoolean": false, "valueInteger": 4}
+  ]
+}

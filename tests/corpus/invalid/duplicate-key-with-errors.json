@@ -1,0 +1,7 @@
+{
+  "resourceType": "Patient",
+  "colour": "red",
+  "birthDate": "yesterday",
+  "gender": "male",
+  "gender": "male"
+}

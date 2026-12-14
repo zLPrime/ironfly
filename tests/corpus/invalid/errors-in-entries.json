@@ -1,0 +1,11 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "birthDate": "yesterday", "colour": "red"}},
+    {"resource": {"resourceType": "Observation", "status": "final", "code": {"text": "a"}}},
+    {"resource": {"resourceType": "Observation", "status": 5, "code": {"text": "b"}, "valueString": "b", "valueInteger": 2}},
+    {"resource": {"resourceType": "Patient", "contained": [{"resourceType": "Patient", "name": [{}]}]}}
+  ],
+  "colour": "blue"
+}

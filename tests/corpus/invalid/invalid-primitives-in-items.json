@@ -1,0 +1,6 @@
+{
+  "resourceType": "Patient",
+  "name": [{"given": ["", "Ann", ""]}],
+  "birthDate": "yesterday",
+  "telecom": [{"rank": 0}, {"rank": 1}, {"rank": 0}]
+}

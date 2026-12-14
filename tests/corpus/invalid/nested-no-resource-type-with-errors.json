@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"fullUrl": 5, "resource": {"birthDate": "yesterday", "colour": "red"}},
+    {"resource": {"resourceType": "Patient", "birthDate": "yesterday"}}
+  ]
+}
