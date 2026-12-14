@@ -1,0 +1,12 @@
+{
+  "resourceType": "Bundle",
+  "id": "b1",
+  "type": "collection",
+  "timestamp": "2019-11-01T09:29:23+11:00",
+  "entry": [
+    {
+      "fullUrl": "http://example.org/fhir/Patient/1",
+      "resource": {"resourceType": "Patient", "id": "1", "active": true}
+    }
+  ]
+}

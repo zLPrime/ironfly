@@ -1,0 +1,13 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [
+    {"name": "count", "valueInteger": 2},
+    {
+      "name": "patient",
+      "part": [
+        {"name": "name", "valueString": "Ann"},
+        {"name": "resource", "resource": {"resourceType": "Patient", "active": true}}
+      ]
+    }
+  ]
+}

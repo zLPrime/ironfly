@@ -75,7 +75,8 @@ static string RoundTrip(byte[] json)
         using var after = JsonDocument.Parse(output.ToArray(), options);
         return Same(before.RootElement, after.RootElement) ? "ok" : $"changed: {after.RootElement}";
     }
-    catch (Exception e) when (e is JsonException or InvalidOperationException)
+    // Firely can't make a resource of an abstract type, such as DomainResource.
+    catch (Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException)
     {
         return "rejected: " + e.Message;
     }

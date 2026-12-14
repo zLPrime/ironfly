@@ -11,6 +11,9 @@ observation/minimal.json | ok | R4 Observation | only required elements
 observation/full.json | ok | R4 Observation | every element except value
 observation/missing-required.json | ok | R4 Observation | no status or code
 observation/components.json | ok | R4 Observation | component order
+resource/bundle.json | ok | R4 Bundle | based on Resource, not DomainResource
+resource/binary.json | ok | R4 Binary | based on Resource, not DomainResource
+resource/parameters.json | ok | R4 Parameters | based on Resource, nested parts
 
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
@@ -134,6 +137,8 @@ invalid/array-root.json | MISSING_RESOURCE_TYPE | R4 JSON | array instead of a r
 invalid/unknown-resource.json | UNSUPPORTED_RESOURCE Patients | Spec | not an R4 resource
 invalid/resource-type-case.json | UNSUPPORTED_RESOURCE patient | R4 JSON | wrong case
 invalid/type-for-resource.json | UNSUPPORTED_RESOURCE HumanName | R4 JSON | a type, not a resource
+invalid/abstract-resource.json | UNSUPPORTED_RESOURCE Resource | R4 Resource | abstract
+invalid/abstract-domain-resource.json | UNSUPPORTED_RESOURCE DomainResource | R4 DomainResource | abstract
 
 # Errors: unknown element
 invalid/unknown-element.json | UNKNOWN_ELEMENT Patient.favouriteColour | R4 Patient | on a resource

@@ -1,0 +1,4 @@
+Binary
+  id: id = b1
+  contentType: code = text/plain
+  data: base64Binary = SGVsbG8=

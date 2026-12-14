@@ -7,6 +7,8 @@ pub struct Type {
     /// Such as `HumanName`, or `BackboneElement` for a type nested in a resource.
     pub shown_name: &'static str,
     pub is_resource: bool,
+    /// Such as DomainResource, which is only a base for others.
+    pub is_abstract: bool,
     /// Includes the base type's elements.
     pub elements: Vec<Definition>,
 }
@@ -60,10 +62,12 @@ fn load() -> HashMap<&'static str, Type> {
             current.elements.extend(definitions);
         } else {
             current = name;
-            let base_name = next();
-            let base = types.get(base_name);
+            let is_abstract = line.ends_with(" abstract");
+            let base_name = Some(next()).filter(|word| *word != "abstract");
+            let base = base_name.and_then(|b| types.get(b));
             let new = Type {
-                shown_name: if name.contains('.') { base_name } else { name },
+                shown_name: base_name.filter(|_| name.contains('.')).unwrap_or(name),
+                is_abstract,
                 // Every resource is based on Resource: https://hl7.org/fhir/R4/resource.html
                 is_resource: name == "Resource" || base.is_some_and(|t| t.is_resource),
                 elements: base.map(|t| t.elements.clone()).unwrap_or_default(),

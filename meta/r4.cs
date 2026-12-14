@@ -48,6 +48,7 @@ var output = new StringBuilder("""
     # A choice, such as value[x], has several types.
     # An element with @, such as @url, can't have metadata, such as _url.
     # A type with a dot, such as Patient.contact, is shown as its base type.
+    # An abstract type, such as DomainResource, is only a base for others.
     # Primitive types aren't listed.
 
 
@@ -71,9 +72,11 @@ void Write(JsonElement definition)
     var baseName = definition.TryGetProperty("baseDefinition", out var url) ? url.GetString()!.Split('/')[^1] : "";
     if (baseName != "") Write(definitions[baseName]);
 
+    var isAbstract = definition.GetProperty("abstract").GetBoolean();
+    var header = string.Join("  ", new[] { baseName, isAbstract ? "abstract" : "" }.Where(w => w != ""));
     var blocks = new List<(string Name, string Base, List<(string Name, string Count, string Types)> Lines)>
     {
-        (name, baseName, []),
+        (name, header, []),
     };
     // Its own elements only: those of its base type are inherited.
     foreach (var element in Snapshot(definition).Skip(1))

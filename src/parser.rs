@@ -21,7 +21,7 @@ pub fn parse(text: &str) -> Result<Resource, Error> {
         return Err(error("INVALID_TYPE", "resourceType", "not a string"));
     };
     match meta::find(&name) {
-        Some(t) if t.is_resource => Ok(Resource {
+        Some(t) if t.is_resource && !t.is_abstract => Ok(Resource {
             type_name: t.shown_name,
             elements: parse_fields(t, &fields, &name)?,
         }),
