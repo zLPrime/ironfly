@@ -1,10 +1,11 @@
+#!/usr/bin/env dotnet
 // Round-trips the test files through the Firely SDK: `dotnet run tests/firely.cs`.
 // Prints what Firely did with each file, and DIFF for a disagreement not settled below.
 
 #:package Hl7.Fhir.R4@6.10.0
+#:include check.cs
 #:property PublishAot=false
 
-using System.Runtime.CompilerServices;
 using System.Text.Json;
 using Hl7.Fhir.Serialization;
 
@@ -43,25 +44,17 @@ var settled = new HashSet<string>
     "invalid/extension-value-and-nested.json",
 };
 
-var corpus = Path.Combine(Path.GetDirectoryName(ThisFile())!, "corpus");
-int files = 0, diffs = 0;
+var files = Check.Cases()
+    .Select(c => (c.File, Disagreement(c.File, c.Expect)))
+    .ToList();
+return Check.Report(files, settled);
 
-foreach (var line in File.ReadLines(Path.Combine(corpus, "cases.txt")))
+static List<(string Key, string Text)> Disagreement(string file, string expect)
 {
-    if (line == "" || line.StartsWith('#')) continue;
-    var fields = line.Split('|', StringSplitOptions.TrimEntries);
-    var (file, expect) = (fields[0].Replace("todo ", ""), fields[1]);
-
-    var got = RoundTrip(File.ReadAllBytes(Path.Combine(corpus, file)));
+    var got = RoundTrip(File.ReadAllBytes(Path.Combine(Check.Corpus, file)));
     var agrees = expect == "ok" ? got == "ok" : got.StartsWith("rejected");
-    var known = settled.Contains(file);
-    files++;
-    if (agrees == known) diffs++;
-    Console.WriteLine($"{(agrees == known ? "DIFF" : "ok  ")}  {file}: expected {expect}, got {got}");
+    return agrees ? [] : [(file, $"expected {expect}, got {got}")];
 }
-
-Console.WriteLine($"\n{files} files, {settled.Count} settled, {diffs} to settle");
-return diffs > 0 ? 1 : 0;
 
 static string RoundTrip(byte[] json)
 {
@@ -99,5 +92,3 @@ static bool Same(JsonElement a, JsonElement b) =>
         JsonValueKind.String => a.GetString() == b.GetString(),
         _ => a.GetRawText() == b.GetRawText(),
     };
-
-static string ThisFile([CallerFilePath] string path = "") => path;

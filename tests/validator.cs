@@ -1,11 +1,12 @@
+#!/usr/bin/env dotnet
 // Checks that the valid test files are valid FHIR: `dotnet run tests/validator.cs`.
 // Prints the HL7 validator's errors for each file, and DIFF for one not settled below.
 // Warnings are left out: they give advice, or need a terminology server.
 
 #:property PublishAot=false
+#:include check.cs
 
 using System.Diagnostics;
-using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text.Json;
 
@@ -46,25 +47,18 @@ var settled = new HashSet<string>
     "official/observation-example-f202-temperature.json Validation_VAL_Profile_Minimum",
 };
 
-var tests = Path.GetDirectoryName(ThisFile())!;
-var corpus = Path.Combine(tests, "corpus");
-var jar = Path.GetFullPath(Path.Combine(tests, "../target/validator/validator_cli.jar"));
+var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
 if (!File.Exists(jar) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(jar))) != Sha256)
 {
     Console.WriteLine($"Download {Url}\nto {jar}");
     return 1;
 }
 
-var expected = File.ReadLines(Path.Combine(corpus, "cases.txt"))
-    .Where(line => line != "" && !line.StartsWith('#'))
-    .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
-    .Where(fields => fields[1] == "ok")
-    .Select(fields => fields[0])
-    .ToList();
+var expected = Check.Cases().Where(c => c.Expect == "ok").Select(c => c.File).ToList();
 
 var output = Path.ChangeExtension(jar, ".json");
 File.Delete(output);
-var java = new ProcessStartInfo(args.FirstOrDefault("java")) { WorkingDirectory = corpus, RedirectStandardOutput = true };
+var java = new ProcessStartInfo(args.FirstOrDefault("java")) { WorkingDirectory = Check.Corpus, RedirectStandardOutput = true };
 string[] options = [
     "-version", "4.0.1", "-output", output,
     // Use no terminology server, and fetch nothing the files refer to.
@@ -92,39 +86,21 @@ var errors = results.RootElement.GetProperty("entry").EnumerateArray()
             .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal")
             .ToList());
 
-var diffs = 0;
-var unused = new HashSet<string>(settled);
-foreach (var file in expected)
-{
-    if (!errors.TryGetValue(file, out var found))
-    {
-        diffs++;
-        Console.WriteLine($"DIFF  {file}: not validated");
-        continue;
-    }
-    if (found.Count == 0) Console.WriteLine($"ok    {file}");
-    foreach (var issue in found)
-    {
-        // Such as `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
-        var id = Extension(issue, "operationoutcome-message-id").Split('#')[^1];
-        var known = settled.Contains($"{file} {id}");
-        unused.Remove($"{file} {id}");
-        if (!known) diffs++;
-        Console.WriteLine($"{(known ? "ok  " : "DIFF")}  {file} {id}: {issue.GetProperty("details").GetProperty("text")}");
-    }
-}
-foreach (var entry in unused)
-{
-    diffs++;
-    Console.WriteLine($"DIFF  {entry}: settled, but not reported");
-}
+var files = expected.Select(file => (file, Findings(file))).ToList();
+return Check.Report(files, settled);
 
-Console.WriteLine($"\n{expected.Count} files, {settled.Count} settled, {diffs} to settle");
-return diffs > 0 ? 1 : 0;
+List<(string Key, string Text)> Findings(string file) =>
+    errors.TryGetValue(file, out var found)
+        ? [.. found.Select(issue => ($"{file} {MessageId(issue)}", Text(issue)))]
+        : [(file, "not validated")];
+
+// Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
+static string MessageId(JsonElement issue) =>
+    Extension(issue, "operationoutcome-message-id").Split('#')[^1];
+
+static string Text(JsonElement issue) => issue.GetProperty("details").GetProperty("text").GetString()!;
 
 static string Extension(JsonElement element, string name) =>
     element.GetProperty("extension").EnumerateArray()
         .First(e => e.GetProperty("url").GetString()!.EndsWith('/' + name))
         .EnumerateObject().First(p => p.Name.StartsWith("value")).Value.GetString()!;
-
-static string ThisFile([CallerFilePath] string path = "") => path;
