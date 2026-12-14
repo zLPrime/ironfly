@@ -24,7 +24,6 @@ pub(crate) struct Element {
 pub(crate) enum Value {
     /// JSON text, such as `75.50` or `"kg"`.
     Primitive(String),
-    Raw(String),
     Complex(Vec<Element>),
     /// Inside another, such as in `contained`.
     Resource(Resource),
@@ -73,7 +72,7 @@ fn json_field<'a>(
 impl Value {
     fn to_json(&self) -> String {
         match self {
-            Value::Primitive(text) | Value::Raw(text) => text.clone(),
+            Value::Primitive(text) => text.clone(),
             Value::Null => "null".into(),
             Value::Complex(elements) => format!("{{{}}}", json_fields(elements).join(",")),
             Value::Resource(resource) => resource.to_json(),
@@ -97,7 +96,6 @@ fn write_tree(f: &mut fmt::Formatter, elements: &[Element], indent: &str) -> fmt
                 let unquoted = text.strip_prefix('"').and_then(|t| t.strip_suffix('"'));
                 writeln!(f, " = {}", unquoted.unwrap_or(text))?;
             }
-            Some(Value::Raw(text)) => writeln!(f, " = {text}")?,
             Some(Value::Complex(_) | Value::Resource(_) | Value::Null) | None => writeln!(f)?,
         }
         for value in [&element.value, &element.metadata] {

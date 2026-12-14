@@ -183,9 +183,8 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
             Err(error("INVALID_PRIMITIVE", path, &message))
         }
         Some(true) => Ok(Value::Primitive(text)),
-        Some(false) => Err(wrong_type()),
-        None if matches!(json.kind, Kind::Null) => Err(wrong_type()),
-        None => Ok(Value::Raw(text)),
+        // `None`: neither a primitive nor in the metadata, which `r4.txt` never has.
+        Some(false) | None => Err(wrong_type()),
     }
 }
 

@@ -20,7 +20,8 @@ Round-trip alone would pass a parser that only copies JSON. So our own valid fil
 
 ```text
 Patient
-  text: Narrative = {"status": "empty"}
+  text: Narrative
+    status: code = empty
   name: HumanName
     given: string = Peter
     given: string
@@ -29,7 +30,7 @@ Patient
 
 - **Repeating elements** get one line per item.
 - **Primitive metadata** goes under its element. Without a value, there is no `=`.
-- **Strings** use JSON escapes, without the quotes. Raw JSON is shown as it is.
+- **Strings** use JSON escapes, without the quotes.
 
 ## What to cover
 

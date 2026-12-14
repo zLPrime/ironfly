@@ -129,10 +129,10 @@ invalid/trailing-text.json | MALFORMED_JSON | R4 JSON | text after the resource
 invalid/leading-zero.json | MALFORMED_JSON | R4 JSON | not a JSON number
 invalid/duplicate-key.json | MALFORMED_JSON | R4 JSON | same value twice
 invalid/duplicate-key-nested.json | MALFORMED_JSON | R4 JSON | inside a name
-invalid/duplicate-key-raw.json | MALFORMED_JSON | R4 JSON | inside raw JSON
+invalid/duplicate-key-raw.json | MALFORMED_JSON | R4 JSON | inside a Narrative
 invalid/lone-surrogate.json | MALFORMED_JSON | RFC 8259 | half a Unicode character
 invalid/nesting-101.json | MALFORMED_JSON | Spec | one level too deep
-invalid/nesting-raw.json | MALFORMED_JSON | Spec | too deep inside raw JSON
+invalid/nesting-raw.json | MALFORMED_JSON | Spec | too deep inside a Narrative
 
 # Errors: resource type
 invalid/no-resource-type.json | MISSING_RESOURCE_TYPE | R4 JSON | no resourceType
@@ -194,7 +194,7 @@ invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name[0].given[1] | R4 JS
 invalid/empty-object.json | EMPTY_ELEMENT Patient.name[0] | R4 JSON | empty HumanName
 invalid/empty-metadata.json | EMPTY_ELEMENT Patient.birthDate | R4 JSON | empty _birthDate
 invalid/empty-extension.json | EMPTY_ELEMENT Patient.extension[0] | R4 JSON | empty extension
-invalid/empty-raw.json | EMPTY_ELEMENT Patient.text | R4 JSON | empty element kept raw
+invalid/empty-raw.json | EMPTY_ELEMENT Patient.text | R4 JSON | empty Narrative
 
 # Errors: choice
 invalid/choice-type.json | INVALID_CHOICE Observation.value[x] | R4 Observation | type not allowed
