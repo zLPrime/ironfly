@@ -53,6 +53,6 @@ Patient
 
 Firely (`dotnet run tests/firely.cs`) and the validator (`dotnet run tests/validator.cs`) run with pinned versions, on demand and in CI whenever the test files or these checks change. `global.json` keeps them on .NET 10: on .NET 11, Firely accepts `24:00`. If they disagree with us, check the specification. Never change an expected result just to make tools agree.
 
-`dotnet run tests/examples.cs` round-trips every official R4 JSON example through Ironfly and Firely.
-Like the validator, the examples are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
+`dotnet run tests/examples.cs` round-trips every official R4 JSON example, and the 557 Bundles of Synthea's R4 sample data, through Ironfly and Firely.
+Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
 Firely's errors for missing required elements are ignored, except for an extension's `url`: the rest is validation.

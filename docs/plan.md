@@ -34,7 +34,7 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
   - [x] Nested resources parsed as the type their `resourceType` names, with errors for a missing, unknown or abstract one.
   - [x] No raw JSON left in the model.
   - [x] Official examples: nested resources parsed, findings settled, including `v2-tables.json`.
-  - [ ] Synthea patient Bundles, pinned and hashed, through Ironfly and Firely.
+  - [x] Synthea patient Bundles, pinned and hashed, through Ironfly and Firely.
 - [ ] **9. All errors.** Every error in one run, with no partial resource.
   Done when each error file reports exactly its expected errors, including files with several.
 - [ ] **10. Read access.** Typed values, choices, extensions by URL, exact decimals. The team reviews the API before it is built.

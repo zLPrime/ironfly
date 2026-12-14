@@ -1,5 +1,5 @@
 name: Official examples
-# Round-trips every official R4 JSON example through Ironfly and Firely, whenever the code or the checks change.
+# Round-trips every official R4 JSON example and Synthea's sample patients through Ironfly and Firely, whenever the code or the checks change.
 on:
   push:
     paths:
@@ -30,9 +30,11 @@ jobs:
       - uses: actions/setup-dotnet@v6
         with:
           global-json-file: global.json
-      # The script pins the examples by their URL and checks their hash.
+      # The script pins the downloads by their URL and checks their hash.
       - uses: actions/cache@v6
         with:
-          path: target/r4/examples-json.zip
+          path: |
+            target/r4/examples-json.zip
+            target/synthea/*.zip
           key: examples-${{ hashFiles('tests/examples.cs') }}
       - run: dotnet run tests/examples.cs
