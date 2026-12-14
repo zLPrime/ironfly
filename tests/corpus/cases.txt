@@ -14,6 +14,7 @@ observation/components.json | ok | R4 Observation | component order
 resource/bundle.json | ok | R4 Bundle | based on Resource, not DomainResource
 resource/binary.json | ok | R4 Binary | based on Resource, not DomainResource
 resource/parameters.json | ok | R4 Parameters | based on Resource, nested parts
+resource/questionnaire-items.json | ok | R4 Questionnaire | item.item reuses item, three levels
 
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
@@ -144,6 +145,7 @@ invalid/abstract-domain-resource.json | UNSUPPORTED_RESOURCE DomainResource | R4
 invalid/unknown-element.json | UNKNOWN_ELEMENT Patient.favouriteColour | R4 Patient | on a resource
 invalid/unknown-nested-element.json | UNKNOWN_ELEMENT Patient.name.nickname | R4 Datatypes | on a type
 invalid/unknown-backbone-element.json | UNKNOWN_ELEMENT Patient.contact.birthDate | R4 Patient | on a backbone element
+invalid/unknown-reused-element.json | UNKNOWN_ELEMENT Questionnaire.item.item.colour | R4 Questionnaire | in an element that reuses another
 invalid/element-case.json | UNKNOWN_ELEMENT Patient.birthdate | R4 JSON | wrong case
 invalid/choice-without-type.json | UNKNOWN_ELEMENT Observation.value | R4 Formats | value with no type
 invalid/choice-type-case.json | UNKNOWN_ELEMENT Patient.deceasedboolean | R4 Formats | type in lower case

@@ -1,0 +1,11 @@
+{
+  "resourceType": "Questionnaire",
+  "status": "draft",
+  "item": [
+    {
+      "linkId": "1",
+      "type": "group",
+      "item": [{"linkId": "1.1", "type": "string", "colour": "red"}]
+    }
+  ]
+}

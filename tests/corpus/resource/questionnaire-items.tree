@@ -1,0 +1,19 @@
+Questionnaire
+  status: code = draft
+  item: BackboneElement
+    linkId: string = 1
+    type: code = group
+    item: BackboneElement
+      linkId: string = 1.1
+      type: code = group
+      item: BackboneElement
+        linkId: string = 1.1.1
+        text: string = Name
+        type: code = string
+    item: BackboneElement
+      linkId: string = 1.2
+      type: code = boolean
+      enableWhen: BackboneElement
+        question: string = 1.1.1
+        operator: code = exists
+        answer[x]: boolean = true
