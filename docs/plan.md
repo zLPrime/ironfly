@@ -33,7 +33,7 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
   - [x] Indexed paths: every item of a repeating element gets its index, such as `Patient.name[0].given[1]`.
   - [x] Nested resources parsed as the type their `resourceType` names, with errors for a missing, unknown or abstract one.
   - [x] No raw JSON left in the model.
-  - [ ] Official examples: nested resources parsed, findings settled, including `v2-tables.json`.
+  - [x] Official examples: nested resources parsed, findings settled, including `v2-tables.json`.
   - [ ] Synthea patient Bundles, pinned and hashed, through Ironfly and Firely.
 - [ ] **9. All errors.** Every error in one run, with no partial resource.
   Done when each error file reports exactly its expected errors, including files with several.

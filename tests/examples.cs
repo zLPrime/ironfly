@@ -30,8 +30,8 @@ var settled = new HashSet<string>
     "capabilitystatement-example.json Firely",
     "terminologycapabilities-example.json Ironfly",
     "terminologycapabilities-example.json Firely",
-    // Firely is right: codes end with a no-break space, which is whitespace: https://hl7.org/fhir/R4/datatypes.html#code
-    // Ironfly keeps resources inside a Bundle as raw JSON until stage 8.
+    // Codes in CodeSystem v2-0550 end with a no-break space, which is whitespace: https://hl7.org/fhir/R4/datatypes.html#code
+    "v2-tables.json Ironfly",
     "v2-tables.json Firely",
     // A div with only whitespace breaks an invariant, which is validation: https://hl7.org/fhir/R4/narrative.html#Narrative
     "activitydefinition-servicerequest-example.json Firely",
