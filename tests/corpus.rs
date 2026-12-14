@@ -86,11 +86,20 @@ fn run(dir: &Path, file: &str, expect: &str) -> Result<(), String> {
 
     match ironfly::parse(&json) {
         Err(e) => {
-            let got = format!("{} {}", e.category, e.path);
-            if got.trim_end() == expect {
+            let errors = std::slice::from_ref(&e);
+            let got: Vec<_> = errors
+                .iter()
+                .map(|e| format!("{} {}", e.category, e.path))
+                .collect();
+            if got.iter().map(|e| e.trim_end()).eq(expect.split(", ")) {
                 return Ok(());
             }
-            Err(format!("expected {expect}, got {got}: {}", e.message))
+            let messages: Vec<_> = errors.iter().map(|e| e.message.as_str()).collect();
+            Err(format!(
+                "expected {expect}, got {}: {}",
+                got.join(", "),
+                messages.join(", ")
+            ))
         }
         Ok(_) if expect != "ok" => Err(format!("expected {expect}, got ok")),
         Ok(resource) => {

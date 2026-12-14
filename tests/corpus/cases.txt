@@ -171,6 +171,7 @@ invalid/metadata-on-complex.json | UNKNOWN_ELEMENT Patient._maritalStatus | R4 J
 invalid/metadata-on-id.json | UNKNOWN_ELEMENT Patient._id | R4 Resource | an id has no metadata
 invalid/metadata-on-url.json | UNKNOWN_ELEMENT Patient.extension[0]._url | R4 Extensibility | a url in an extension has no metadata
 invalid/metadata-on-div.json | UNKNOWN_ELEMENT Patient.text._div | R4 Narrative | xhtml has no extensions
+todo invalid/two-unknown-elements.json | UNKNOWN_ELEMENT Patient.colour, UNKNOWN_ELEMENT Patient.size | Spec | both reported
 
 # Errors: wrong JSON type
 invalid/string-for-boolean.json | INVALID_TYPE Patient.active | R4 JSON | string for a boolean

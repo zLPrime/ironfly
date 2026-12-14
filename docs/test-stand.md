@@ -5,15 +5,16 @@
 Test files live in `tests/corpus/`. Each has one line in `cases.txt`:
 
 ```text
-# file                  | expect                                | source       | checks
-patient/two-names.json  | ok                                    | R4 Patient   | name order
-invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x] | R4 Formats   | only one value[x]
+# file                  | expect                                                         | source     | checks
+patient/two-names.json  | ok                                                             | R4 Patient | name order
+invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x]                          | R4 Formats | only one value[x]
+invalid/two-errors.json | UNKNOWN_ELEMENT Patient.colour, INVALID_TYPE Patient.active    | Spec       | both reported
 ```
 
 `cargo test` runs every case, offline:
 
 - **`ok`:** parse, write, and compare with the input. Property order may differ; number text may not.
-- **An error:** category and path must match.
+- **Errors:** the category and path of each, separated by `, `, in the order the parser reports them. The parser must report exactly these.
 - **`todo` in front:** not built yet. The run fails if it passes, so old marks get removed.
 
 Round-trip alone would pass a parser that only copies JSON. So our own valid files also have a `.tree` file with the expected tree, in the format shown in [spec.md](spec.md):
