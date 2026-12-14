@@ -9,12 +9,16 @@ using Hl7.Fhir.Utility;
 static class Firely
 {
     /// "ok", or what Firely did instead, such as "rejected: ..." or "changed: ...".
-    public static string RoundTrip(byte[] json)
+    public static string RoundTrip(byte[] json) => RoundTrip(json, out _);
+
+    /// Also the resource Firely read, to use only if the answer is "ok".
+    public static string RoundTrip(byte[] json, out Resource? resource)
     {
+        resource = null;
         try
         {
             var reader = Reader(json);
-            var errors = Errors(ref reader, out var resource);
+            var errors = Errors(ref reader, out resource);
             if (resource is null || errors.Count > 0)
                 return "rejected: " + string.Join(" ", errors.Select(i => i.Message));
             reader.Read(); // Throws if anything follows the resource.

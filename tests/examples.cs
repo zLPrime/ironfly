@@ -2,6 +2,7 @@
 // Round-trips every official R4 JSON example, and Synthea's sample patients, through Ironfly and Firely:
 // `dotnet run tests/examples.cs`. Downloads them into target the first time, and checks their hash.
 // Prints DIFF for a file that either rejects or changes, unless it is settled below.
+// For a file both read, also compares what each reads from every Observation in it, nested ones too.
 
 #:package Hl7.Fhir.R4@6.10.0
 #:include check.cs
@@ -9,9 +10,11 @@
 #:property PublishAot=false
 
 using System.Diagnostics;
+using System.Globalization;
 using System.IO.Compression;
 using System.Security.Cryptography;
 using System.Text.RegularExpressions;
+using M = Hl7.Fhir.Model;
 
 // Each finding, settled against R4. A key names the file and the tool.
 var official = new HashSet<string>
@@ -83,14 +86,7 @@ async Task<int> RoundTripAll(string url, string sha256, string name, string insi
     var folder = Path.Combine(unzipped, inside);
 
     // Ironfly prints `FAIL  file: why` for each file that doesn't round-trip.
-    var start = new ProcessStartInfo("cargo", ["test", "--quiet", "--release", "--test", "corpus", "--", folder])
-    {
-        WorkingDirectory = Path.GetDirectoryName(Check.Tests),
-        RedirectStandardOutput = true,
-    };
-    using var cargo = Process.Start(start)!;
-    var log = cargo.StandardOutput.ReadToEnd();
-    cargo.WaitForExit();
+    var log = Ironfly(folder);
     // Without its summary, it didn't run, such as when it doesn't build.
     if (!Regex.IsMatch(log, @"^\d+ passed, \d+ failed$", RegexOptions.Multiline))
     {
@@ -99,6 +95,9 @@ async Task<int> RoundTripAll(string url, string sha256, string name, string insi
     }
     var ironfly = Regex.Matches(log, @"^FAIL  (.+?): (.*)$", RegexOptions.Multiline)
         .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
+    // And `file: Observation ...` for each Observation.
+    var values = Regex.Matches(Ironfly("--extract", folder), @"^(.+?): (Observation .*)$", RegexOptions.Multiline)
+        .ToLookup(m => m.Groups[1].Value, m => m.Groups[2].Value);
 
     var files = Directory.GetFiles(folder, "*.json")
         .Order(StringComparer.Ordinal)
@@ -111,8 +110,64 @@ async Task<int> RoundTripAll(string url, string sha256, string name, string insi
     {
         var found = new List<(string Key, string Text)>();
         if (ironfly.TryGetValue(file, out var why)) found.Add(($"{file} Ironfly", why));
-        var firely = Firely.RoundTrip(File.ReadAllBytes(Path.Combine(folder, file)));
+        var firely = Firely.RoundTrip(File.ReadAllBytes(Path.Combine(folder, file)), out var resource);
         if (firely != "ok") found.Add(($"{file} Firely", firely));
+        if (found.Count > 0) return found;
+
+        var ours = values[file].Order(StringComparer.Ordinal).ToList();
+        var theirs = Observations(resource!).Order(StringComparer.Ordinal).ToList();
+        if (!ours.SequenceEqual(theirs))
+        {
+            var text = string.Join("", ours.Except(theirs).Select(line => $"\n  Ironfly: {line}"))
+                + string.Join("", theirs.Except(ours).Select(line => $"\n  Firely:  {line}"));
+            found.Add(($"{file} values", text));
+        }
         return found;
     }
 }
+
+string Ironfly(params string[] args)
+{
+    var start = new ProcessStartInfo("cargo", ["test", "--quiet", "--release", "--test", "corpus", "--", .. args])
+    {
+        WorkingDirectory = Path.GetDirectoryName(Check.Tests),
+        RedirectStandardOutput = true,
+    };
+    using var cargo = Process.Start(start)!;
+    var log = cargo.StandardOutput.ReadToEnd();
+    cargo.WaitForExit();
+    return log;
+}
+
+/// The same line as `cargo test --test corpus -- --extract` prints, for each Observation in `node` and inside it.
+IEnumerable<string> Observations(M.Base node)
+{
+    if (node is M.Observation o)
+    {
+        var codes = string.Join(",", (o.Code?.Coding ?? []).Select(c => $"{c.System}|{c.Code}"));
+        var value = o.Value switch
+        {
+            M.Quantity q => $"Quantity {q.Value?.ToString(CultureInfo.InvariantCulture)} {q.Unit}",
+            null => "",
+            var v => v.TypeName,
+        };
+        var effective = o.Effective switch
+        {
+            M.FhirDateTime d => "dateTime " + (d.TryToSystemDateTime(out var date) ? Date(date) : ""),
+            M.Instant i => "instant " + (i.TryToSystemDateTime(out var date) ? Date(date) : ""),
+            null => "",
+            var e => e.TypeName + " ",
+        };
+        yield return $"Observation code={codes} value={value} effective={effective} subject={o.Subject?.Reference}";
+    }
+    foreach (var (_, child) in node.EnumerateElements())
+    {
+        var children = child switch { IEnumerable<M.Base> list => list, M.Base one => [one], _ => [] };
+        foreach (var line in children.SelectMany(Observations)) yield return line;
+    }
+}
+
+/// `2016 3 28 9 30 10 250 60`, with `-` for what the text doesn't have.
+string Date(Hl7.Fhir.ElementModel.Types.DateTime d) =>
+    string.Join(" ", new[] { d.Years, d.Months, d.Days, d.Hours, d.Minutes, d.Seconds, d.Millis, (int?)d.Offset?.TotalMinutes }
+        .Select(n => n?.ToString(CultureInfo.InvariantCulture) ?? "-"));

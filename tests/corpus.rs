@@ -1,14 +1,19 @@
 //! Runs every case in `tests/corpus/cases.txt`. See `docs/test-stand.md`.
 //! Given a folder, such as `cargo test --test corpus -- target/r4/examples`, round-trips every JSON file in it.
+//! With `--extract` before the folder, prints values of each Observation for `tests/examples.cs` to compare with Firely.
 
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
+use ironfly::{DateTime, Element, Resource};
 use serde_json::{from_str, value::RawValue};
 use std::{collections::BTreeMap, fs, path::Path, process::ExitCode};
 
 fn main() -> ExitCode {
-    if let Some(folder) = std::env::args().nth(1) {
-        return round_trip_all(Path::new(&folder));
+    let args: Vec<_> = std::env::args().skip(1).collect();
+    match args.as_slice() {
+        [flag, folder] if flag == "--extract" => return extract_all(Path::new(folder)),
+        [folder] => return round_trip_all(Path::new(folder)),
+        _ => {}
     }
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus");
     let mut unlisted = Vec::new();
@@ -76,6 +81,86 @@ fn round_trip_all(dir: &Path) -> ExitCode {
     }
     println!("\n{} passed, {failed} failed", files.len() - failed);
     ExitCode::from(u8::from(failed > 0))
+}
+
+/// `file.json: Observation code=system|code value=Quantity 185.50 lbs effective=dateTime 2016 3 28 9 30 10 250 60 subject=Patient/1`
+/// for each Observation in each file that parses, nested ones too.
+fn extract_all(dir: &Path) -> ExitCode {
+    let mut files = Vec::new();
+    list_files(dir, "", &mut files);
+    files.sort();
+    for file in &files {
+        let Ok(resource) = ironfly::parse(&read(&dir.join(file))) else {
+            continue; // The round-trip reports it.
+        };
+        let mut lines = Vec::new();
+        observations(&resource, &mut lines);
+        for line in lines {
+            println!("{file}: {line}");
+        }
+    }
+    ExitCode::SUCCESS
+}
+
+fn observations(resource: &Resource, lines: &mut Vec<String>) {
+    if resource.resource_type() == "Observation" {
+        lines.push(observation(resource));
+    }
+    let mut elements: Vec<&Element> = resource.children().collect();
+    while let Some(element) = elements.pop() {
+        match element.resource() {
+            Some(nested) => observations(nested, lines),
+            None => elements.extend(element.children()),
+        }
+    }
+}
+
+fn observation(resource: &Resource) -> String {
+    let text = |e: Option<&Element>| e.and_then(Element::text).unwrap_or_default().into_owned();
+    let codings = resource
+        .get("code")
+        .into_iter()
+        .flat_map(|c| c.all("coding"));
+    let codes: Vec<_> = codings
+        .map(|c| format!("{}|{}", text(c.get("system")), text(c.get("code"))))
+        .collect();
+    let value = match resource.get("value[x]") {
+        Some(v) if v.type_name() == "Quantity" => {
+            format!("Quantity {} {}", text(v.get("value")), text(v.get("unit")))
+        }
+        Some(v) => v.type_name().into(),
+        None => String::new(),
+    };
+    let effective = match resource.get("effective[x]") {
+        Some(e) => format!(
+            "{} {}",
+            e.type_name(),
+            e.as_date_time().map(date).unwrap_or_default()
+        ),
+        None => String::new(),
+    };
+    let subject = text(resource.get("subject").and_then(|s| s.get("reference")));
+    let codes = codes.join(",");
+    format!("Observation code={codes} value={value} effective={effective} subject={subject}")
+}
+
+/// `2016 3 28 9 30 10 250 60`, with `-` for what the text doesn't have. Firely keeps only milliseconds.
+fn date(date: DateTime) -> String {
+    let time = date.time;
+    let fraction = time.map(|t| t.fraction).filter(|f| !f.is_empty());
+    let millis = fraction.map(|f| format!("{f:0<3}").get(..3).unwrap().parse().unwrap());
+    let fields = [
+        Some(i32::from(date.year)),
+        date.month.map(i32::from),
+        date.day.map(i32::from),
+        time.map(|t| i32::from(t.hour)),
+        time.map(|t| i32::from(t.minute)),
+        time.map(|t| i32::from(t.second)),
+        millis,
+        time.map(|t| i32::from(t.offset)),
+    ];
+    let fields = fields.map(|f| f.map_or("-".into(), |n| n.to_string()));
+    fields.join(" ")
 }
 
 fn run(dir: &Path, file: &str, expect: &str) -> Result<(), String> {

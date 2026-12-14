@@ -63,3 +63,4 @@ Never change an expected result just to make tools agree.
 `dotnet run tests/examples.cs` round-trips every official R4 JSON example, and the 557 Bundles of Synthea's R4 sample data, through Ironfly and Firely.
 Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
 Firely's errors for missing required elements are ignored, except for an extension's `url`: the rest is validation.
+For each file both read, it also compares the code, value, unit, effective date and subject of every Observation in it, nested ones too.
