@@ -1,0 +1,4 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: uuid = urn:uuid:c757873d-ec9a-4326-a141-556f43239520

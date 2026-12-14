@@ -47,7 +47,6 @@ fn load() -> HashMap<&'static str, Type> {
             };
             let definitions = words.map(|type_name| {
                 let json_name = json_name(name, type_name);
-                // This includes `oid` and `uuid`, which are kept raw.
                 let is_primitive = type_name.starts_with(char::is_lowercase);
                 Definition {
                     name,

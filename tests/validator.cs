@@ -27,13 +27,14 @@ var settled = new HashSet<string>
     "patient/missing-required.json ele-1",
     "metadata/array-null-value.json ele-1",
     "metadata/extension-value.json ele-1",
-    "metadata/raw-primitive.json ele-1",
+    "metadata/oid-and-uuid.json ele-1",
     // Seconds may have fractions: https://hl7.org/fhir/R4/datatypes.html#time
     "primitive/time.json Type_Specific_Checks_DT_Time_Valid",
-    // `urn:oid:1.2.3` matches R4's pattern: https://hl7.org/fhir/R4/datatypes.html#oid
+    // `urn:oid:1.2.3` and `urn:oid:0.1` match R4's pattern: https://hl7.org/fhir/R4/datatypes.html#oid
     "primitive/uri.json Type_Specific_Checks_DT_OID_Valid",
+    "primitive/oid.json Type_Specific_Checks_DT_OID_Valid",
     "choice/extension-value-other.json Type_Specific_Checks_DT_OID_Valid",
-    "metadata/raw-primitive.json Type_Specific_Checks_DT_OID_Valid",
+    "metadata/oid-and-uuid.json Type_Specific_Checks_DT_OID_Valid",
     // EUR is a currency, but looking it up needs a terminology server: https://hl7.org/fhir/R4/valueset-currencies.html
     "choice/extension-value-other.json UNABLE_TO_INFER_CODESYSTEM_UNKNOWN_SYSTEM",
     "choice/extension-value-other.json Terminology_TX_NoValid_16",

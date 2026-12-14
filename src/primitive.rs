@@ -9,7 +9,9 @@ pub fn fits(type_name: &str, kind: &Kind) -> Option<bool> {
         "boolean" => matches!(kind, Kind::Boolean),
         "decimal" | "integer" | "positiveInt" | "unsignedInt" => matches!(kind, Kind::Number),
         "base64Binary" | "canonical" | "code" | "date" | "dateTime" | "id" | "instant"
-        | "markdown" | "string" | "time" | "uri" | "url" => matches!(kind, Kind::String(_)),
+        | "markdown" | "oid" | "string" | "time" | "uri" | "url" | "uuid" | "xhtml" => {
+            matches!(kind, Kind::String(_))
+        }
         _ => return None,
     })
 }
@@ -45,6 +47,10 @@ fn is_valid_string(type_name: &str, text: &str) -> bool {
         "dateTime" => date(text) || instant(text),
         "instant" => instant(text),
         "time" => time(text),
+        "oid" => oid(text),
+        "uuid" => uuid(text),
+        // Its XHTML rules are invariants, which are validation.
+        "xhtml" => true,
         _ => text.chars().count() <= 1024 * 1024,
     }
 }
@@ -62,6 +68,30 @@ fn base64(text: &str) -> bool {
         .unwrap_or(&text);
     let allowed = |c: char| c.is_ascii_alphanumeric() || c == '+' || c == '/';
     !text.is_empty() && text.len().is_multiple_of(4) && unpadded.chars().all(allowed)
+}
+
+/// `urn:oid:2.16.840.1`: the first number is 0, 1 or 2, and none has a leading zero.
+fn oid(text: &str) -> bool {
+    let Some(numbers) = text.strip_prefix("urn:oid:") else {
+        return false;
+    };
+    let numbers: Vec<_> = numbers.split('.').collect();
+    let is_number = |n: &&str| {
+        !n.is_empty() && n.bytes().all(|b| b.is_ascii_digit()) && (*n == "0" || !n.starts_with('0'))
+    };
+    numbers.len() > 1
+        && matches!(numbers.first(), Some(&("0" | "1" | "2")))
+        && numbers.iter().all(is_number)
+}
+
+/// `urn:uuid:c757873d-ec9a-4326-a141-556f43239520`, in lower case.
+fn uuid(text: &str) -> bool {
+    let Some(hex) = text.strip_prefix("urn:uuid:") else {
+        return false;
+    };
+    let lengths: Vec<_> = hex.split('-').map(str::len).collect();
+    let is_hex = |b: u8| b.is_ascii_digit() || (b'a'..=b'f').contains(&b);
+    lengths == [8, 4, 4, 4, 12] && hex.bytes().all(|b| b == b'-' || is_hex(b))
 }
 
 /// `2015`, `2015-02` or `2015-02-07`.

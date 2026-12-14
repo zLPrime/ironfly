@@ -1,4 +1,4 @@
 Patient
   text: Narrative
     status: code = generated
-    div: xhtml = "<div xmlns=\"http://www.w3.org/1999/xhtml\">Ann</div>"
+    div: xhtml = <div xmlns=\"http://www.w3.org/1999/xhtml\">Ann</div>

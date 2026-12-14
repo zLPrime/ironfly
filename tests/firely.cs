@@ -33,6 +33,8 @@ var settled = new HashSet<string>
     "invalid/metadata-on-id.json",
     // So is an extension's url: https://hl7.org/fhir/R4/extension.profile.json
     "invalid/metadata-on-url.json",
+    // An xhtml div has no extensions either, and R4's JSON schema has no `_div`: https://hl7.org/fhir/R4/xhtml.profile.json
+    "invalid/metadata-on-div.json",
     // Seconds must be provided: https://hl7.org/fhir/R4/datatypes.html#time
     "invalid/time-no-seconds.json",
     // A URI has no spaces: https://hl7.org/fhir/R4/datatypes.html#uri

@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "extension": [{"url": "http://example.org/x", "valueUuid": "urn:uuid:C757873D-EC9A-4326-A141-556F43239520"}]
+}

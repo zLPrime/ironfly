@@ -1,7 +1,7 @@
 Patient
   extension: Extension
     url: uri = http://example.org/x
-    value[x]: oid = "urn:oid:1.2.3"
+    value[x]: oid = urn:oid:1.2.3
       id: string = v1
   extension: Extension
     url: uri = http://example.org/x

@@ -28,12 +28,15 @@ primitive/id.json | ok | R4 Datatypes | every character kind, 64 long
 primitive/instant.json | ok | R4 Datatypes | time zone forms
 primitive/integer.json | ok | R4 Datatypes | sign and limits
 primitive/markdown.json | ok | R4 Datatypes | line breaks
+primitive/oid.json | ok | R4 Datatypes | zero, long
 primitive/positive-int.json | ok | R4 Datatypes | limits
 primitive/string.json | ok | R4 Datatypes | escapes, non-ASCII, leading space
 primitive/time.json | ok | R4 Datatypes | limits and fractions
 primitive/unsigned-int.json | ok | R4 Datatypes | limits
 primitive/uri.json | ok | R4 Datatypes | several schemes
 primitive/url.json | ok | R4 Datatypes | several schemes
+primitive/uuid.json | ok | R4 Datatypes | lower case
+primitive/xhtml.json | ok | R4 Narrative | escapes, line breaks
 
 # Complex types
 complex/address.json | ok | R4 Datatypes | every element
@@ -103,7 +106,7 @@ metadata/array-metadata-only.json | ok | R4 JSON | _given alone
 metadata/array-null-value.json | ok | R4 JSON | only null in given
 metadata/array-null-metadata.json | ok | R4 JSON | only null in _given
 metadata/extension-value.json | ok | R4 JSON | extension with only _valueString
-metadata/raw-primitive.json | ok | R4 JSON | on an oid and a uuid, kept raw
+metadata/oid-and-uuid.json | ok | R4 JSON | on an oid and a uuid
 
 # Extensions
 extension/simple.json | ok | R4 Extensibility | one value
@@ -154,6 +157,7 @@ invalid/unknown-metadata.json | UNKNOWN_ELEMENT Patient._favouriteColour | R4 JS
 invalid/metadata-on-complex.json | UNKNOWN_ELEMENT Patient._maritalStatus | R4 JSON | metadata is only for primitives
 invalid/metadata-on-id.json | UNKNOWN_ELEMENT Patient._id | R4 Resource | an id has no metadata
 invalid/metadata-on-url.json | UNKNOWN_ELEMENT Patient.extension._url | R4 Extensibility | a url in an extension has no metadata
+invalid/metadata-on-div.json | UNKNOWN_ELEMENT Patient.text._div | R4 Narrative | xhtml has no extensions
 
 # Errors: wrong JSON type
 invalid/string-for-boolean.json | INVALID_TYPE Patient.active | R4 JSON | string for a boolean
@@ -161,6 +165,7 @@ invalid/number-for-date.json | INVALID_TYPE Patient.birthDate | R4 JSON | number
 invalid/string-for-decimal.json | INVALID_TYPE Observation.value[x].value | R4 JSON | string for a decimal
 invalid/string-for-integer.json | INVALID_TYPE Patient.multipleBirth[x] | R4 JSON | string for an integer
 invalid/number-for-string.json | INVALID_TYPE Patient.name.family | R4 JSON | number for a string
+invalid/number-for-xhtml.json | INVALID_TYPE Patient.text.div | R4 JSON | number for xhtml
 invalid/string-for-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | string for a CodeableConcept
 invalid/string-in-object-array.json | INVALID_TYPE Patient.name | R4 JSON | string for a HumanName
 invalid/object-for-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | object for a date
@@ -218,6 +223,7 @@ invalid/unsigned-int-negative.json | INVALID_PRIMITIVE Patient.photo.size | R4 D
 invalid/positive-int-zero.json | INVALID_PRIMITIVE Patient.telecom.rank | R4 Datatypes | zero
 invalid/string-empty.json | INVALID_PRIMITIVE Patient.name.family | R4 Datatypes | empty string
 invalid/markdown-empty.json | INVALID_PRIMITIVE Observation.note.text | R4 Datatypes | empty markdown
+invalid/xhtml-empty.json | INVALID_PRIMITIVE Patient.text.div | R4 JSON | empty xhtml
 invalid/code-outer-space.json | INVALID_PRIMITIVE Patient.gender | R4 Datatypes | leading space
 invalid/code-double-space.json | INVALID_PRIMITIVE Patient.telecom.system | R4 Datatypes | two spaces inside
 invalid/id-character.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | underscore
@@ -225,6 +231,10 @@ invalid/id-too-long.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | 65 char
 invalid/uri-space.json | INVALID_PRIMITIVE Patient.identifier.system | R4 Datatypes | space in a uri
 invalid/url-space.json | INVALID_PRIMITIVE Patient.photo.url | R4 Datatypes | space in a url
 invalid/canonical-space.json | INVALID_PRIMITIVE Patient.meta.profile | R4 Datatypes | space in a canonical
+invalid/oid-no-prefix.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | no urn:oid:
+invalid/oid-leading-zero.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | 02
+invalid/uuid-no-prefix.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | no urn:uuid:
+invalid/uuid-upper-case.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | upper case
 invalid/base64-character.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not base64
 invalid/base64-length.json | INVALID_PRIMITIVE Patient.photo.data | R4 Datatypes | not a multiple of 4
 invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name.given | R4 Datatypes | second item is empty

@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "extension": [{"url": "http://example.org/x", "valueOid": "1.2.3"}]
+}
