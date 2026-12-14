@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 7.
+**Now:** stage 8.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -26,13 +26,8 @@ It ends when every disagreement with Firely or the validator is settled against 
 Any R4 resource, alone or nested, every structural error at once, and every value readable from code.
 Enough for a gateway that checks R4 structure, and a pipeline that extracts values in code.
 
-- [ ] **7. All of R4.** Metadata generated from the official definitions.
+- [x] **7. All of R4.** Metadata generated from the official definitions.
   Done when every official R4 JSON example round-trips, and Firely agrees.
-  1. A generator that writes `r4.txt` from the pinned official definitions. For Patient and Observation, it changes only what the spec explains.
-  2. Resources based on `Resource`, not `DomainResource`, such as Bundle, Binary and Parameters.
-  3. Elements that reuse another element's definition, such as `Questionnaire.item.item`.
-  4. The remaining primitives: `oid`, `uuid`, and `xhtml` as a string.
-  5. Every official R4 JSON example, downloaded pinned and hashed, through Ironfly and Firely.
 - [ ] **8. Nested resources.** `contained`, `Bundle.entry.resource` and the like, typed by their own `resourceType`. Paths get indexes.
   Done when official and Synthea Bundles parse with nothing left raw, and an error inside one names its entry, such as `Bundle.entry[3].resource.birthDate`.
 - [ ] **9. All errors.** Every error in one run, with no partial resource.
