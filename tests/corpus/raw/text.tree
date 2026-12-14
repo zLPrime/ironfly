@@ -1,2 +1,0 @@
-Patient
-  text: Narrative = {"status": "generated", "div": "<div xmlns=\"http://www.w3.org/1999/xhtml\">Ann</div>"}

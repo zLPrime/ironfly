@@ -1,16 +1,19 @@
 name: Test files
-# Checks the test files with Firely and the HL7 validator, whenever they or the checks change.
+# Checks the test files with Firely and the HL7 validator, whenever they or the checks change,
+# and that meta/r4.txt is what its generator writes.
 on:
   push:
     paths:
       - tests/corpus/**
       - tests/*.cs
+      - meta/**
       - .github/workflows/test-files.yml
       - global.json
   pull_request:
     paths:
       - tests/corpus/**
       - tests/*.cs
+      - meta/**
       - .github/workflows/test-files.yml
       - global.json
   workflow_dispatch:
@@ -50,3 +53,12 @@ jobs:
           mkdir -p target/validator
           test -f target/validator/validator_cli.jar || curl -fsSL -o target/validator/validator_cli.jar "$url"
       - run: dotnet run tests/validator.cs
+  metadata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet run meta/r4.cs
+      - run: git diff --exit-code meta/r4.txt

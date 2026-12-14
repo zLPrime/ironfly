@@ -60,12 +60,13 @@ fn load() -> HashMap<&'static str, Type> {
             current.elements.extend(definitions);
         } else {
             current = name;
-            let base = next();
-            let elements = types.get(base).map(|t| t.elements.clone());
+            let base_name = next();
+            let base = types.get(base_name);
             let new = Type {
-                shown_name: if name.contains('.') { base } else { name },
-                is_resource: base == "DomainResource",
-                elements: elements.unwrap_or_default(),
+                shown_name: if name.contains('.') { base_name } else { name },
+                // Every resource is based on Resource: https://hl7.org/fhir/R4/resource.html
+                is_resource: name == "Resource" || base.is_some_and(|t| t.is_resource),
+                elements: base.map(|t| t.elements.clone()).unwrap_or_default(),
             };
             types.insert(name, new);
         }

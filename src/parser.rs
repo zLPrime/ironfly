@@ -135,7 +135,8 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
         let message = "must have a value or children (ele-1)";
         return Err(error("EMPTY_ELEMENT", path, message));
     }
-    if let Some(t) = meta::find(type_name) {
+    // A resource inside another, such as in `contained`, is kept as raw JSON for now.
+    if let Some(t) = meta::find(type_name).filter(|t| !t.is_resource) {
         return match &json.kind {
             Kind::Object(fields) => {
                 let elements = parse_fields(t, fields, path)?;

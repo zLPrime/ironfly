@@ -36,8 +36,8 @@ assert_eq!(error.message, "not a valid date");
 
 ## Limits
 
-- It reads Patient and Observation. `meta/r4.txt` lists what it knows.
-- Elements of other types, such as `text` and `contained`, stay raw JSON.
+- It reads every R4 resource. `meta/r4.txt`, generated from the official definitions, lists what it knows.
+- Resources inside others, such as in `contained`, stay raw JSON.
 - It parses but doesn't validate: a missing `status` is fine.
 - The tree can be printed, but its elements can't be read from code yet.
 
@@ -56,6 +56,7 @@ ironfly = { path = "../ironfly" }
 cargo test                      # Every case, offline
 dotnet run tests/firely.cs      # The same files through Firely; needs .NET 10
 dotnet run tests/validator.cs   # The HL7 validator; also needs Java 17
+dotnet run meta/r4.cs           # Writes meta/r4.txt from the official definitions
 ```
 
 The validator uses the Java whose path you pass after `--`, else one unpacked into `target/validator/java`, else the one on your `PATH`. Java 17 or later is needed: java.com still offers Java 8.

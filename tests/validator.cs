@@ -32,11 +32,11 @@ var settled = new HashSet<string>
     "primitive/time.json Type_Specific_Checks_DT_Time_Valid",
     // `urn:oid:1.2.3` matches R4's pattern: https://hl7.org/fhir/R4/datatypes.html#oid
     "primitive/uri.json Type_Specific_Checks_DT_OID_Valid",
-    "choice/extension-value-raw.json Type_Specific_Checks_DT_OID_Valid",
+    "choice/extension-value-other.json Type_Specific_Checks_DT_OID_Valid",
     "metadata/raw-primitive.json Type_Specific_Checks_DT_OID_Valid",
     // EUR is a currency, but looking it up needs a terminology server: https://hl7.org/fhir/R4/valueset-currencies.html
-    "choice/extension-value-raw.json UNABLE_TO_INFER_CODESYSTEM_UNKNOWN_SYSTEM",
-    "choice/extension-value-raw.json Terminology_TX_NoValid_16",
+    "choice/extension-value-other.json UNABLE_TO_INFER_CODESYSTEM_UNKNOWN_SYSTEM",
+    "choice/extension-value-other.json Terminology_TX_NoValid_16",
     // `HTTP://` is absolute too: https://hl7.org/fhir/R4/extensibility.html#Extension
     "extension/url-text.json Extension_EXT_URL_Absolute",
     // HL7's examples use extensions with no definition in R4. It should exist, but needn't:

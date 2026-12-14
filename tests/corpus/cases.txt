@@ -44,6 +44,7 @@ complex/extension.json | ok | R4 Extensibility | every element
 complex/human-name.json | ok | R4 Datatypes | every element
 complex/identifier.json | ok | R4 Datatypes | every element
 complex/meta.json | ok | R4 Resource | every element
+complex/narrative.json | ok | R4 Narrative | every element
 complex/period.json | ok | R4 Datatypes | every element
 complex/quantity.json | ok | R4 Datatypes | every element
 complex/range.json | ok | R4 Datatypes | every element
@@ -58,7 +59,7 @@ choice/patient-multiple-birth-boolean.json | ok | R4 Patient | multipleBirthBool
 choice/patient-multiple-birth-integer.json | ok | R4 Patient | multipleBirthInteger
 choice/observation-effective-date-time.json | ok | R4 Observation | effectiveDateTime
 choice/observation-effective-period.json | ok | R4 Observation | effectivePeriod
-choice/observation-effective-timing.json | ok | R4 Observation | effectiveTiming, kept raw
+choice/observation-effective-timing.json | ok | R4 Observation | effectiveTiming
 choice/observation-effective-instant.json | ok | R4 Observation | effectiveInstant
 choice/observation-value-quantity.json | ok | R4 Observation | valueQuantity
 choice/observation-value-codeable-concept.json | ok | R4 Observation | valueCodeableConcept
@@ -75,11 +76,10 @@ choice/component-value.json | ok | R4 Observation | every component value
 choice/annotation-author.json | ok | R4 Datatypes | every annotation author
 choice/extension-value-primitive.json | ok | R4 Extensibility | every primitive we parse
 choice/extension-value-complex.json | ok | R4 Extensibility | every complex type we parse
-choice/extension-value-raw.json | ok | R4 Extensibility | every type kept raw
+choice/extension-value-other.json | ok | R4 Extensibility | every other type
 
 # Kept as raw JSON
-raw/text.json | ok | R4 Narrative | text
-raw/contained.json | ok | R4 References | unsupported resource, number text
+raw/contained.json | ok | R4 References | nested resources, number text
 
 # Arrays
 array/one-item.json | ok | R4 JSON | stays an array
@@ -131,7 +131,7 @@ invalid/no-resource-type.json | MISSING_RESOURCE_TYPE | R4 JSON | no resourceTyp
 invalid/array-root.json | MISSING_RESOURCE_TYPE | R4 JSON | array instead of a resource
 
 # Errors: unsupported resource
-invalid/encounter.json | UNSUPPORTED_RESOURCE Encounter | Spec | R4 resource we don't parse
+invalid/unknown-resource.json | UNSUPPORTED_RESOURCE Patients | Spec | not an R4 resource
 invalid/resource-type-case.json | UNSUPPORTED_RESOURCE patient | R4 JSON | wrong case
 invalid/type-for-resource.json | UNSUPPORTED_RESOURCE HumanName | R4 JSON | a type, not a resource
 
