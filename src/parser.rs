@@ -11,21 +11,35 @@ use std::slice;
 
 pub fn parse(text: &str) -> Result<Resource, Error> {
     let json = json::read(text).map_err(|why| error("MALFORMED_JSON", "", &why))?;
-    let Kind::Object(mut fields) = json.kind else {
-        return Err(error("MISSING_RESOURCE_TYPE", "", "not an object"));
+    parse_resource(&json, "")
+}
+
+/// `path` is empty at the root, where the resource's path is its type, such as `Patient`.
+fn parse_resource(json: &Json, path: &str) -> Result<Resource, Error> {
+    let Kind::Object(fields) = &json.kind else {
+        return Err(error("MISSING_RESOURCE_TYPE", path, "not an object"));
     };
-    let Some(index) = fields.iter().position(|(key, _)| key == "resourceType") else {
-        return Err(error("MISSING_RESOURCE_TYPE", "", "no resourceType"));
+    let Some((_, json)) = fields.iter().find(|(key, _)| key == "resourceType") else {
+        return Err(error("MISSING_RESOURCE_TYPE", path, "no resourceType"));
     };
-    let Kind::String(name) = fields.remove(index).1.kind else {
-        return Err(error("INVALID_TYPE", "resourceType", "not a string"));
+    let Kind::String(name) = &json.kind else {
+        let path = format!("{path}.resourceType");
+        return Err(error(
+            "INVALID_TYPE",
+            path.trim_start_matches('.'),
+            "not a string",
+        ));
     };
-    match meta::find(&name) {
+    let path = if path.is_empty() { name } else { path };
+    match meta::find(name) {
         Some(t) if t.is_resource && !t.is_abstract => Ok(Resource {
             type_name: t.shown_name,
-            elements: parse_fields(t, &fields, &name)?,
+            elements: parse_fields(t, fields, path)?,
         }),
-        _ => Err(error("UNSUPPORTED_RESOURCE", &name, "not in the metadata")),
+        _ => {
+            let message = format!("{name} is not a resource, or is abstract");
+            Err(error("UNSUPPORTED_RESOURCE", path, &message))
+        }
     }
 }
 
@@ -36,6 +50,9 @@ fn parse_fields(
 ) -> Result<Vec<Element>, Error> {
     let mut elements: Vec<Element> = Vec::new();
     for (key, _) in fields {
+        if parent.is_resource && key == "resourceType" {
+            continue; // Read by `parse_resource`.
+        }
         let definition = find(parent, key, path)?;
         let name = definition.name;
         let path = format!("{path}.{name}");
@@ -63,10 +80,14 @@ fn parse_fields(
                 true => format!("{path}[{i}]"),
                 false => path.clone(),
             };
+            let item = parse_item(type_name, value, metadata, &path)?;
             elements.push(Element {
                 definition,
-                type_name: meta::find(type_name).map_or(type_name, |t| t.shown_name),
-                value: parse_item(type_name, value, metadata, &path)?,
+                type_name: match &item {
+                    Some(Value::Resource(r)) => r.type_name,
+                    _ => meta::find(type_name).map_or(type_name, |t| t.shown_name),
+                },
+                value: item,
                 metadata: parse_item("Element", metadata, value, &path)?,
             });
         }
@@ -132,6 +153,10 @@ fn parse_item(
 }
 
 fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
+    // Before ele-1, so that `{}` is a resource with no resourceType.
+    if meta::find(type_name).is_some_and(|t| t.is_resource) {
+        return parse_resource(json, path).map(Value::Resource);
+    }
     let wrong_type = || error("INVALID_TYPE", path, &format!("not a {type_name}"));
     let fits = primitive::fits(type_name, &json.kind);
     // An object is the wrong type for a primitive, even if it is empty.
@@ -139,8 +164,7 @@ fn parse_value(type_name: &str, json: &Json, path: &str) -> Result<Value, Error>
         let message = "must have a value or children (ele-1)";
         return Err(error("EMPTY_ELEMENT", path, message));
     }
-    // A resource inside another, such as in `contained`, is kept as raw JSON for now.
-    if let Some(t) = meta::find(type_name).filter(|t| !t.is_resource) {
+    if let Some(t) = meta::find(type_name) {
         return match &json.kind {
             Kind::Object(fields) => {
                 let elements = parse_fields(t, fields, path)?;

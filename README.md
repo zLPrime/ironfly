@@ -37,7 +37,6 @@ assert_eq!(error.message, "not a valid date");
 ## Limits
 
 - It reads every R4 resource. `meta/r4.txt`, generated from the official definitions, lists what it knows.
-- Resources inside others, such as in `contained`, stay raw JSON.
 - It parses but doesn't validate: a missing `status` is fine.
 - The tree can be printed, but its elements can't be read from code yet.
 

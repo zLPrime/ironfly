@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {"resource": {"resourceType": "Patient", "id": "0"}}, {"resource": {"resourceType": "Observation", "id": "1", "status": "final", "code": {"text": "a"}}}, {"resource": {"resourceType": "Patient", "id": "2"}},
+    {"resource": {"resourceType": "Patient", "id": "3", "name": [{"given": ["Ann", ""]}]}}
+  ]
+}

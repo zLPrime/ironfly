@@ -31,7 +31,7 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
 - [ ] **8. Nested resources.** `contained`, `Bundle.entry.resource` and the like, typed by their own `resourceType`. Paths get indexes.
   Done when official and Synthea Bundles parse with nothing left raw, and an error inside one names its entry, such as `Bundle.entry[3].resource.birthDate`.
   - [x] Indexed paths: every item of a repeating element gets its index, such as `Patient.name[0].given[1]`.
-  - [ ] Nested resources parsed as the type their `resourceType` names, with errors for a missing, unknown or abstract one.
+  - [x] Nested resources parsed as the type their `resourceType` names, with errors for a missing, unknown or abstract one.
   - [ ] No raw JSON left in the model.
   - [ ] Official examples: nested resources parsed, findings settled, including `v2-tables.json`.
   - [ ] Synthea patient Bundles, pinned and hashed, through Ironfly and Firely.

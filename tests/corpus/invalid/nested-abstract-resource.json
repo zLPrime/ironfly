@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "contained": [{"resourceType": "DomainResource", "id": "d1"}]
+}

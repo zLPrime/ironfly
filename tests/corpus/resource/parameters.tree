@@ -9,4 +9,5 @@ Parameters
       value[x]: string = Ann
     part: BackboneElement
       name: string = resource
-      resource: Resource = {"resourceType": "Patient", "active": true}
+      resource: Patient
+        active: boolean = true

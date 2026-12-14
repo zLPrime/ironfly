@@ -17,6 +17,8 @@ resource/bundle.json | ok | R4 Bundle | based on Resource, not DomainResource
 resource/binary.json | ok | R4 Binary | based on Resource, not DomainResource
 resource/parameters.json | ok | R4 Parameters | based on Resource, nested parts
 resource/questionnaire-items.json | ok | R4 Questionnaire | item.item reuses item, three levels
+resource/contained.json | ok | R4 References | contained resources, number text
+resource/bundle-nested.json | ok | R4 Bundle | contained in an entry, response outcome
 
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
@@ -87,9 +89,6 @@ choice/extension-value-primitive.json | ok | R4 Extensibility | every primitive 
 choice/extension-value-complex.json | ok | R4 Extensibility | every complex type we parse
 choice/extension-value-other.json | ok | R4 Extensibility | every other type
 
-# Kept as raw JSON
-raw/contained.json | ok | R4 References | nested resources, number text
-
 # Arrays
 array/one-item.json | ok | R4 JSON | stays an array
 array/many-items.json | ok | R4 JSON | order, duplicates
@@ -145,6 +144,18 @@ invalid/resource-type-case.json | UNSUPPORTED_RESOURCE patient | R4 JSON | wrong
 invalid/type-for-resource.json | UNSUPPORTED_RESOURCE HumanName | R4 JSON | a type, not a resource
 invalid/abstract-resource.json | UNSUPPORTED_RESOURCE Resource | R4 Resource | abstract
 invalid/abstract-domain-resource.json | UNSUPPORTED_RESOURCE DomainResource | R4 DomainResource | abstract
+
+# Errors: nested resources
+invalid/nested-no-resource-type.json | MISSING_RESOURCE_TYPE Bundle.entry[0].resource | R4 JSON | no resourceType in an entry
+invalid/nested-empty-resource.json | MISSING_RESOURCE_TYPE Bundle.entry[0].resource | R4 JSON | empty entry resource
+invalid/nested-string-resource.json | MISSING_RESOURCE_TYPE Bundle.entry[0].resource | R4 JSON | string for a resource
+invalid/nested-resource-type-number.json | INVALID_TYPE Bundle.entry[0].resource.resourceType | R4 JSON | number for resourceType
+invalid/nested-unknown-resource.json | UNSUPPORTED_RESOURCE Bundle.entry[0].resource | Spec | not an R4 resource
+invalid/nested-type-for-resource.json | UNSUPPORTED_RESOURCE Parameters.parameter[0].resource | R4 Parameters | a type, not a resource
+invalid/nested-abstract-resource.json | UNSUPPORTED_RESOURCE Patient.contained[0] | R4 DomainResource | abstract
+invalid/bundle-entry-error.json | INVALID_PRIMITIVE Bundle.entry[3].resource.birthDate | R4 Bundle | names its entry
+invalid/bundle-entry-deep-error.json | INVALID_PRIMITIVE Bundle.entry[3].resource.name[0].given[1] | Spec | path from the spec
+invalid/contained-error.json | UNKNOWN_ELEMENT Patient.contained[1].favouriteColour | R4 References | names the contained resource
 
 # Errors: unknown element
 invalid/unknown-element.json | UNKNOWN_ELEMENT Patient.favouriteColour | R4 Patient | on a resource

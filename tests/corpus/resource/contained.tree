@@ -1,6 +1,11 @@
 Patient
-  contained: Resource = {"resourceType": "Location", "id": "l1", "position": {"longitude": 1.50, "latitude": 2}}
-  contained: Resource = {"resourceType": "Patient", "id": "p1"}
+  contained: Location
+    id: id = l1
+    position: BackboneElement
+      longitude: decimal = 1.50
+      latitude: decimal = 2
+  contained: Patient
+    id: id = p1
   extension: Extension
     url: uri = http://example.org/x
     value[x]: Reference

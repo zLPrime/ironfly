@@ -4,4 +4,6 @@ Bundle
   timestamp: instant = 2019-11-01T09:29:23+11:00
   entry: BackboneElement
     fullUrl: uri = http://example.org/fhir/Patient/1
-    resource: Resource = {"resourceType": "Patient", "id": "1", "active": true}
+    resource: Patient
+      id: id = 1
+      active: boolean = true

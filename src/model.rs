@@ -26,6 +26,8 @@ pub(crate) enum Value {
     Primitive(String),
     Raw(String),
     Complex(Vec<Element>),
+    /// Inside another, such as in `contained`.
+    Resource(Resource),
     /// Fills a gap in an array.
     Null,
 }
@@ -74,6 +76,7 @@ impl Value {
             Value::Primitive(text) | Value::Raw(text) => text.clone(),
             Value::Null => "null".into(),
             Value::Complex(elements) => format!("{{{}}}", json_fields(elements).join(",")),
+            Value::Resource(resource) => resource.to_json(),
         }
     }
 }
@@ -95,12 +98,15 @@ fn write_tree(f: &mut fmt::Formatter, elements: &[Element], indent: &str) -> fmt
                 writeln!(f, " = {}", unquoted.unwrap_or(text))?;
             }
             Some(Value::Raw(text)) => writeln!(f, " = {text}")?,
-            Some(Value::Complex(_) | Value::Null) | None => writeln!(f)?,
+            Some(Value::Complex(_) | Value::Resource(_) | Value::Null) | None => writeln!(f)?,
         }
         for value in [&element.value, &element.metadata] {
-            if let Some(Value::Complex(children)) = value {
-                write_tree(f, children, &format!("{indent}  "))?;
-            }
+            let children = match value {
+                Some(Value::Complex(children)) => children,
+                Some(Value::Resource(resource)) => &resource.elements,
+                _ => continue,
+            };
+            write_tree(f, children, &format!("{indent}  "))?;
         }
     }
     Ok(())

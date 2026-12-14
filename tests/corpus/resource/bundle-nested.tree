@@ -1,0 +1,19 @@
+Bundle
+  type: code = batch-response
+  entry: BackboneElement
+    resource: Patient
+      id: id = 1
+      contained: Organization
+        id: id = o1
+        name: string = Clinic
+      generalPractitioner: Reference
+        reference: string = #o1
+    response: BackboneElement
+      status: string = 200 OK
+  entry: BackboneElement
+    response: BackboneElement
+      status: string = 404 Not Found
+      outcome: OperationOutcome
+        issue: BackboneElement
+          severity: code = error
+          code: code = not-found

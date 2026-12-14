@@ -1,0 +1,4 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [{"name": "a", "resource": {"resourceType": "HumanName", "family": "Smith"}}]
+}

@@ -1,0 +1,7 @@
+{
+  "resourceType": "Patient",
+  "contained": [
+    {"resourceType": "Organization", "id": "o1"},
+    {"resourceType": "Patient", "id": "p1", "favouriteColour": "red"}
+  ]
+}
