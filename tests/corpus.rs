@@ -157,7 +157,7 @@ fn date(date: DateTime) -> String {
         time.map(|t| i32::from(t.minute)),
         time.map(|t| i32::from(t.second)),
         millis,
-        time.map(|t| i32::from(t.offset)),
+        time.and_then(|t| t.offset).map(i32::from),
     ];
     let fields = fields.map(|f| f.map_or("-".into(), |n| n.to_string()));
     fields.join(" ")

@@ -3,7 +3,7 @@
 use crate::{
     Resource,
     model::{Element, Value},
-    primitive::{self, DateTime},
+    primitive::{self, DateTime, Time},
 };
 use std::borrow::Cow;
 
@@ -85,6 +85,12 @@ impl Element {
         let json = self.json(&["date", "dateTime", "instant"])?;
         let text = json.strip_prefix('"')?.strip_suffix('"')?;
         primitive::date_time(self.type_name, text)
+    }
+
+    /// A `time`.
+    pub fn as_time(&self) -> Option<Time<'_>> {
+        let json = self.json(&["time"])?;
+        primitive::time(json.strip_prefix('"')?.strip_suffix('"')?)
     }
 
     /// A resource inside another, as in `contained` or `Bundle.entry.resource`.

@@ -105,7 +105,7 @@ pub struct DateTime<'a> {
     pub time: Option<Time<'a>>,
 }
 
-/// `09:30:10.250+01:00` has the fraction `250` and the offset `60`.
+/// `09:30:10.250+01:00` has the fraction `250` and the offset `Some(60)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Time<'a> {
     pub hour: u8,
@@ -114,8 +114,8 @@ pub struct Time<'a> {
     pub second: u8,
     /// The digits after the point, or empty.
     pub fraction: &'a str,
-    /// Minutes from UTC: `0` for `Z`.
-    pub offset: i16,
+    /// Minutes from UTC: `Some(0)` for `Z`. `None` for a `time`, which has no zone.
+    pub offset: Option<i16>,
 }
 
 /// The date of a `date`, `dateTime` or `instant`, if `text` has that type's format.
@@ -173,7 +173,7 @@ fn instant(text: &str) -> Option<DateTime<'_>> {
     };
     let date = date(day).filter(|_| day.len() == 10)?;
     let time = Time {
-        offset,
+        offset: Some(offset),
         ..time(clock)?
     };
     Some(DateTime {
@@ -194,7 +194,7 @@ fn offset(zone: &str) -> Option<i16> {
 }
 
 /// `13:28:17.239`, with or without the fraction.
-fn time(text: &str) -> Option<Time<'_>> {
+pub fn time(text: &str) -> Option<Time<'_>> {
     let (clock, fraction) = match text.split_once('.') {
         Some((clock, fraction)) => (clock, Some(fraction)),
         None => (text, None),
@@ -213,7 +213,7 @@ fn time(text: &str) -> Option<Time<'_>> {
         minute: number(minute, 2, 0..=59)?,
         second: number(second, 2, 0..=60)?,
         fraction,
-        offset: 0,
+        offset: None,
     })
 }
 
