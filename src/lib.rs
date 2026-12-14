@@ -5,8 +5,9 @@ mod meta;
 mod model;
 mod parser;
 mod primitive;
+mod read;
 
-pub use model::Resource;
+pub use model::{Element, Resource};
 pub use parser::parse;
 pub use primitive::{DateTime, Time};
 

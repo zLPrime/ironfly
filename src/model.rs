@@ -10,14 +10,14 @@ pub struct Resource {
     pub(crate) elements: Vec<Element>,
 }
 
-/// Items of a repeating element are separate, next to each other.
+/// One item of an element, such as one `given` name. Items of a repeating element are next to each other.
 #[derive(Debug)]
-pub(crate) struct Element {
-    pub definition: &'static Definition,
-    pub type_name: &'static str,
+pub struct Element {
+    pub(crate) definition: &'static Definition,
+    pub(crate) type_name: &'static str,
     /// `None` if the JSON only has metadata, such as `_birthDate`.
-    pub value: Option<Value>,
-    pub metadata: Option<Value>,
+    pub(crate) value: Option<Value>,
+    pub(crate) metadata: Option<Value>,
 }
 
 #[derive(Debug)]
