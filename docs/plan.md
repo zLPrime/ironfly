@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 10.
+**Now:** phase 3, stages 11 to 14.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -32,18 +32,8 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
   Done when official and Synthea Bundles parse with nothing left raw, and an error inside one names its entry, such as `Bundle.entry[3].resource.birthDate`.
 - [x] **9. All errors.** Every error in one run, with no partial resource.
   Done when each error file reports exactly its expected errors, including files with several.
-- [ ] **10. Read access.** Typed values, choices, extensions by URL, exact decimals. The team reviews the API before it is built.
+- [x] **10. Read access.** Typed values, choices, extensions by URL, exact decimals. The team reviews the API before it is built.
   Done when usage tests for gateway and pipeline jobs pass, and Firely extracts the same values from every official example.
-  - [x] Proposal: usage tests in `tests/usage.rs`, the API in the spec's Reading section.
-  - [ ] Review of the proposal.
-  - [ ] Elements: `get`, `all`, `children`, `name`, `type_name`, `resource`.
-  - [ ] Primitives: `text`, `as_bool`, `as_i32`, `as_f64`.
-  - [ ] Dates: `DateTime` and `Time`.
-  - [ ] Extensions by URL.
-  - [ ] Firely extracts code, value, unit, date and subject from every official example; findings settled.
-  - [ ] README: Limits and an example.
-
-Stage 10 can start after stage 7, next to stages 8 and 9.
 
 ## Phase 3: Hardening
 
