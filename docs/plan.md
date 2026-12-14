@@ -34,7 +34,7 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
   Done when each error file reports exactly its expected errors, including files with several.
   - [x] Several expected errors per case in `cases.txt`, documented, read by the runner and the .NET checks.
   - [x] `parse` returns every error, with cases for each category, in nested resources, across array items, and for what ends the checks.
-  - [ ] Firely's and the validator's errors compared with ours for files with several, findings settled.
+  - [x] Firely's and the validator's errors compared with ours for files with several, findings settled.
   - [ ] Official examples and Synthea Bundles still round-trip.
 - [ ] **10. Read access.** Typed values, choices, extensions by URL, exact decimals. The team reviews the API before it is built.
   Done when usage tests for gateway and pipeline jobs pass, and Firely extracts the same values from every official example.

@@ -1,6 +1,7 @@
 #!/usr/bin/env dotnet
-// Checks that the valid test files are valid FHIR: `dotnet run tests/validator.cs`.
-// Prints the HL7 validator's errors for each file, and DIFF for one not settled below.
+// Checks that the valid test files are valid FHIR, and that it finds each error of the files with several:
+// `dotnet run tests/validator.cs`. Prints the HL7 validator's errors for each valid file, each error it misses,
+// and DIFF for one not settled below.
 // Warnings are left out: they give advice, or need a terminology server.
 // Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
 // else the one on your PATH.
@@ -50,6 +51,12 @@ var settled = new HashSet<string>
     "official/json-edge-cases.json TYPE_SPECIFIC_CHECKS_DT_IDENTIFIER_IETF_SYSTEM_VALUE",
     // HL7's example has no date, which a profile requires: https://hl7.org/fhir/R4/bodytemp.html
     "official/observation-example-f202-temperature.json Validation_VAL_Profile_Minimum",
+
+    // Errors it misses in the files with several.
+    // Resource is abstract, so nothing is a Resource itself: https://hl7.org/fhir/R4/resource.profile.json
+    "invalid/unsupported-resources-in-contained.json UNSUPPORTED_RESOURCE Patient.contained[2]",
+    // "String property values can never be empty", even with metadata: https://hl7.org/fhir/R4/json.html
+    "invalid/value-and-metadata-errors.json INVALID_PRIMITIVE Patient.name[0].given[0]",
 };
 
 var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
@@ -70,7 +77,10 @@ if (javaVersion < 17)
     return 1;
 }
 
-var expected = Check.Cases().Where(c => c.Expect == "ok").Select(c => c.File).ToList();
+var cases = Check.Cases();
+var expected = cases.Where(c => c.Expect == "ok").Select(c => c.File).ToList();
+// It finds more errors than we do in these, because it also validates.
+var several = cases.Where(c => c.Expect.Contains(", ")).ToList();
 
 var output = Path.ChangeExtension(jar, ".json");
 File.Delete(output);
@@ -82,7 +92,8 @@ string[] options = [
     // Our files use made-up URLs.
     "-allow-example-urls=true", "-extension", "http://example.org",
 ];
-foreach (var arg in new[] { "-jar", jar }.Concat(expected).Concat(options)) start.ArgumentList.Add(arg);
+var arguments = new[] { "-jar", jar }.Concat(expected).Concat(several.Select(c => c.File)).Concat(options);
+foreach (var arg in arguments) start.ArgumentList.Add(arg);
 using var validator = Process.Start(start)!;
 var log = validator.StandardOutput.ReadToEnd();
 validator.WaitForExit();
@@ -102,13 +113,36 @@ var errors = results.RootElement.GetProperty("entry").EnumerateArray()
             .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal")
             .ToList());
 
-var files = expected.Select(file => (file, Findings(file))).ToList();
+var files = expected.Select(file => (file, Findings(file)))
+    .Concat(several.Select(c => (c.File, Missed(c.File, c.Expect))))
+    .ToList();
 return Check.Report(files, settled);
 
 List<(string Key, string Text)> Findings(string file) =>
     errors.TryGetValue(file, out var found)
         ? [.. found.Select(issue => ($"{file} {MessageId(issue)}", Text(issue)))]
         : [(file, "not validated")];
+
+// Each of our errors, such as `UNKNOWN_ELEMENT Patient.colour`, that the validator doesn't report.
+List<(string Key, string Text)> Missed(string file, string expect) =>
+    errors.TryGetValue(file, out var found)
+        ? [.. expect.Split(", ")
+            .Where(error => !found.Any(issue => Reports(issue, error.Split(' ')[1])))
+            .Select(error => ($"{file} {error}", "not reported by the validator"))]
+        : [(file, "not validated")];
+
+// Rules about ids, references and Bundles are validation, so their errors don't count.
+// At the path, or for an unrecognized property, at its parent: `Patient` with "Unrecognized property 'colour'".
+// Its paths have comments, such as `Bundle.entry[0].resource/*Patient/null*/.birthDate`.
+static bool Reports(JsonElement issue, string path)
+{
+    string[] validation = ["Resource_RES_ID_Missing", "CONTAINED_ORPHAN_DOM3", "bdl-5", "BUNDLE_BUNDLE_ENTRY_FULLURL_REQUIRED"];
+    if (validation.Contains(MessageId(issue)) || !issue.TryGetProperty("expression", out var expression)) return false;
+    var at = Regex.Replace(expression[0].GetString()!, @"/\*.*?\*/", "");
+    var dot = path.LastIndexOf('.');
+    var name = path[(dot + 1)..].Replace("[x]", "");
+    return at == path || (dot > 0 && at == path[..dot] && Text(issue).Contains($"'{name}"));
+}
 
 // Such as `target/validator/java/jdk-21.0.13.1+2-jre/bin/java.exe`.
 static string? Unpacked(string folder) =>
@@ -142,7 +176,9 @@ static string MessageId(JsonElement issue) =>
 
 static string Text(JsonElement issue) => issue.GetProperty("details").GetProperty("text").GetString()!;
 
+// Empty if there is none: an error in the JSON has no message id.
 static string Extension(JsonElement element, string name) =>
     element.GetProperty("extension").EnumerateArray()
-        .First(e => e.GetProperty("url").GetString()!.EndsWith('/' + name))
-        .EnumerateObject().First(p => p.Name.StartsWith("value")).Value.GetString()!;
+        .Where(e => e.GetProperty("url").GetString()!.EndsWith('/' + name))
+        .Select(e => e.EnumerateObject().First(p => p.Name.StartsWith("value")).Value.GetString()!)
+        .FirstOrDefault("");

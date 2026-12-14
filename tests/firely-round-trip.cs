@@ -2,7 +2,9 @@
 
 using System.Text.Json;
 using System.Text.RegularExpressions;
+using Hl7.Fhir.Model;
 using Hl7.Fhir.Serialization;
+using Hl7.Fhir.Utility;
 
 static class Firely
 {
@@ -11,14 +13,8 @@ static class Firely
     {
         try
         {
-            // Our nesting limit; the default is 64.
-            var reader = new Utf8JsonReader(json, new JsonReaderOptions { MaxDepth = 100 });
-            FhirJsonDeserializer.STRICT.TryDeserializeResource(ref reader, out var resource, out var issues);
-            // PVAL105 is a missing required element, which is validation: https://hl7.org/fhir/R4/validation.html
-            // An extension's url is the exception: https://hl7.org/fhir/R4/extensibility.html#extension
-            var errors = issues
-                .Where(i => i.ErrorCode != "PVAL105" || Regex.IsMatch(i.Message, @"xtension\[\d+\]\.url'"))
-                .ToList();
+            var reader = Reader(json);
+            var errors = Errors(ref reader, out var resource);
             if (resource is null || errors.Count > 0)
                 return "rejected: " + string.Join(" ", errors.Select(i => i.Message));
             reader.Read(); // Throws if anything follows the resource.
@@ -37,6 +33,33 @@ static class Firely
         {
             return "rejected: " + e.Message;
         }
+    }
+
+    /// Where Firely found errors, such as `Patient.name[0]`, each once, or none if it gave up.
+    public static List<string> ErrorPaths(byte[] json)
+    {
+        try
+        {
+            var reader = Reader(json);
+            return [.. Errors(ref reader, out _).Select(e => (e as ExtendedCodedException)?.InstancePath ?? "").Distinct()];
+        }
+        catch (Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException)
+        {
+            return [];
+        }
+    }
+
+    // Our nesting limit; the default is 64.
+    static Utf8JsonReader Reader(byte[] json) => new(json, new JsonReaderOptions { MaxDepth = 100 });
+
+    static List<CodedException> Errors(ref Utf8JsonReader reader, out Resource? resource)
+    {
+        FhirJsonDeserializer.STRICT.TryDeserializeResource(ref reader, out resource, out var issues);
+        // PVAL105 is a missing required element, which is validation: https://hl7.org/fhir/R4/validation.html
+        // An extension's url is the exception: https://hl7.org/fhir/R4/extensibility.html#extension
+        return issues
+            .Where(i => i.ErrorCode != "PVAL105" || Regex.IsMatch(i.Message, @"xtension\[\d+\]\.url'"))
+            .ToList();
     }
 
     // Ignores property order and whitespace, but not number text.

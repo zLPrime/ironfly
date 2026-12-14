@@ -52,7 +52,13 @@ Patient
 2. **Firely** round-trips the same files. It checks our tests before our parser exists.
 3. **The HL7 validator** confirms that valid files are valid FHIR. Only its errors count: its warnings are advice, or need a terminology server.
 
-Firely (`dotnet run tests/firely.cs`) and the validator (`dotnet run tests/validator.cs`) run with pinned versions, on demand and in CI whenever the test files or these checks change. `global.json` keeps them on .NET 10: on .NET 11, Firely accepts `24:00`. If they disagree with us, check the specification. Never change an expected result just to make tools agree.
+Firely (`dotnet run tests/firely.cs`) and the validator (`dotnet run tests/validator.cs`) run with pinned versions, on demand and in CI whenever the test files or these checks change. `global.json` keeps them on .NET 10: on .NET 11, Firely accepts `24:00`. If they disagree with us, check the specification.
+
+- **Firely** must reject each error file. Where it or we find errors in several places, it must find the same places.
+- **The validator** must report each error of a file with several, at its path or, for an unknown property, at its parent.
+  It reports more, because it also validates.
+
+Never change an expected result just to make tools agree.
 
 `dotnet run tests/examples.cs` round-trips every official R4 JSON example, and the 557 Bundles of Synthea's R4 sample data, through Ironfly and Firely.
 Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.

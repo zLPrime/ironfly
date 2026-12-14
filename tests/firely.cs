@@ -41,6 +41,56 @@ var settled = new HashSet<string>
     // Either a value or nested extensions: https://hl7.org/fhir/R4/extensibility.html#extension
     "invalid/extension-no-content.json",
     "invalid/extension-value-and-nested.json",
+
+    // Where the errors are. A key ending in `paths` is a file where we or Firely find errors in several places.
+    // resourceType tells the parser the type, so without a valid one, the elements can't be checked:
+    // https://hl7.org/fhir/R4/json.html#resources. Firely checks them anyway, and gives a missing one no path.
+    "invalid/no-resource-type.json paths",
+    "invalid/no-resource-type-with-errors.json paths",
+    "invalid/type-for-resource.json paths",
+    "invalid/unknown-resource-with-errors.json paths",
+    "invalid/nested-no-resource-type.json paths",
+    "invalid/nested-empty-resource.json paths",
+    "invalid/nested-string-resource.json paths",
+    "invalid/nested-type-for-resource.json paths",
+    "invalid/nested-no-resource-type-with-errors.json paths",
+    "invalid/nested-resource-type-number-with-errors.json paths",
+    "invalid/nested-unknown-resource-with-errors.json paths",
+    // The same, and Firely calls {"resourceType": "Patient"} empty, but a Patient needs no elements:
+    // https://hl7.org/fhir/R4/patient.html#resource
+    "invalid/missing-resource-types-in-entries.json paths",
+    // Firely gives an abstract type no path: it can't make a Resource. Resource is abstract: https://hl7.org/fhir/R4/resource.html
+    "invalid/unsupported-resources-in-contained.json paths",
+    // An element with an error isn't checked inside, so it has one error. R4 asks for an array, a primitive,
+    // or an object with content, and gives what's inside the wrong one no meaning: https://hl7.org/fhir/R4/json.html#repeat,
+    // https://hl7.org/fhir/R4/json.html#primitive. Firely checks inside anyway.
+    "invalid/object-for-primitive.json paths",
+    "invalid/empty-extension.json paths",
+    "invalid/failed-element-not-checked.json paths",
+    // Nulls fill out both arrays, so arrays of different lengths are one error, and their items aren't checked:
+    // https://hl7.org/fhir/R4/json.html#primitive
+    "invalid/metadata-length-with-errors.json paths",
+    // A choice is a single element, so a second one is an error at value[x], and isn't checked:
+    // https://hl7.org/fhir/R4/formats.html#choice. Firely names the object that holds it.
+    "invalid/three-values.json paths",
+    "invalid/errors-in-entries.json paths",
+    "invalid/second-choice-not-checked.json paths",
+    // Properties never have null values, so a null is an error at its item, counted from 0:
+    // https://hl7.org/fhir/R4/json.html#xml. Firely names the array, and for [null], an item 1.
+    "invalid/null-in-object-array.json paths",
+    "invalid/invalid-types-in-items.json paths",
+    // Arrays are never empty, so the error is the element's: https://hl7.org/fhir/R4/json.html#xml.
+    // Firely names an item 0 that isn't there.
+    "invalid/empty-array.json paths",
+    "invalid/empty-primitive-array.json paths",
+    "invalid/three-cardinalities.json paths",
+    // Either a value or nested extensions, and a url: https://hl7.org/fhir/R4/extensibility.html#extension.
+    // Firely checks only the url, and names it rather than the extension.
+    "invalid/invalid-extensions-in-items.json paths",
+    "invalid/value-and-metadata-errors.json paths",
+    // "Property names SHALL be unique": https://hl7.org/fhir/R4/json.html. After a duplicate, what the object means is
+    // "unpredictable" (https://www.rfc-editor.org/rfc/rfc8259#section-4), so we stop. Firely goes on.
+    "invalid/duplicate-key-with-errors.json paths",
 };
 
 var files = Check.Cases()
@@ -50,7 +100,17 @@ return Check.Report(files, settled);
 
 static List<(string Key, string Text)> Disagreement(string file, string expect)
 {
-    var got = Firely.RoundTrip(File.ReadAllBytes(Path.Combine(Check.Corpus, file)));
+    var json = File.ReadAllBytes(Path.Combine(Check.Corpus, file));
+    var got = Firely.RoundTrip(json);
     var agrees = expect == "ok" ? got == "ok" : got.StartsWith("rejected");
-    return agrees ? [] : [(file, $"expected {expect}, got {got}")];
+    if (!agrees) return [(file, $"expected {expect}, got {got}")];
+    if (expect == "ok") return [];
+
+    // Where either finds errors in several places, they should be the same places.
+    // Firely's paths have no [x]: `Observation.value`.
+    var ours = expect.Split(", ").Select(e => e.Split(' ').ElementAtOrDefault(1)?.Replace("[x]", "") ?? "")
+        .Distinct().Order().ToList();
+    var firely = Firely.ErrorPaths(json).Order().ToList();
+    if ((ours.Count < 2 && firely.Count < 2) || ours.SequenceEqual(firely)) return [];
+    return [($"{file} paths", $"Ironfly at {string.Join(", ", ours)}; Firely at {string.Join(", ", firely)}")];
 }
