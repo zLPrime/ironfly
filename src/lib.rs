@@ -8,6 +8,7 @@ mod primitive;
 
 pub use model::Resource;
 pub use parser::parse;
+pub use primitive::{DateTime, Time};
 
 /// What is wrong with the input, and where.
 #[derive(Debug)]

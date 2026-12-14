@@ -1,7 +1,7 @@
 //! The primitive types and their formats: https://hl7.org/fhir/R4/datatypes.html#primitive
 
 use crate::json::{Json, Kind};
-use std::ops::RangeInclusive;
+use std::{ops::RangeInclusive, str::FromStr};
 
 /// Whether the JSON has the right type, or `None` if `type_name` isn't a primitive type.
 pub fn fits(type_name: &str, kind: &Kind) -> Option<bool> {
@@ -47,10 +47,8 @@ fn is_valid_string(type_name: &str, text: &str) -> bool {
             let allowed = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '.';
             text.len() <= 64 && text.chars().all(allowed)
         }
-        "date" => date(text),
-        "dateTime" => date(text) || instant(text),
-        "instant" => instant(text),
-        "time" => time(text),
+        "date" | "dateTime" | "instant" => date_time(type_name, text).is_some(),
+        "time" => time(text).is_some(),
         "oid" => oid(text),
         "uuid" => uuid(text),
         // Its XHTML rules are invariants, which are validation.
@@ -98,60 +96,132 @@ fn uuid(text: &str) -> bool {
     lengths == [8, 4, 4, 4, 12] && hex.bytes().all(|b| b == b'-' || is_hex(b))
 }
 
+/// A `date`, `dateTime` or `instant`, only as precise as its text: `1974-12` has no day.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct DateTime<'a> {
+    pub year: u16,
+    pub month: Option<u8>,
+    pub day: Option<u8>,
+    pub time: Option<Time<'a>>,
+}
+
+/// `09:30:10.250+01:00` has the fraction `250` and the offset `60`.
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub struct Time<'a> {
+    pub hour: u8,
+    pub minute: u8,
+    /// 60 is a leap second.
+    pub second: u8,
+    /// The digits after the point, or empty.
+    pub fraction: &'a str,
+    /// Minutes from UTC: `0` for `Z`.
+    pub offset: i16,
+}
+
+/// The date of a `date`, `dateTime` or `instant`, if `text` has that type's format.
+pub fn date_time<'a>(type_name: &str, text: &'a str) -> Option<DateTime<'a>> {
+    match type_name {
+        "date" => date(text),
+        "dateTime" => date(text).or_else(|| instant(text)),
+        "instant" => instant(text),
+        _ => None,
+    }
+}
+
 /// `2015`, `2015-02` or `2015-02-07`.
-fn date(text: &str) -> bool {
+fn date(text: &str) -> Option<DateTime<'_>> {
     let parts: Vec<_> = text.split('-').collect();
     let (year, month, day) = match parts.as_slice() {
-        [year] => (*year, "01", "01"),
-        [year, month] => (*year, *month, "01"),
-        [year, month, day] => (*year, *month, *day),
-        _ => return false,
+        [year] => (*year, None, None),
+        [year, month] => (*year, Some(*month), None),
+        [year, month, day] => (*year, Some(*month), Some(*day)),
+        _ => return None,
     };
-    let Some(year) = number(year, 4, 1..=9999) else {
-        return false;
+    let year: u16 = number(year, 4, 1..=9999)?;
+    let month = match month {
+        Some(month) => Some(number(month, 2, 1..=12)?),
+        None => None,
     };
     let is_leap = year.is_multiple_of(4) && (!year.is_multiple_of(100) || year.is_multiple_of(400));
-    let days = match number(month, 2, 1..=12) {
+    let days = match month {
         Some(2) if is_leap => 29,
         Some(2) => 28,
         Some(4 | 6 | 9 | 11) => 30,
-        Some(_) => 31,
-        None => return false,
+        _ => 31,
     };
-    number(day, 2, 1..=days).is_some()
+    let day = match day {
+        Some(day) => Some(number(day, 2, 1..=days)?),
+        None => None,
+    };
+    Some(DateTime {
+        year,
+        month,
+        day,
+        time: None,
+    })
 }
 
 /// `2015-02-07T13:28:17.239+02:00`, with or without the fraction.
-fn instant(text: &str) -> bool {
-    let Some((day, rest)) = text.split_once('T') else {
-        return false;
+fn instant(text: &str) -> Option<DateTime<'_>> {
+    let (day, rest) = text.split_once('T')?;
+    let (clock, offset) = match rest.strip_suffix('Z') {
+        Some(clock) => (clock, 0),
+        None => {
+            let (clock, zone) = rest.split_at_checked(rest.rfind(['+', '-'])?)?;
+            (clock, offset(zone)?)
+        }
     };
-    let (clock, zone) = match (rest.strip_suffix('Z'), rest.rsplit_once(['+', '-'])) {
-        (Some(clock), _) => (clock, "00:00"),
-        (None, Some(split)) => split,
-        (None, None) => return false,
+    let date = date(day).filter(|_| day.len() == 10)?;
+    let time = Time {
+        offset,
+        ..time(clock)?
     };
-    let is_zone = zone.split_once(':').is_some_and(|(hour, minute)| {
-        number(hour, 2, 0..=13).is_some() && number(minute, 2, 0..=59).is_some()
-    });
-    day.len() == 10 && date(day) && time(clock) && (is_zone || zone == "14:00")
+    Some(DateTime {
+        time: Some(time),
+        ..date
+    })
 }
 
-/// `13:28:17.239`, with or without the fraction. 60 seconds is a leap second.
-fn time(text: &str) -> bool {
-    let (clock, fraction) = text.split_once('.').unwrap_or((text, "0"));
+/// `+02:00` is 120 minutes. 14 hours is the most.
+fn offset(zone: &str) -> Option<i16> {
+    let (sign, zone) = match zone.strip_prefix('+') {
+        Some(zone) => (1, zone),
+        None => (-1, zone.strip_prefix('-')?),
+    };
+    let (hour, minute) = zone.split_once(':')?;
+    let minutes = number::<i16>(hour, 2, 0..=14)? * 60 + number::<i16>(minute, 2, 0..=59)?;
+    (minutes <= 14 * 60).then_some(sign * minutes)
+}
+
+/// `13:28:17.239`, with or without the fraction.
+fn time(text: &str) -> Option<Time<'_>> {
+    let (clock, fraction) = match text.split_once('.') {
+        Some((clock, fraction)) => (clock, Some(fraction)),
+        None => (text, None),
+    };
+    let is_digits = |f: &&str| !f.is_empty() && f.bytes().all(|b| b.is_ascii_digit());
+    let fraction = match fraction {
+        Some(fraction) => Some(fraction).filter(is_digits)?,
+        None => "",
+    };
     let parts: Vec<_> = clock.split(':').collect();
     let [hour, minute, second] = parts.as_slice() else {
-        return false;
+        return None;
     };
-    number(hour, 2, 0..=23).is_some()
-        && number(minute, 2, 0..=59).is_some()
-        && number(second, 2, 0..=60).is_some()
-        && !fraction.is_empty()
-        && fraction.bytes().all(|b| b.is_ascii_digit())
+    Some(Time {
+        hour: number(hour, 2, 0..=23)?,
+        minute: number(minute, 2, 0..=59)?,
+        second: number(second, 2, 0..=60)?,
+        fraction,
+        offset: 0,
+    })
 }
 
-fn number(text: &str, digits: usize, range: RangeInclusive<u32>) -> Option<u32> {
+fn number<T: FromStr + PartialOrd>(
+    text: &str,
+    digits: usize,
+    range: RangeInclusive<T>,
+) -> Option<T> {
     let is_digits = text.len() == digits && text.bytes().all(|b| b.is_ascii_digit());
     let number = text.parse().ok().filter(|_| is_digits)?;
     range.contains(&number).then_some(number)
