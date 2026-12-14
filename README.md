@@ -58,4 +58,6 @@ dotnet run tests/firely.cs      # The same files through Firely; needs .NET 10
 dotnet run tests/validator.cs   # The HL7 validator; also needs Java 17
 ```
 
+The validator uses the Java whose path you pass after `--`, else one unpacked into `target/validator/java`, else the one on your `PATH`. Java 17 or later is needed: java.com still offers Java 8.
+
 [docs/test-stand.md](docs/test-stand.md) explains the cases.

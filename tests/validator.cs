@@ -2,13 +2,17 @@
 // Checks that the valid test files are valid FHIR: `dotnet run tests/validator.cs`.
 // Prints the HL7 validator's errors for each file, and DIFF for one not settled below.
 // Warnings are left out: they give advice, or need a terminology server.
+// Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
+// else the one on your PATH.
 
 #:property PublishAot=false
 #:include check.cs
 
 using System.Diagnostics;
+using System.ComponentModel;
 using System.Security.Cryptography;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 const string Url = "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/7.0.10/validator_cli.jar";
 const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37";
@@ -54,11 +58,22 @@ if (!File.Exists(jar) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBy
     return 1;
 }
 
+var javaFolder = Path.Combine(Path.GetDirectoryName(jar)!, "java");
+var java = args.FirstOrDefault() ?? Unpacked(javaFolder) ?? "java";
+var javaVersion = JavaVersion(java);
+if (javaVersion < 17)
+{
+    var found = javaVersion == 0 ? "not found" : $"Java {javaVersion}";
+    Console.WriteLine($"The validator needs Java 17 or later, but {java} is {found}.");
+    Console.WriteLine($"Unpack one from https://adoptium.net into {javaFolder}, or pass its path.");
+    return 1;
+}
+
 var expected = Check.Cases().Where(c => c.Expect == "ok").Select(c => c.File).ToList();
 
 var output = Path.ChangeExtension(jar, ".json");
 File.Delete(output);
-var java = new ProcessStartInfo(args.FirstOrDefault("java")) { WorkingDirectory = Check.Corpus, RedirectStandardOutput = true };
+var start = new ProcessStartInfo(java) { WorkingDirectory = Check.Corpus, RedirectStandardOutput = true };
 string[] options = [
     "-version", "4.0.1", "-output", output,
     // Use no terminology server, and fetch nothing the files refer to.
@@ -66,8 +81,8 @@ string[] options = [
     // Our files use made-up URLs.
     "-allow-example-urls=true", "-extension", "http://example.org",
 ];
-foreach (var arg in new[] { "-jar", jar }.Concat(expected).Concat(options)) java.ArgumentList.Add(arg);
-using var validator = Process.Start(java)!;
+foreach (var arg in new[] { "-jar", jar }.Concat(expected).Concat(options)) start.ArgumentList.Add(arg);
+using var validator = Process.Start(start)!;
 var log = validator.StandardOutput.ReadToEnd();
 validator.WaitForExit();
 
@@ -93,6 +108,32 @@ List<(string Key, string Text)> Findings(string file) =>
     errors.TryGetValue(file, out var found)
         ? [.. found.Select(issue => ($"{file} {MessageId(issue)}", Text(issue)))]
         : [(file, "not validated")];
+
+// Such as `target/validator/java/jdk-21.0.13.1+2-jre/bin/java.exe`.
+static string? Unpacked(string folder) =>
+    Directory.Exists(folder)
+        ? Directory.GetDirectories(folder)
+            .Select(jdk => Path.Combine(jdk, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java"))
+            .FirstOrDefault(File.Exists)
+        : null;
+
+// `java -version` prints `openjdk version "21.0.13"`, or `java version "1.8.0_513"` for Java 8.
+// Returns 0 if Java can't be run.
+static int JavaVersion(string java)
+{
+    try
+    {
+        using var process = Process.Start(new ProcessStartInfo(java, "-version") { RedirectStandardError = true })!;
+        var text = process.StandardError.ReadToEnd();
+        process.WaitForExit();
+        var match = Regex.Match(text, @"version ""(?:1\.)?(\d+)");
+        return match.Success ? int.Parse(match.Groups[1].Value) : 0;
+    }
+    catch (Win32Exception)
+    {
+        return 0;
+    }
+}
 
 // Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
 static string MessageId(JsonElement issue) =>
