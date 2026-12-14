@@ -1,0 +1,50 @@
+name: Test files
+# Checks the test files with Firely and the HL7 validator, whenever they or the checks change.
+on:
+  push:
+    paths:
+      - tests/corpus/**
+      - tests/*.cs
+      - .github/workflows/test-files.yml
+  pull_request:
+    paths:
+      - tests/corpus/**
+      - tests/*.cs
+      - .github/workflows/test-files.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  firely:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - run: dotnet run tests/firely.cs
+  validator:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: 21
+      # The validator, and the FHIR packages it fetches on its first run.
+      - uses: actions/cache@v6
+        with:
+          path: |
+            target/validator/validator_cli.jar
+            ~/.fhir
+          key: validator-${{ hashFiles('tests/validator.cs') }}
+      # The script pins the validator by its URL and checks its hash.
+      - name: Download the validator
+        run: |
+          url=$(sed -n 's/^const string Url = "\(.*\)";$/\1/p' tests/validator.cs)
+          mkdir -p target/validator
+          test -f target/validator/validator_cli.jar || curl -fsSL -o target/validator/validator_cli.jar "$url"
+      - run: dotnet run tests/validator.cs

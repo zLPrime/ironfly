@@ -50,4 +50,4 @@ Patient
 2. **Firely** round-trips the same files. It checks our tests before our parser exists.
 3. **The HL7 validator** confirms that valid files are valid FHIR. Only its errors count: its warnings are advice, or need a terminology server.
 
-Firely (`dotnet run tests/firely.cs`) and the validator (`dotnet run tests/validator.cs`) run on demand, with pinned versions. If they disagree with us, check the specification. Never change an expected result just to make tools agree.
+Firely (`dotnet run tests/firely.cs`) and the validator (`dotnet run tests/validator.cs`) run with pinned versions, on demand and in CI whenever the test files or these checks change. If they disagree with us, check the specification. Never change an expected result just to make tools agree.
