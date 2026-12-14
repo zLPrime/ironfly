@@ -38,7 +38,11 @@ fn is_valid_string(type_name: &str, text: &str) -> bool {
         "code" => text
             .split(' ')
             .all(|word| !word.is_empty() && no_spaces(word)),
-        "canonical" | "uri" | "url" => no_spaces(text),
+        // "UUIDs in URIs SHALL also be represented in lowercase": https://hl7.org/fhir/R4/datatypes.html#id
+        "canonical" | "uri" | "url" => {
+            let uuid = text.strip_prefix("urn:uuid:").unwrap_or_default();
+            no_spaces(text) && !uuid.contains(|c: char| c.is_ascii_uppercase())
+        }
         "id" => {
             let allowed = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '.';
             text.len() <= 64 && text.chars().all(allowed)

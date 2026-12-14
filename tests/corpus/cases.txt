@@ -231,6 +231,7 @@ invalid/id-too-long.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | 65 char
 invalid/uri-space.json | INVALID_PRIMITIVE Patient.identifier.system | R4 Datatypes | space in a uri
 invalid/url-space.json | INVALID_PRIMITIVE Patient.photo.url | R4 Datatypes | space in a url
 invalid/canonical-space.json | INVALID_PRIMITIVE Patient.meta.profile | R4 Datatypes | space in a canonical
+invalid/uri-uuid-upper-case.json | INVALID_PRIMITIVE Patient.identifier.system | R4 Datatypes | UUID in upper case
 invalid/oid-no-prefix.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | no urn:oid:
 invalid/oid-leading-zero.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | 02
 invalid/uuid-no-prefix.json | INVALID_PRIMITIVE Patient.extension.value[x] | R4 Datatypes | no urn:uuid:
