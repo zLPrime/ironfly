@@ -5,7 +5,6 @@
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
 It ends when every disagreement with Firely or the validator is settled against the specification.
-Weeks are for one senior developer.
 
 ## Phase 1: Patient and Observation
 
@@ -27,18 +26,18 @@ Weeks are for one senior developer.
 Any R4 resource, alone or nested, every structural error at once, and every value readable from code.
 Enough for a gateway that checks R4 structure, and a pipeline that extracts values in code.
 
-- [ ] **7. All of R4.** Metadata generated from the official definitions. 2–3 weeks.
+- [ ] **7. All of R4.** Metadata generated from the official definitions.
   Done when every official R4 JSON example round-trips, and Firely agrees.
   1. A generator that writes `r4.txt` from the pinned official definitions. For Patient and Observation, it changes only what the spec explains.
   2. Resources based on `Resource`, not `DomainResource`, such as Bundle, Binary and Parameters.
   3. Elements that reuse another element's definition, such as `Questionnaire.item.item`.
   4. The remaining primitives: `oid`, `uuid`, and `xhtml` as a string.
   5. Every official R4 JSON example, downloaded pinned and hashed, through Ironfly and Firely.
-- [ ] **8. Nested resources.** `contained`, `Bundle.entry.resource` and the like, typed by their own `resourceType`. Paths get indexes. 1–2 weeks.
+- [ ] **8. Nested resources.** `contained`, `Bundle.entry.resource` and the like, typed by their own `resourceType`. Paths get indexes.
   Done when official and Synthea Bundles parse with nothing left raw, and an error inside one names its entry, such as `Bundle.entry[3].resource.birthDate`.
-- [ ] **9. All errors.** Every error in one run, with no partial resource. 1–2 weeks.
+- [ ] **9. All errors.** Every error in one run, with no partial resource.
   Done when each error file reports exactly its expected errors, including files with several.
-- [ ] **10. Read access.** Typed values, choices, extensions by URL, exact decimals. The team reviews the API before it is built. 2–3 weeks.
+- [ ] **10. Read access.** Typed values, choices, extensions by URL, exact decimals. The team reviews the API before it is built.
   Done when usage tests for gateway and pipeline jobs pass, and Firely extracts the same values from every official example.
 
 Stage 10 can start after stage 7, next to stages 8 and 9.
@@ -47,15 +46,15 @@ Stage 10 can start after stage 7, next to stages 8 and 9.
 
 Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can run side by side; 15 comes last.
 
-- [ ] **11. Test suites from the Internet.** HL7 fhir-test-cases (format, Bundle and structural cases), Synthea, and mutations of valid files. 2–3 weeks.
+- [ ] **11. Test suites from the Internet.** HL7 fhir-test-cases (format, Bundle and structural cases), Synthea, and mutations of valid files.
   Done when every file passes or is settled, through Ironfly, Firely and the validator.
-- [ ] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle. 1–2 weeks.
+- [ ] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle.
   Done when each rule there has a case in `cases.txt` that names it.
-- [ ] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count. 1–2 weeks.
+- [ ] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count.
   Done when a day of fuzzing finds nothing, CI fuzzes nightly, and every limit has a case.
-- [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON. 1 week.
+- [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
-- [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite. 1 week.
+- [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite.
   Done when the crate is ready to publish. Publishing is asked first.
 
 ## Phase 4: Later
