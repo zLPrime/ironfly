@@ -1,4 +1,4 @@
-// What `tests/firely.cs` and `tests/validator.cs` share: reading the cases, and reporting findings.
+// What `tests/firely.cs`, `tests/validator.cs` and `tests/examples.cs` share: reading the cases, and reporting findings.
 
 using System.Runtime.CompilerServices;
 

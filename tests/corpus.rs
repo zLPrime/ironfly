@@ -1,4 +1,5 @@
 //! Runs every case in `tests/corpus/cases.txt`. See `docs/test-stand.md`.
+//! Given a folder, such as `cargo test --test corpus -- target/r4/examples`, round-trips every JSON file in it.
 
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
@@ -6,6 +7,9 @@ use serde_json::{from_str, value::RawValue};
 use std::{collections::BTreeMap, fs, path::Path, process::ExitCode};
 
 fn main() -> ExitCode {
+    if let Some(folder) = std::env::args().nth(1) {
+        return round_trip_all(Path::new(&folder));
+    }
     let dir = Path::new(env!("CARGO_MANIFEST_DIR")).join("tests/corpus");
     let mut unlisted = Vec::new();
     list_files(&dir, "", &mut unlisted);
@@ -56,11 +60,29 @@ fn main() -> ExitCode {
     ExitCode::from(u8::from(failed > 0))
 }
 
+fn round_trip_all(dir: &Path) -> ExitCode {
+    let mut files = Vec::new();
+    list_files(dir, "", &mut files);
+    files.sort();
+    let mut failed = 0;
+    for file in &files {
+        match run(dir, file, "ok") {
+            Ok(()) => println!("ok    {file}"),
+            Err(why) => {
+                failed += 1;
+                println!("FAIL  {file}: {why}");
+            }
+        }
+    }
+    println!("\n{} passed, {failed} failed", files.len() - failed);
+    ExitCode::from(u8::from(failed > 0))
+}
+
 fn run(dir: &Path, file: &str, expect: &str) -> Result<(), String> {
     let json = read(&dir.join(file));
     // Official examples have no tree, only a round-trip.
-    let tree = (expect == "ok" && !file.starts_with("official/"))
-        .then(|| read(&dir.join(file).with_extension("tree")));
+    let has_tree = dir.ends_with("tests/corpus") && !file.starts_with("official/");
+    let tree = (expect == "ok" && has_tree).then(|| read(&dir.join(file).with_extension("tree")));
 
     match ironfly::parse(&json) {
         Err(e) => {

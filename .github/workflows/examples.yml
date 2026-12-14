@@ -1,0 +1,38 @@
+name: Official examples
+# Round-trips every official R4 JSON example through Ironfly and Firely, whenever the code or the checks change.
+on:
+  push:
+    paths:
+      - src/**
+      - meta/**
+      - tests/**
+      - Cargo.toml
+      - Cargo.lock
+      - global.json
+      - .github/workflows/examples.yml
+  pull_request:
+    paths:
+      - src/**
+      - meta/**
+      - tests/**
+      - Cargo.toml
+      - Cargo.lock
+      - global.json
+      - .github/workflows/examples.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  examples:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      # The script pins the examples by their URL and checks their hash.
+      - uses: actions/cache@v6
+        with:
+          path: target/r4/examples-json.zip
+          key: examples-${{ hashFiles('tests/examples.cs') }}
+      - run: dotnet run tests/examples.cs

@@ -20,6 +20,8 @@ if (!File.Exists(zip))
 {
     Directory.CreateDirectory(Path.GetDirectoryName(zip)!);
     using var http = new HttpClient();
+    // hl7.org refuses a request without one.
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("ironfly-tests");
     File.WriteAllBytes(zip, await http.GetByteArrayAsync(Url));
 }
 var bytes = File.ReadAllBytes(zip);
