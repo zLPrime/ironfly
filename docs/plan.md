@@ -51,8 +51,8 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when a day of fuzzing finds nothing, CI fuzzes nightly, and every limit has a case.
 - [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
-- [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite.
-  Done when the crate is ready to publish. Publishing is asked first.
+- [ ] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
+  Done when every public item is documented and one command reports every suite. Nothing is published or promised.
 
 ## Phase 4: Base R4 validation
 
@@ -91,4 +91,5 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
+| No publishing, versioning policy or other public commitment | The project is still an experiment |
 | HAPI comes later, if needed | Firely and the validator come first |
