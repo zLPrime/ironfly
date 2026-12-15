@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** phase 3, stage 15.
+**Now:** phase 4, stage 16.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -47,12 +47,8 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when CI fuzzes nightly, and every limit has a case.
 - [x] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
-- [ ] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
+- [x] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
   Done when every public item is documented and one command reports every suite. Nothing is published or promised.
-  - [x] Every public item documented, and kept so by a lint.
-  - [x] The Rust version the README names checked, set in `Cargo.toml` and tested in CI.
-  - [x] One command that runs every suite and prints a line for each.
-  - [x] The day of fuzzing run or planned.
 
 ## Phase 4: Base R4 validation
 
