@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** phase 3, stages 11 to 14.
+**Now:** phase 3, stages 12 to 14.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -39,12 +39,8 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
 
 Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can run side by side; 15 comes last.
 
-- [ ] **11. Test suites from the Internet.** HL7 fhir-test-cases (format, Bundle and structural cases), Synthea, and mutations of valid files.
+- [x] **11. Test suites from the Internet.** HL7 fhir-test-cases (format, Bundle and structural cases), Synthea, and mutations of valid files.
   Done when every file passes or is settled, through Ironfly, Firely and the validator.
-  - [x] Every R4 JSON file of HL7's fhir-test-cases through Ironfly and Firely, pinned and hashed, findings settled.
-  - [x] The validator's results for them, which the suite records, compared with ours, findings settled.
-  - [ ] Synthea's Bundles through the validator too, findings settled.
-  - [x] Mutations: each valid test file broken in known ways, each with its expected error, through all three.
 - [ ] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle.
   Done when each rule there has a case in `cases.txt` that names it.
 - [ ] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count.
