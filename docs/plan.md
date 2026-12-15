@@ -69,6 +69,10 @@ Planned after phase 4, in this order, because each needs the one before.
 3. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
 4. **Writing and patch.** For servers.
 
+## Optimizations
+
+An initiative of its own, after the benchmarks of stage 14: [optimizations.md](optimizations.md). It changes speed and memory, never functionality.
+
 ## Decisions
 
 | Decision | Why |

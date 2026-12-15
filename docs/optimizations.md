@@ -1,0 +1,99 @@
+# Optimizations
+
+Ways to make Ironfly faster or smaller without changing what it accepts, returns or reports.
+They are an initiative of their own, after the benchmarks of stage 14 in [plan.md](plan.md), and never part of feature work.
+
+When you see room for one during feature work, add it here: an example, the change, the gain, and what to watch for.
+Write "not measured" rather than guess the gain. When one is done, delete its section.
+
+| Optimization | Saves | Gain |
+|---|---|---|
+| [Pre-allocate lists](#pre-allocate-lists) | Memory | Peak 101 MB to 63 MB |
+| [Smaller `Element`](#smaller-element) | Memory | Then to 54 MB |
+| [No full JSON tree](#no-full-json-tree) | Memory | Then to about 25 MB, an estimate |
+| [Scan the text once](#scan-the-text-once) | Time | Not measured; reading JSON is 58% of parsing |
+| [Build paths only for errors](#build-paths-only-for-errors) | Time | Not measured |
+| [Write into one string](#write-into-one-string) | Time | Not measured |
+
+## How the numbers were measured
+
+A release build parsed a generated Bundle of 10,000 near-identical Observations, 6.5 MB of JSON.
+Memory is what an allocator that counts bytes saw, without the text itself. Measure again on real data before starting.
+
+Today parsing takes 0.25 s, 0.15 s of it in `json::read`. The peak is 101 MB: 46 MB for the JSON tree, and 55 MB for the `Resource`.
+The gains come from prototypes that haven't run the tests.
+
+## Pre-allocate lists
+
+A `Vec` that gets one `Element` reserves room for four: 416 bytes for 104. FHIR is full of such short lists, as in `"coding": [{...}]`.
+
+Create them with `Vec::with_capacity`:
+
+- In `json::build`, with the number of fields. This is exact.
+- In `parse_fields`, with `fields.len()`. This is close.
+
+**Gain:** the peak falls from 101 MB to 63 MB, and the `Resource` from 55 MB to 33 MB. Parsing is about 4% faster.
+
+**Watch for:** `fields.len()` is too low for `"given": ["Anna", "Maria"]`, one field but two elements, so the list grows as it does today.
+Counting array items fixes that in five more lines, but saved only 0.2 MB here. Calling `shrink_to_fit` at the end instead saves as much memory, but less time.
+
+## Smaller `Element`
+
+Each `Element` reserves 40 bytes for metadata such as `_birthDate`, which is rare.
+
+Change `metadata: Option<Value>` to `Option<Box<Value>>`, which takes 8 bytes. An `Element` shrinks from 104 bytes to 72.
+
+**Gain:** on top of pre-allocated lists, the peak falls from 63 MB to 54 MB, and the `Resource` from 33 MB to 24 MB.
+
+**Watch for:** an element that does have metadata costs one more allocation.
+
+## No full JSON tree
+
+`json::read` builds a tree of the whole text before `parse_resource` starts, so at the end both trees are in memory.
+
+Read one object's fields, parse them, free them, then go on.
+
+**Gain:** the peak falls to little more than the `Resource`: about 25 MB after the two above. This is an estimate, not tried.
+
+**Watch for:** a duplicate key anywhere must still give only `MALFORMED_JSON`. So the whole text must be checked first, which costs time.
+Decide this together with the next one, as both replace `json::build`.
+
+## Scan the text once
+
+In `{"a": {"b": {"c": 1}}}`, the `1` is scanned again at every level, because `json::parts` finds where each value ends by scanning all of it.
+
+A 1 MB string shows it:
+
+| Arrays around it | `json::read` |
+|---|---|
+| 1 | 0.4 ms |
+| 10 | 1.9 ms |
+| 50 | 8.3 ms |
+| 90 | 14.2 ms |
+
+Read objects and arrays with a serde `Visitor`, which goes through the text once.
+
+**Gain:** not measured. It can only save part of the 0.15 s that `json::read` takes.
+
+**Watch for:** numbers must keep their exact text, such as `75.50`, and the limit of 100 levels must stay.
+It makes `serde` a direct dependency, so ask first. `serde_json` already brings it in.
+
+## Build paths only for errors
+
+`parse_fields` and `parse_element` write a path such as `Bundle.entry[3].resource.status` for every element, but only errors use it.
+
+Pass the parts down instead, such as a name, an index and a link to the parent. Join them when there is an error.
+
+**Gain:** not measured.
+
+**Watch for:** the paths in errors must stay the same. The cases in `tests/corpus/invalid` check them.
+
+## Write into one string
+
+`to_json` makes a string for each value, and joins them into a new one at each level. So text five levels deep is copied at least five times.
+
+Pass one `&mut String` down, and add to its end.
+
+**Gain:** not measured. Writing the Bundle takes 0.10 s today.
+
+**Watch for:** nothing known. The round-trip tests cover it.

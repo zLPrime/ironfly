@@ -5,6 +5,7 @@ A FHIR R4 JSON parser and resource model in Rust.
 - [docs/plan.md](docs/plan.md): stages and progress. Read it first; update it when a step is done.
 - [docs/spec.md](docs/spec.md): what to build.
 - [docs/test-stand.md](docs/test-stand.md): how it is tested.
+- [docs/optimizations.md](docs/optimizations.md): what could be faster or smaller, for later.
 - `docs/originals/`: history. The files above replace it.
 
 ## Code
@@ -14,6 +15,7 @@ A FHIR R4 JSON parser and resource model in Rust.
 - No resource names in `src/`. They belong in `meta/r4.txt`.
 - Ask before adding a dependency.
 - Never panic on input. Never silently drop or fix it.
+- When you see room for optimization during feature work, note it in `docs/optimizations.md` instead of doing it.
 
 ## Comments and docs
 
