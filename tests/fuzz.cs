@@ -20,8 +20,9 @@ var inputs = Path.Combine(root, "fuzz", "corpus", "round_trip");
 var findings = Path.Combine(root, "fuzz", "artifacts", "round_trip");
 Directory.CreateDirectory(inputs);
 
+// At most 64 KB each: otherwise the fuzzer makes texts as long as the 1 MB strings in the test files, which is far slower.
 string[] what = isFuzzing
-    ? [inputs, Check.Corpus, "--", "-timeout=10", $"-max_total_time={minutes * 60}"]
+    ? [inputs, Check.Corpus, "--", "-max_len=65536", "-timeout=10", $"-max_total_time={minutes * 60}"]
     : [Path.GetFullPath(arg)];
 var start = new ProcessStartInfo("cargo", ["+nightly", "fuzz", "run", "round_trip", .. what])
 {
