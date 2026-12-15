@@ -38,6 +38,8 @@ var settled = new HashSet<string>
     "invalid/uri-space.json",
     "invalid/url-space.json",
     "invalid/canonical-space.json",
+    // A uri is any URI reference, so more may follow a UUID: https://hl7.org/fhir/R4/datatypes.html#uri
+    "primitive/uri-after-uuid.json",
     // Either a value or nested extensions: https://hl7.org/fhir/R4/extensibility.html#extension
     "invalid/extension-no-content.json",
     "invalid/extension-value-and-nested.json",
@@ -78,6 +80,7 @@ var settled = new HashSet<string>
     // Properties never have null values, so a null is an error at its item, counted from 0:
     // https://hl7.org/fhir/R4/json.html#xml. Firely names the array, and for [null], an item 1.
     "invalid/null-in-object-array.json paths",
+    "invalid/null-resource.json paths",
     "invalid/invalid-types-in-items.json paths",
     // Arrays are never empty, so the error is the element's: https://hl7.org/fhir/R4/json.html#xml.
     // Firely names an item 0 that isn't there.

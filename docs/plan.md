@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** phase 3, stages 11 to 14.
+**Now:** phase 3, stages 12 to 14.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -39,7 +39,7 @@ Enough for a gateway that checks R4 structure, and a pipeline that extracts valu
 
 Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can run side by side; 15 comes last.
 
-- [ ] **11. Test suites from the Internet.** HL7 fhir-test-cases (format, Bundle and structural cases), Synthea, and mutations of valid files.
+- [x] **11. Test suites from the Internet.** HL7 fhir-test-cases (format, Bundle and structural cases), Synthea, and mutations of valid files.
   Done when every file passes or is settled, through Ironfly, Firely and the validator.
 - [ ] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle.
   Done when each rule there has a case in `cases.txt` that names it.
@@ -47,8 +47,8 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when CI fuzzes nightly, and every limit has a case. A full day of fuzzing is left for a late stage, before the release.
 - [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
-- [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite.
-  Done when the crate is ready to publish. Publishing is asked first.
+- [ ] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
+  Done when every public item is documented and one command reports every suite. Nothing is published or promised.
 
 ## Phase 4: Base R4 validation
 
@@ -87,4 +87,5 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
+| No publishing, versioning policy or other public commitment | The project is still an experiment |
 | HAPI comes later, if needed | Firely and the validator come first |

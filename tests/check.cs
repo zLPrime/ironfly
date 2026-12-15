@@ -1,15 +1,24 @@
-// What `tests/firely.cs`, `tests/validator.cs` and `tests/examples.cs` share: reading the cases, and reporting findings.
+// What the checks in `tests/*.cs` share: reading the cases, and reporting findings.
 
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 
 static class Check
 {
     public static readonly string Tests = Path.GetDirectoryName(ThisFile())!;
     public static readonly string Corpus = Path.Combine(Tests, "corpus");
 
+    /// The validator's messages about structure: JSON, names, types, arrays and the formats of primitives. The rest is validation.
+    public static readonly Regex Structural = new(
+        "^(Unrecognized property|The property .* (must be|is invalid)|Array cannot be|Object must|Error parsing JSON|Invalid (JSON )?type|"
+        + "Comments are not|A Comma|There is an extra comma|The JSON |Unable to find resourceType|Not a valid|If a date has|"
+        + "The time .* not a valid|The value .* not a valid (Base64|decimal|integer)|The base64 content|Invalid Resource id|id value|"
+        + "OIDs must|UUIDs must|URI values cannot|value |integer value|The code .* whitespace|Primitive types must|"
+        + "Extensions are not allowed|Extension.url is)");
+
     /// Each case's file, without `todo`, and what it expects.
-    public static List<(string File, string Expect)> Cases() =>
-        File.ReadLines(Path.Combine(Corpus, "cases.txt"))
+    public static List<(string File, string Expect)> Cases(string? folder = null) =>
+        File.ReadLines(Path.Combine(folder ?? Corpus, "cases.txt"))
             .Where(line => line != "" && !line.StartsWith('#'))
             .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
             .Select(fields => (fields[0].Split(' ')[^1], fields[1]))
@@ -41,6 +50,20 @@ static class Check
         }
         Console.WriteLine($"\n{files.Count} files, {settled.Count} settled, {diffs} unsettled or stale");
         return diffs > 0 ? 1 : 0;
+    }
+
+    /// Whether an error the validator reports at `at` is ours at `path`: there, or for an unrecognized property,
+    /// at its parent, such as `Patient` with "Unrecognized property 'colour'".
+    /// The validator writes `Bundle.entry[0].resource/*Patient/null*/.birthDate`, and `value.ofType(Quantity)` for `value[x]`.
+    /// It leaves out a primitive's index, as in `Patient.name[0].given` for `given[1]`.
+    public static bool IsAt(string path, string at, string text)
+    {
+        at = Regex.Replace(at, @"/\*.*?\*/|\.ofType\(\w+\)|\[x\]", "");
+        path = path.Replace("[x]", "");
+        var dot = path.LastIndexOf('.');
+        return Matches(path) || (dot > 0 && Matches(path[..dot]) && text.Contains($"'{path[(dot + 1)..]}"));
+
+        bool Matches(string path) => Regex.IsMatch(at, "^" + Regex.Replace(path, @"\[(\d+)\]", @"(\[$1\])?") + "$");
     }
 
     static string ThisFile([CallerFilePath] string path = "") => path;

@@ -219,6 +219,10 @@ fn parse_item(
 }
 
 fn parse_value(type_name: &str, json: &Json, path: &str, errors: &mut Vec<Error>) -> Option<Value> {
+    if matches!(json.kind, Kind::Null) {
+        errors.push(error("INVALID_TYPE", path, "null"));
+        return None;
+    }
     // Before ele-1, so that `{}` is a resource with no resourceType.
     if meta::find(type_name).is_some_and(|t| t.is_resource) {
         return parse_resource(json, path, errors).map(Value::Resource);

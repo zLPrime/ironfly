@@ -41,6 +41,8 @@ fn is_valid_string(type_name: &str, text: &str) -> bool {
         // "UUIDs in URIs SHALL also be represented in lowercase": https://hl7.org/fhir/R4/datatypes.html#id
         "canonical" | "uri" | "url" => {
             let uuid = text.strip_prefix("urn:uuid:").unwrap_or_default();
+            // A version, query or fragment may follow the UUID, and can have capitals.
+            let uuid = uuid.split(['|', '?', '#']).next().unwrap_or_default();
             no_spaces(text) && !uuid.contains(|c: char| c.is_ascii_uppercase())
         }
         "id" => {

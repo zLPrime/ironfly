@@ -38,6 +38,7 @@ primitive/string.json | ok | R4 Datatypes | escapes, non-ASCII, leading space
 primitive/time.json | ok | R4 Datatypes | limits and fractions
 primitive/unsigned-int.json | ok | R4 Datatypes | limits
 primitive/uri.json | ok | R4 Datatypes | several schemes
+primitive/uri-after-uuid.json | ok | R4 Datatypes | capitals after a UUID, in a fragment, query or version
 primitive/url.json | ok | R4 Datatypes | several schemes
 primitive/uuid.json | ok | R4 Datatypes | lower case
 primitive/xhtml.json | ok | R4 Narrative | escapes, line breaks
@@ -187,6 +188,7 @@ invalid/null-primitive.json | INVALID_TYPE Patient.birthDate | R4 JSON | null fo
 invalid/null-metadata.json | INVALID_TYPE Patient.birthDate | R4 JSON | null for _birthDate
 invalid/null-object.json | INVALID_TYPE Patient.maritalStatus | R4 JSON | null for an object
 invalid/null-in-object-array.json | INVALID_TYPE Patient.name[0] | R4 JSON | null for a HumanName
+invalid/null-resource.json | INVALID_TYPE Patient.contained[0] | R4 JSON | null for a nested resource
 invalid/null-without-metadata.json | INVALID_TYPE Patient.name[0].given[1] | R4 JSON | null in given, no _given
 invalid/null-in-both-arrays.json | INVALID_TYPE Patient.name[0].given[1] | R4 JSON | null in given and _given
 

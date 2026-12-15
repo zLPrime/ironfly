@@ -1,0 +1,7 @@
+Patient
+  meta: Meta
+    profile: canonical = urn:uuid:53fefa32-fcbb-4ff8-8a92-55ee120877b7|1.0-A
+  identifier: Identifier
+    system: uri = urn:uuid:53fefa32-fcbb-4ff8-8a92-55ee120877b7#Section-A
+  identifier: Identifier
+    system: uri = urn:uuid:53fefa32-fcbb-4ff8-8a92-55ee120877b7?=Query
