@@ -313,6 +313,8 @@ invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.ext
 
 # Errors: extension
 invalid/extension-no-url.json | INVALID_EXTENSION Patient.extension[0] | R4 Extensibility | no url
+invalid/extension-relative-url.json | INVALID_EXTENSION Patient.extension[0], INVALID_EXTENSION Patient.extension[1].value[x].extension[0], INVALID_EXTENSION Patient.modifierExtension[0], INVALID_EXTENSION Patient.birthDate.extension[0] | R4 Extensibility | only a part of a complex extension may have one
+invalid/extension-urn.json | INVALID_EXTENSION Patient.extension[0], INVALID_EXTENSION Patient.extension[1].extension[0] | R4 Extensibility | a URN is not a URL, also in a part
 invalid/extension-no-content.json | INVALID_EXTENSION Patient.extension[0] | R4 Extensibility | url only
 invalid/extension-value-and-nested.json | INVALID_EXTENSION Patient.extension[0] | R4 Extensibility | value and nested extensions
 invalid/nested-extension-no-url.json | INVALID_EXTENSION Patient.extension[0].extension[0] | R4 Extensibility | no url inside

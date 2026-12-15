@@ -87,6 +87,7 @@ Pass the parts down instead, such as a name, an index and a link to the parent. 
 **Gain:** not measured.
 
 **Watch for:** the paths in errors must stay the same. The cases in `tests/corpus/invalid` check them.
+`check_url` also reads the path, to see whether an extension is inside another.
 
 ## Write into one string
 

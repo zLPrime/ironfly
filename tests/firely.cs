@@ -55,6 +55,10 @@ var settled = new HashSet<string>
     // Either a value or nested extensions: https://hl7.org/fhir/R4/extensibility.html#extension
     "invalid/extension-no-content.json",
     "invalid/extension-value-and-nested.json",
+    // "The url SHALL be a URL, not a URN", and absolute except in a part of a complex extension:
+    // https://hl7.org/fhir/R4/extensibility.html#extension
+    "invalid/extension-relative-url.json",
+    "invalid/extension-urn.json",
 
     // Where the errors are. A key ending in `paths` is a file where we or Firely find errors in several places.
     // resourceType tells the parser the type, so without a valid one, the elements can't be checked:

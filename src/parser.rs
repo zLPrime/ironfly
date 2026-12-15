@@ -228,6 +228,7 @@ fn parse_value(type_name: &str, json: &Json, path: &str, errors: &mut Vec<Error>
             let elements = parse_fields(t, fields, path, errors);
             if type_name == "Extension" {
                 keep(check_extension(t, fields, path), errors)?;
+                keep(check_url(fields, path), errors)?;
             }
             Some(Value::Complex(elements))
         }
@@ -269,6 +270,25 @@ fn check_extension(t: &'static Type, fields: &Fields, path: &str) -> Result<(), 
         (false, _, _) => invalid("no url"),
         (_, true, true) => invalid("both a value and nested extensions"),
         (_, false, false) => invalid("no value or nested extensions"),
+        _ => Ok(()),
+    }
+}
+
+/// "The url SHALL be a URL, not a URN", and "an absolute URL", except for a part of a complex extension:
+/// https://hl7.org/fhir/R4/extensibility.html#extension
+fn check_url(fields: &Fields, path: &str) -> Result<(), Error> {
+    let is_valid = |(key, json): &&(String, Json)| key == "url" && primitive::is_valid("uri", json);
+    let url = fields.iter().find(is_valid).map(|(_, json)| &json.kind);
+    let Some(Kind::String(url)) = url else {
+        return Ok(()); // Already an error.
+    };
+    // Such as `Patient.extension[0].extension[1]`.
+    let parent = path.rsplit('.').nth(1).unwrap_or_default();
+    let is_part = parent.starts_with("extension[") || parent.starts_with("modifierExtension[");
+    let invalid = |message| Err(error("INVALID_EXTENSION", path, message));
+    match primitive::scheme(url) {
+        Some(scheme) if scheme.eq_ignore_ascii_case("urn") => invalid("the url is a URN"),
+        None if !is_part => invalid("the url is not absolute"),
         _ => Ok(()),
     }
 }
