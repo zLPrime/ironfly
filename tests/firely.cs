@@ -80,6 +80,7 @@ var settled = new HashSet<string>
     // Properties never have null values, so a null is an error at its item, counted from 0:
     // https://hl7.org/fhir/R4/json.html#xml. Firely names the array, and for [null], an item 1.
     "invalid/null-in-object-array.json paths",
+    "invalid/null-resource.json paths",
     "invalid/invalid-types-in-items.json paths",
     // Arrays are never empty, so the error is the element's: https://hl7.org/fhir/R4/json.html#xml.
     // Firely names an item 0 that isn't there.
