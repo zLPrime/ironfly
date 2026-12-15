@@ -72,6 +72,7 @@ ironfly = { path = "../ironfly" }
 
 ```sh
 cargo test                      # Every case, offline
+dotnet run tests/report.cs      # Every suite below but synthea.cs and fuzz.cs, with a line for each; about 15 minutes
 dotnet run tests/firely.cs      # The same files through Firely; needs .NET 10
 dotnet run tests/validator.cs   # The HL7 validator; also needs Java 17
 dotnet run tests/examples.cs    # Every official R4 example and Synthea patient, through Ironfly and Firely

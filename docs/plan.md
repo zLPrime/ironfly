@@ -44,15 +44,15 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 - [x] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle.
   Done when each rule there has a case in `cases.txt` that names it.
 - [x] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count.
-  Done when CI fuzzes nightly, and every limit has a case. A full day of fuzzing is left for a late stage, before the release.
+  Done when CI fuzzes nightly, and every limit has a case.
 - [x] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
 - [ ] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
   Done when every public item is documented and one command reports every suite. Nothing is published or promised.
   - [x] Every public item documented, and kept so by a lint.
   - [x] The Rust version the README names checked, set in `Cargo.toml` and tested in CI.
-  - [ ] One command that runs every suite and prints a line for each.
-  - [ ] The day of fuzzing run or planned.
+  - [x] One command that runs every suite and prints a line for each.
+  - [x] The day of fuzzing run or planned.
 
 ## Phase 4: Base R4 validation
 
@@ -85,11 +85,12 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | `r4.txt` is generated from the official definitions | R4 has about 145 resources: too many to type by hand |
 | `serde_json` with `raw_value` is the only dependency | Keeps decimal text exact |
 | Compare JSON after round-trip, not a shared normalized format | FHIR JSON is already neutral, so no adapters are needed |
-| `cargo test` output is the report | No separate reporting code |
+| Each suite prints its own report; `tests/report.cs` only runs them and prints a line for each | No separate reporting code |
 | `cargo test` stays offline; downloaded suites are pinned and hashed, not committed | Thousands of files, checked like the validator |
 | A resource or errors, never both | A partial resource would drop input |
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |
+| No full day of fuzzing | The half hour every night goes on from the inputs before it, and is a day in 48 nights |
 | HAPI comes later, if needed | Firely and the validator come first |

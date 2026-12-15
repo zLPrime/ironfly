@@ -35,6 +35,23 @@ Patient
 
 The limits on size and values have their cases in `tests/limits.rs`, which generates the text: the files would be too large to commit.
 
+## Every suite at once
+
+`dotnet run tests/report.cs` runs them one after another, in about 15 minutes, and fails if any does:
+
+```text
+cargo test                     passed  00:14  394 passed, 0 todo, 0 failed; 3506 passed, 0 failed
+dotnet run tests/firely.cs     passed  00:06  394 files, 60 settled, 0 unsettled or stale
+...
+cargo bench --bench speed      passed  01:13  5 met, 2 unknown: only Linux tells
+dotnet run tests/synthea.cs    left out: it takes about an hour, so run it yourself
+```
+
+- **`cargo test`** counts the cases, then the [mutations](#mutations). Its other tests count only if they fail.
+- **A suite that can't run**, such as without the validator, fails too.
+- **Findings** of a failed suite follow the summary. `target/report` keeps all that each printed.
+- **Speed:** do nothing else on the machine meanwhile, or its targets may be missed.
+
 ## What to cover
 
 | Area | Cases |
