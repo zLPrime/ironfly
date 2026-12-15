@@ -50,16 +50,21 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 - [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite.
   Done when the crate is ready to publish. Publishing is asked first.
 
-## Phase 4: Required elements
+## Phase 4: Base R4 validation
 
-- [ ] **16. Required elements.** A `validate` step, separate from `parse`, reports each element below its minimum in the R4 definitions, such as `SampledData.origin` (1..1). It needs only the minimums `r4.txt` already holds: no FHIRPath, no terminology.
+Checks that need only the official R4 definitions, run by `validate`: no FHIRPath, no terminology server.
+
+- [ ] **16. Required elements.** A `validate` step, separate from `parse`, reports each element below its minimum in the R4 definitions, such as `SampledData.origin` (1..1). It uses the minimums `r4.txt` already holds.
   Done when each kind of missing element has a case, and Firely and the validator agree, so the findings settled as "required elements are validation" go.
+- [ ] **17. Reference targets and R4's own codes.** The generator adds to `r4.txt` what each `Reference` may point to, such as `Reference(Patient | Group)`, and the codes of each required binding whose code list R4 defines in full, such as `administrative-gender`.
+  `validate` reports `"reference": "Medication/1"` where only Patient or Group is allowed, when `reference` or `type` tells the type, and `"gender": "M"`.
+  Done when each kind of reference and each such binding has a case, and every difference with Firely and the validator is settled.
 
 ## Phase 5: Later
 
 Planned after phase 4, in this order, because each needs the one before.
 
-1. **Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. Small code systems that R4 defines itself, such as `administrative-gender`, are checked without one.
+1. **Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver, for code systems R4 doesn't define in full, such as LOINC and SNOMED CT.
 2. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
 3. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
 4. **Writing and patch.** For servers.

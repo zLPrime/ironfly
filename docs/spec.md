@@ -51,7 +51,7 @@ Patient
 | A nested resource | Parsed as the type its own `resourceType` names |
 
 **Out of scope:** XML, REST, following references, code generation.
-**Later** ([plan](plan.md), phases 4 and 5): required elements, terminology, FHIRPath, profile validation, writing and patch.
+**Later** ([plan](plan.md), phases 4 and 5): required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, writing and patch.
 
 ## Behaviour
 
