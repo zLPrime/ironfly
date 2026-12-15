@@ -25,3 +25,7 @@ serde_json = { version = "1", features = ["raw_value"] }
 [[test]]
 name = "corpus"
 harness = false
+
+[[bench]]
+name = "speed"
+harness = false
