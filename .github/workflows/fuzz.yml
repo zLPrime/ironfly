@@ -1,0 +1,29 @@
+name: Fuzzing
+# Fuzzes the parser and the round-trip for half an hour every night, going on from the inputs of the nights before.
+on:
+  schedule:
+    - cron: "17 2 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  round-trip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # cargo-fuzz needs nightly Rust.
+      - run: rustup toolchain install nightly --profile minimal
+      - run: cargo install --locked cargo-fuzz@0.13.2
+      # A cache can't be changed, so each night saves a new one and restores the latest.
+      - uses: actions/cache@v6
+        with:
+          path: fuzz/corpus
+          key: fuzz-${{ github.run_id }}
+          restore-keys: fuzz-
+      - run: mkdir -p fuzz/corpus/round_trip
+      - run: cargo +nightly fuzz run round_trip --jobs "$(nproc)" fuzz/corpus/round_trip tests/corpus -- -max_total_time=1800 -timeout=10
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: findings
+          path: fuzz/artifacts

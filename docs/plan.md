@@ -49,7 +49,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   - [x] Limits in the spec, then a case just inside and one just outside each, then the code.
   - [x] Fuzz targets: `parse` never panics or hangs, and what parses round-trips. The valid test files are the seeds.
   - [ ] Each finding is a case, then fixed.
-  - [ ] CI fuzzes nightly.
+  - [x] CI fuzzes nightly.
   - [ ] A day of fuzzing finds nothing.
 - [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
