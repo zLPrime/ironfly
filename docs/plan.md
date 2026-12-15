@@ -43,6 +43,10 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when every file passes or is settled, through Ironfly, Firely and the validator.
 - [ ] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle.
   Done when each rule there has a case in `cases.txt` that names it.
+  - [ ] JSON and formats: each rule has a case that names it.
+  - [ ] Datatypes: each primitive's rules, and each type's JSON form.
+  - [ ] Resource, element, extensibility and Bundle: each structural rule.
+  - [ ] Firely's and the validator's new findings settled.
 - [ ] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count.
   Done when a day of fuzzing finds nothing, CI fuzzes nightly, and every limit has a case.
 - [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
