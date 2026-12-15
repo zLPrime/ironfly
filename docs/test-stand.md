@@ -129,7 +129,7 @@ They come from Synthea's sample data, which `dotnet run tests/examples.cs` downl
 | | Parsing needs at most 10 MB, however many lines there are | 4.4 MB |
 
 Measured on Windows 11 with an i7-12700H and nothing else running: other work can double the times.
-Memory is what the system gave the process, without the text. The benchmark can only read it on Linux, so a separate program measured it here.
+Memory is what the system gave the process, without the text. The benchmark can only read it on Linux, so a separate program measured it here. CI, on Linux, read 9.5 times for the Bundle and 3.5 MB for NDJSON.
 
 **In CI**, `speed.yml` runs the benchmark of a change and of its base commit in turns, 10 times each, and compares the best times and the memory:
 

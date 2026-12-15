@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** phase 3, stage 14, then 15.
+**Now:** phase 3, stage 15.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -45,14 +45,8 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when each rule there has a case in `cases.txt` that names it.
 - [x] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count.
   Done when CI fuzzes nightly, and every limit has a case. A full day of fuzzing is left for a late stage, before the release.
-- [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
+- [x] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
-  - [x] Time and peak memory measured for one resource, a large Bundle and NDJSON.
-  - [x] Targets and the benchmark tool agreed.
-  - [x] Benchmarks for the three cases.
-  - [x] Results against the targets written down. All are met: [test-stand.md](test-stand.md#speed).
-  - [x] CI compares a change with its base commit, and reports a slowdown.
-  - [ ] After the first push: the CI job passes, and its benchmark reads memory on Linux.
 - [ ] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
   Done when every public item is documented and one command reports every suite. Nothing is published or promised.
 
