@@ -47,7 +47,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when a day of fuzzing finds nothing, CI fuzzes nightly, and every limit has a case.
   - [x] Size, depth and element count of real files measured. The user chooses the fuzzing tool and the limits.
   - [x] Limits in the spec, then a case just inside and one just outside each, then the code.
-  - [ ] Fuzz targets: `parse` never panics or hangs, and what parses round-trips. The valid test files are the seeds.
+  - [x] Fuzz targets: `parse` never panics or hangs, and what parses round-trips. The valid test files are the seeds.
   - [ ] Each finding is a case, then fixed.
   - [ ] CI fuzzes nightly.
   - [ ] A day of fuzzing finds nothing.

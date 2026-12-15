@@ -5,8 +5,10 @@
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
 use ironfly::{DateTime, Element, Resource};
-use serde_json::{from_str, value::RawValue};
-use std::{collections::BTreeMap, fs, path::Path, process::ExitCode};
+use same_json::same_json;
+use std::{fs, path::Path, process::ExitCode};
+
+mod same_json;
 
 fn main() -> ExitCode {
     let args: Vec<_> = std::env::args().skip(1).collect();
@@ -197,23 +199,6 @@ fn run(dir: &Path, file: &str, expect: &str) -> Result<(), String> {
             }
         }
     }
-}
-
-/// Ignores property order and whitespace, but not number text.
-fn same_json(a: &str, b: &str) -> bool {
-    type Object<'a> = BTreeMap<String, &'a RawValue>;
-    if let (Ok(a), Ok(b)) = (from_str::<Object>(a), from_str::<Object>(b)) {
-        return a.len() == b.len()
-            && a.iter()
-                .all(|(key, a)| b.get(key).is_some_and(|b| same_json(a.get(), b.get())));
-    }
-    if let (Ok(a), Ok(b)) = (from_str::<Vec<&RawValue>>(a), from_str::<Vec<&RawValue>>(b)) {
-        return a.len() == b.len() && a.iter().zip(b).all(|(a, b)| same_json(a.get(), b.get()));
-    }
-    if let (Ok(a), Ok(b)) = (from_str::<String>(a), from_str::<String>(b)) {
-        return a == b;
-    }
-    a == b
 }
 
 /// Lists JSON files as paths relative to the corpus, such as `patient/minimal.json`.

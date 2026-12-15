@@ -1,0 +1,24 @@
+# Run with `cargo +nightly fuzz run round_trip`. See docs/test-stand.md.
+[package]
+name = "ironfly-fuzz"
+version = "0.0.0"
+edition = "2024"
+publish = false
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+ironfly = { path = ".." }
+libfuzzer-sys = "0.4"
+serde_json = { version = "1", features = ["raw_value"] }
+
+[[bin]]
+name = "round_trip"
+path = "fuzz_targets/round_trip.rs"
+test = false
+doc = false
+bench = false
+
+# Its own workspace, so that the library doesn't get its dependencies.
+[workspace]

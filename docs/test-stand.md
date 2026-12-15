@@ -66,3 +66,23 @@ Never change an expected result just to make tools agree.
 Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
 Firely's errors for missing required elements are ignored, except for an extension's `url`: the rest is validation.
 For each file both read, it also compares the code, value, unit, effective date and subject of every Observation in it, nested ones too.
+
+## Fuzzing
+
+A fuzzer mutates the test files into new texts, and keeps those that reach new code.
+`fuzz/fuzz_targets/round_trip.rs` checks for each text that:
+
+- `parse` never panics, and takes at most 10 seconds.
+- A text that parses is written as the same JSON, which parses to the same tree.
+- Reading its values never panics.
+
+CI does this for half an hour every night. To run it here, with nightly Rust and `cargo install cargo-fuzz`:
+
+```sh
+mkdir -p fuzz/corpus/round_trip
+cargo +nightly fuzz run round_trip fuzz/corpus/round_trip tests/corpus -- -timeout=10
+```
+
+On Windows it also needs Visual Studio's AddressSanitizer, with the folder of `clang_rt.asan_dynamic-x86_64.dll` on the `PATH`.
+
+A text that fails is saved in `fuzz/artifacts`. Make it a case first, then fix it.
