@@ -64,3 +64,31 @@ Never change an expected result just to make tools agree.
 Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
 Firely's errors for missing required elements are ignored, except for an extension's `url`: the rest is validation.
 For each file both read, it also compares the code, value, unit, effective date and subject of every Observation in it, nested ones too.
+
+## Speed
+
+`cargo bench --bench speed` times three cases on one thread, and says whether each target is met.
+They come from Synthea's sample data, which `dotnet run tests/examples.cs` downloads.
+
+| Case | Target | Measured |
+|---|---|---|
+| **One request:** a Patient of 3.5 KB | Parsed and written in 0.5 ms | 0.14 ms |
+| **Large Bundle:** the largest, 57 MB | Parsed in 3 s | 1.4 s |
+| | Written in 1.5 s | 0.55 s |
+| | Parsing needs at most 10 times the text in memory | 9.2 times |
+| **NDJSON:** the resources of 40 Bundles, 53 MB | Parsed at 20 MB/s or more | 34 MB/s |
+| | Written at 40 MB/s or more | 78 MB/s |
+| | Parsing needs at most 10 MB, however many lines there are | 4.4 MB |
+
+Measured on Windows 11 with an i7-12700H and nothing else running: other work can double the times.
+Memory is what the system gave the process, without the text. The benchmark can only read it on Linux, so a separate program measured it here.
+
+**In CI**, `speed.yml` runs the benchmark of a change and of its base commit in turns, 10 times each, and compares the best times and the memory:
+
+```text
+bundle parse          +61.4%  SLOWER
+bundle write           -3.2%  ok
+```
+
+It fails if anything is over 10% worse. In 30 such runs of the same code on the quiet machine, 10 against 10 differed by up to 5%, so 10% is twice the noise.
+A smaller slowdown can pass. If CI's machines turn out noisier, raise the rounds before the limit.

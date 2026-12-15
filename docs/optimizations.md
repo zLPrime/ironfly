@@ -18,9 +18,12 @@ Write "not measured" rather than guess the gain. When one is done, delete its se
 ## How the numbers were measured
 
 A release build parsed a generated Bundle of 10,000 near-identical Observations, 6.5 MB of JSON.
-Memory is what an allocator that counts bytes saw, without the text itself. Measure again on real data before starting.
+Memory is what an allocator that counts bytes saw, without the text itself.
 
-Today parsing takes 0.25 s, 0.15 s of it in `json::read`. The peak is 101 MB: 46 MB for the JSON tree, and 55 MB for the `Resource`.
+On real data, measure with `cargo bench --bench speed`: [test-stand.md](test-stand.md#speed) has its cases and today's results.
+Synthea's largest Bundle, 57 MB, has a peak of 474 MB counted this way: 255 MB is the `Resource`. The system gave 530 MB for it.
+
+For the generated Bundle, parsing takes 0.25 s, 0.15 s of it in `json::read`. The peak is 101 MB: 46 MB for the JSON tree, and 55 MB for the `Resource`.
 The gains come from prototypes that haven't run the tests.
 
 ## Pre-allocate lists
