@@ -64,3 +64,7 @@ Never change an expected result just to make tools agree.
 Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
 Firely's errors for missing required elements are ignored, except for an extension's `url`: the rest is validation.
 For each file both read, it also compares the code, value, unit, effective date and subject of every Observation in it, nested ones too.
+
+`dotnet run tests/hl7.cs` does the same with every R4 JSON file of [HL7's test cases](https://github.com/FHIR/fhir-test-cases) for validators.
+Many are broken on purpose, so there is no list of what we expect: Ironfly, Firely and the validator must agree, or the difference is settled.
+The test cases record what the validator found, so it doesn't run. Only its errors about structure count, not validation.

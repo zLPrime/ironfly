@@ -74,6 +74,7 @@ cargo test                      # Every case, offline
 dotnet run tests/firely.cs      # The same files through Firely; needs .NET 10
 dotnet run tests/validator.cs   # The HL7 validator; also needs Java 17
 dotnet run tests/examples.cs    # Every official R4 example and Synthea patient, through Ironfly and Firely
+dotnet run tests/hl7.cs         # HL7's test cases for validators, through Ironfly and Firely
 dotnet run meta/r4.cs           # Writes meta/r4.txt from the official definitions
 ```
 

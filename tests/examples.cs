@@ -6,13 +6,12 @@
 
 #:package Hl7.Fhir.R4@6.10.0
 #:include check.cs
+#:include suite.cs
 #:include firely-round-trip.cs
 #:property PublishAot=false
 
-using System.Diagnostics;
 using System.Globalization;
 using System.IO.Compression;
-using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using M = Hl7.Fhir.Model;
 
@@ -63,40 +62,15 @@ return failed;
 /// `inside` is the folder in the zip that holds the files.
 async Task<int> RoundTripAll(string url, string sha256, string name, string inside, HashSet<string> settled)
 {
-    var zip = Path.GetFullPath(Path.Combine(Check.Tests, "../target", name));
-    if (!File.Exists(zip))
-    {
-        Directory.CreateDirectory(Path.GetDirectoryName(zip)!);
-        using var http = new HttpClient();
-        // hl7.org refuses a request without one.
-        http.DefaultRequestHeaders.UserAgent.ParseAdd("ironfly-tests");
-        File.WriteAllBytes(zip, await http.GetByteArrayAsync(url));
-    }
-    using (var stream = File.OpenRead(zip))
-    {
-        if (Convert.ToHexStringLower(SHA256.HashData(stream)) != sha256)
-        {
-            Console.WriteLine($"{zip} is not {url} as pinned. Delete it to download it again.");
-            return 1;
-        }
-    }
+    if (await Suite.Download(url, sha256, name) is not { } zip) return 1;
     var unzipped = Path.ChangeExtension(zip, null);
     if (Directory.Exists(unzipped)) Directory.Delete(unzipped, recursive: true);
     ZipFile.ExtractToDirectory(zip, unzipped);
     var folder = Path.Combine(unzipped, inside);
 
-    // Ironfly prints `FAIL  file: why` for each file that doesn't round-trip.
-    var log = Ironfly(folder);
-    // Without its summary, it didn't run, such as when it doesn't build.
-    if (!Regex.IsMatch(log, @"^\d+ passed, \d+ failed$", RegexOptions.Multiline))
-    {
-        Console.WriteLine(log);
-        return 1;
-    }
-    var ironfly = Regex.Matches(log, @"^FAIL  (.+?): (.*)$", RegexOptions.Multiline)
-        .ToDictionary(m => m.Groups[1].Value, m => m.Groups[2].Value);
-    // And `file: Observation ...` for each Observation.
-    var values = Regex.Matches(Ironfly("--extract", folder), @"^(.+?): (Observation .*)$", RegexOptions.Multiline)
+    if (Suite.Failures(folder) is not { } ironfly) return 1;
+    // `file: Observation ...` for each Observation.
+    var values = Regex.Matches(Suite.Ironfly("--extract", folder), @"^(.+?): (Observation .*)$", RegexOptions.Multiline)
         .ToLookup(m => m.Groups[1].Value, m => m.Groups[2].Value);
 
     var files = Directory.GetFiles(folder, "*.json")
@@ -124,19 +98,6 @@ async Task<int> RoundTripAll(string url, string sha256, string name, string insi
         }
         return found;
     }
-}
-
-string Ironfly(params string[] args)
-{
-    var start = new ProcessStartInfo("cargo", ["test", "--quiet", "--release", "--test", "corpus", "--", .. args])
-    {
-        WorkingDirectory = Path.GetDirectoryName(Check.Tests),
-        RedirectStandardOutput = true,
-    };
-    using var cargo = Process.Start(start)!;
-    var log = cargo.StandardOutput.ReadToEnd();
-    cargo.WaitForExit();
-    return log;
 }
 
 /// The same line as `cargo test --test corpus -- --extract` prints, for each Observation in `node` and inside it.

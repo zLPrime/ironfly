@@ -1,6 +1,7 @@
-// What `tests/firely.cs`, `tests/validator.cs` and `tests/examples.cs` share: reading the cases, and reporting findings.
+// What the checks in `tests/*.cs` share: reading the cases, and reporting findings.
 
 using System.Runtime.CompilerServices;
+using System.Text.RegularExpressions;
 
 static class Check
 {
@@ -41,6 +42,17 @@ static class Check
         }
         Console.WriteLine($"\n{files.Count} files, {settled.Count} settled, {diffs} unsettled or stale");
         return diffs > 0 ? 1 : 0;
+    }
+
+    /// Whether an error the validator reports at `at` is ours at `path`: there, or for an unrecognized property,
+    /// at its parent, such as `Patient` with "Unrecognized property 'colour'".
+    /// The validator writes `Bundle.entry[0].resource/*Patient/null*/.birthDate`, and `value.ofType(Quantity)` for `value[x]`.
+    public static bool IsAt(string path, string at, string text)
+    {
+        at = Regex.Replace(at, @"/\*.*?\*/|\.ofType\(\w+\)|\[x\]", "");
+        path = path.Replace("[x]", "");
+        var dot = path.LastIndexOf('.');
+        return at == path || (dot > 0 && at == path[..dot] && text.Contains($"'{path[(dot + 1)..]}"));
     }
 
     static string ThisFile([CallerFilePath] string path = "") => path;

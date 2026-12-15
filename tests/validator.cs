@@ -36,6 +36,8 @@ var settled = new HashSet<string>
     "primitive/oid.json Type_Specific_Checks_DT_OID_Valid",
     "choice/extension-value-other.json Type_Specific_Checks_DT_OID_Valid",
     "metadata/oid-and-uuid.json Type_Specific_Checks_DT_OID_Valid",
+    // A URI can have a query after a UUID: https://hl7.org/fhir/R4/datatypes.html#uri
+    "primitive/uri-after-uuid.json Type_Specific_Checks_DT_UUID_Valid",
     // EUR is a currency, but looking it up needs a terminology server: https://hl7.org/fhir/R4/valueset-currencies.html
     "choice/extension-value-other.json UNABLE_TO_INFER_CODESYSTEM_UNKNOWN_SYSTEM",
     "choice/extension-value-other.json Terminology_TX_NoValid_16",
@@ -132,16 +134,11 @@ List<(string Key, string Text)> Missed(string file, string expect) =>
         : [(file, "not validated")];
 
 // Rules about ids, references and Bundles are validation, so their errors don't count.
-// At the path, or for an unrecognized property, at its parent: `Patient` with "Unrecognized property 'colour'".
-// Its paths have comments, such as `Bundle.entry[0].resource/*Patient/null*/.birthDate`.
 static bool Reports(JsonElement issue, string path)
 {
     string[] validation = ["Resource_RES_ID_Missing", "CONTAINED_ORPHAN_DOM3", "bdl-5", "BUNDLE_BUNDLE_ENTRY_FULLURL_REQUIRED"];
     if (validation.Contains(MessageId(issue)) || !issue.TryGetProperty("expression", out var expression)) return false;
-    var at = Regex.Replace(expression[0].GetString()!, @"/\*.*?\*/", "");
-    var dot = path.LastIndexOf('.');
-    var name = path[(dot + 1)..].Replace("[x]", "");
-    return at == path || (dot > 0 && at == path[..dot] && Text(issue).Contains($"'{name}"));
+    return Check.IsAt(path, expression[0].GetString()!, Text(issue));
 }
 
 // Such as `target/validator/java/jdk-21.0.13.1+2-jre/bin/java.exe`.

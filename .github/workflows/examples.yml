@@ -1,5 +1,6 @@
 name: Official examples
-# Round-trips every official R4 JSON example and Synthea's sample patients through Ironfly and Firely, whenever the code or the checks change.
+# Runs every official R4 JSON example, Synthea's sample patients and HL7's test cases through Ironfly and Firely,
+# whenever the code or the checks change.
 on:
   push:
     paths:
@@ -38,3 +39,15 @@ jobs:
             target/synthea/*.zip
           key: examples-${{ hashFiles('tests/examples.cs') }}
       - run: dotnet run tests/examples.cs
+  hl7:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v6
+        with:
+          path: target/fhir-test-cases/testcases.zip
+          key: hl7-${{ hashFiles('tests/hl7.cs') }}
+      - run: dotnet run tests/hl7.cs
