@@ -47,6 +47,11 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when a day of fuzzing finds nothing, CI fuzzes nightly, and every limit has a case.
 - [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
+  - [ ] Time and peak memory measured for one resource, a large Bundle and NDJSON.
+  - [ ] Targets and the benchmark tool agreed.
+  - [ ] Benchmarks for the three cases.
+  - [ ] CI compares a change with its base commit, and reports a slowdown.
+  - [ ] Results against the targets written down.
 - [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite.
   Done when the crate is ready to publish. Publishing is asked first.
 
