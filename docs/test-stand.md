@@ -112,3 +112,31 @@ On Windows it also needs the C++ AddressSanitizer, a component of the Visual Stu
 - **Inputs:** `fuzz/corpus/round_trip` keeps each text that reached new code. The next run goes on from them.
 - **Findings:** the run stops at the first, saves its text in `fuzz/artifacts/round_trip` and prints `FOUND` with its path. Make it a case first, then fix it.
 - **More at once:** start it again in another terminal. They share their inputs.
+
+## Speed
+
+`cargo bench --bench speed` times three cases on one thread, and says whether each target is met.
+They come from Synthea's sample data, which `dotnet run tests/examples.cs` downloads.
+
+| Case | Target | Measured |
+|---|---|---|
+| **One request:** a Patient of 3.5 KB | Parsed and written in 0.5 ms | 0.14 ms |
+| **Large Bundle:** the largest, 57 MB | Parsed in 3 s | 1.4 s |
+| | Written in 1.5 s | 0.55 s |
+| | Parsing needs at most 10 times the text in memory | 9.2 times |
+| **NDJSON:** the resources of 40 Bundles, 53 MB | Parsed at 20 MB/s or more | 34 MB/s |
+| | Written at 40 MB/s or more | 78 MB/s |
+| | Parsing needs at most 10 MB, however many lines there are | 4.4 MB |
+
+Measured on Windows 11 with an i7-12700H and nothing else running: other work can double the times.
+Memory is what the system gave the process, without the text. The benchmark can only read it on Linux, so a separate program measured it here.
+
+**In CI**, `speed.yml` runs the benchmark of a change and of its base commit in turns, 10 times each, and compares the best times and the memory:
+
+```text
+bundle parse          +61.4%  SLOWER
+bundle write           -3.2%  ok
+```
+
+It fails if anything is over 10% worse. In 30 such runs of the same code on the quiet machine, 10 against 10 differed by up to 5%, so 10% is twice the noise.
+A smaller slowdown can pass. If CI's machines turn out noisier, raise the rounds before the limit.

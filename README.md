@@ -79,6 +79,7 @@ dotnet run tests/hl7.cs         # HL7's test cases for validators, through Ironf
 dotnet run tests/mutations.cs   # Valid files broken in known ways, through all three
 dotnet run tests/synthea.cs     # Synthea's patients through the validator; takes about an hour
 dotnet run tests/fuzz.cs        # Fuzzes the parser for an hour; also needs cargo-fuzz
+cargo bench --bench speed       # Speed and memory against their targets, on Synthea's data
 dotnet run meta/r4.cs           # Writes meta/r4.txt from the official definitions
 ```
 

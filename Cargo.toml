@@ -30,3 +30,7 @@ harness = false
 [[test]]
 name = "mutations"
 harness = false
+
+[[bench]]
+name = "speed"
+harness = false
