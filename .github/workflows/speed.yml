@@ -1,0 +1,61 @@
+name: Speed
+# Fails if a change makes parsing or writing slower, or use more memory, than its base commit: docs/test-stand.md.
+on:
+  push:
+    paths:
+      - src/**
+      - meta/**
+      - benches/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/speed.yml
+  pull_request:
+    paths:
+      - src/**
+      - meta/**
+      - benches/**
+      - Cargo.toml
+      - Cargo.lock
+      - .github/workflows/speed.yml
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  speed:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      # A pull request is checked out merged into its base, so its base is HEAD^.
+      # So is that of a new branch or a forced push, whose commit before isn't there.
+      - name: Check out the base commit
+        env:
+          BEFORE: ${{ github.event_name == 'push' && github.event.before || 'HEAD^' }}
+        run: |
+          git worktree add --detach target/base "$BEFORE" || git worktree add --detach target/base HEAD^
+          git -C target/base log --oneline -1
+      # Both sides run the same benchmark, even if this change edits or adds it.
+      - name: Give the base commit this benchmark
+        run: |
+          mkdir -p target/base/benches
+          cp benches/speed.rs target/base/benches/
+          grep -q 'name = "speed"' target/base/Cargo.toml || printf '\n[[bench]]\nname = "speed"\nharness = false\n' >> target/base/Cargo.toml
+      - uses: actions/cache@v6
+        with:
+          path: target/synthea/*.zip
+          key: synthea-${{ hashFiles('tests/examples.cs') }}
+      # tests/examples.cs pins the download by its URL, with its hash on the next line.
+      - name: Download Synthea's sample patients
+        run: |
+          url=$(grep -o 'https://.*/synthea_sample_data[^"]*' tests/examples.cs)
+          sha256=$(grep -A 1 "$url" tests/examples.cs | grep -oE '"[0-9a-f]{64}"' | tr -d '"')
+          zip=target/synthea/$(basename "$url")
+          mkdir -p target/synthea
+          test -f "$zip" || curl -fsSL -o "$zip" "$url"
+          echo "$sha256  $zip" | sha256sum --check
+          unzip -q "$zip" -d "${zip%.zip}"
+      # Only for information: the targets are for another machine.
+      - run: cargo bench --locked --bench speed
+        continue-on-error: true
+      - run: cargo bench --locked --bench speed -- --against target/base

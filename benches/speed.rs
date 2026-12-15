@@ -1,4 +1,5 @@
 //! `cargo bench` times one resource, a large Bundle and NDJSON, and checks the targets in `docs/test-stand.md`.
+//! `cargo bench --bench speed -- --against target/base` compares with another checkout instead, and fails if this one is slower.
 //! It reads Synthea's sample patients, which `dotnet run tests/examples.cs` downloads.
 
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
@@ -13,6 +14,10 @@ use std::{
 const SYNTHEA: &str = "target/synthea/synthea_sample_data_fhir_r4_nov2021/fhir";
 const MB: f64 = 1e6;
 
+const ROUNDS: usize = 10;
+/// Percent. The same code differs from itself by up to 5% on a quiet machine: docs/test-stand.md.
+const LIMIT: f64 = 10.0;
+
 fn main() -> ExitCode {
     // Cargo adds `--bench`.
     let args: Vec<_> = std::env::args()
@@ -21,6 +26,7 @@ fn main() -> ExitCode {
         .collect();
     match args.iter().map(String::as_str).collect::<Vec<_>>()[..] {
         [] => check_targets(),
+        ["--against", base] => compare(Path::new(base)),
         ["--measure", file] => {
             let Sample { parse, write, peak } = measure(Path::new(file));
             println!("{parse} {write} {peak}");
@@ -81,6 +87,43 @@ fn check_targets() -> ExitCode {
         println!("{name:<30} {result:>7.3}  target {target:>4}  {verdict}");
     }
     ExitCode::from(u8::from(missed))
+}
+
+/// Measures this checkout and `base` in turns, so that a busy machine slows both.
+fn compare(base: &Path) -> ExitCode {
+    let root = Path::new(env!("CARGO_MANIFEST_DIR"));
+    let base = fs::canonicalize(base).unwrap();
+    let mut slower = false;
+    for file in prepare(root) {
+        let (mut ours, mut theirs) = (Vec::new(), Vec::new());
+        for _ in 0..ROUNDS {
+            theirs.push(sample(&base, &file));
+            ours.push(sample(root, &file));
+        }
+        let case = file.file_stem().unwrap().display();
+        let values = ["parse", "write", "peak memory"];
+        for (i, name) in values.into_iter().enumerate() {
+            // The least disturbed round.
+            let best = |samples: &[Sample]| {
+                samples
+                    .iter()
+                    .map(|s| [s.parse, s.write, s.peak][i])
+                    .fold(f64::NAN, f64::min)
+            };
+            let change = (best(&ours) / best(&theirs) - 1.0) * 100.0;
+            let verdict = match change {
+                _ if change.is_nan() => "unknown: only Linux tells",
+                _ if change > LIMIT => "SLOWER",
+                _ => "ok",
+            };
+            slower |= verdict == "SLOWER";
+            println!(
+                "{:<20} {change:>+6.1}%  {verdict}",
+                format!("{case} {name}")
+            );
+        }
+    }
+    ExitCode::from(u8::from(slower))
 }
 
 /// Writes one Patient, the largest Bundle, and the resources of 40 Bundles as lines.
