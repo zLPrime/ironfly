@@ -71,6 +71,8 @@ A 1 MB string shows it:
 | 50 | 8.3 ms |
 | 90 | 14.2 ms |
 
+The worst case found: 99 MB of `0,0,0,...` inside 97 levels takes 32 s before it is `TOO_LARGE`, as each level scans it all before its values are counted.
+
 Read objects and arrays with a serde `Visitor`, which goes through the text once.
 
 **Gain:** not measured. It can only save part of the 0.15 s that `json::read` takes.
