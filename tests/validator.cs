@@ -49,9 +49,6 @@ var settled = new HashSet<string>
     "invalid/unsupported-resources-in-contained.json UNSUPPORTED_RESOURCE Patient.contained[2]",
     // "String property values can never be empty", even with metadata: https://hl7.org/fhir/R4/json.html
     "invalid/value-and-metadata-errors.json INVALID_PRIMITIVE Patient.name[0].given[0]",
-    // Each item is a string, so an array is an error at its item: https://hl7.org/fhir/R4/json.html#repeat.
-    // It names the whole `given`.
-    "invalid/array-in-array.json INVALID_TYPE Patient.name[1].given[0]",
     // "Markdown is a string, and subject to the same rules (e.g. length limit)": https://hl7.org/fhir/R4/datatypes.html#markdown
     "invalid/string-too-long.json INVALID_PRIMITIVE Observation.note[0].text",
 };

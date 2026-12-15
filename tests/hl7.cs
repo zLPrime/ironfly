@@ -45,6 +45,9 @@ var settled = new HashSet<string>
     "base64-ws/r4-spaces.json Firely",
     "base64-ws/r4-wrong-hash.json Firely",
     "base64-ws/r4-wrong-size.json Firely",
+    // "Primitive types other than string SHALL NOT have leading or trailing whitespace". R4's regex allows it,
+    // but the regexes are "informative, not normative": https://hl7.org/fhir/R4/datatypes.html#representations
+    "base64-ws/r4-spaces.json INVALID_PRIMITIVE Parameters.parameter[0].value[x].data",
     // A resource with only resourceType. Neither needs any elements: https://hl7.org/fhir/R4/patient.html#resource,
     // https://hl7.org/fhir/R4/parameters.html#resource
     "matchetype/list-single-missing.json Firely",
