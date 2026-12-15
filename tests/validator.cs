@@ -1,7 +1,7 @@
 #!/usr/bin/env dotnet
 // Checks that the valid test files are valid FHIR, and that it finds each error of the files with several:
 // `dotnet run tests/validator.cs`. Prints the HL7 validator's errors for each valid file, each error it misses,
-// and DIFF for one not settled below.
+// and UNSETTLED for one not settled below.
 // Warnings are left out: they give advice, or need a terminology server.
 // Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
 // else the one on your PATH.

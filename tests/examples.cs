@@ -1,7 +1,7 @@
 #!/usr/bin/env dotnet
 // Round-trips every official R4 JSON example, and Synthea's sample patients, through Ironfly and Firely:
 // `dotnet run tests/examples.cs`. Downloads them into target the first time, and checks their hash.
-// Prints DIFF for a file that either rejects or changes, unless it is settled below.
+// Prints UNSETTLED for a file that either rejects or changes, unless it is settled below.
 // For a file both read, also compares what each reads from every Observation in it, nested ones too.
 
 #:package Hl7.Fhir.R4@6.10.0

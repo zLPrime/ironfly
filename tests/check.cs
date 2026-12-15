@@ -15,7 +15,9 @@ static class Check
             .Select(fields => (fields[0].Split(' ')[^1], fields[1]))
             .ToList();
 
-    /// Prints each file's findings, with DIFF for one not settled, or settled but no longer found.
+    /// Prints a line for each file, or for each of its findings:
+    /// `agrees` when the tool agrees with `cases.txt`, `settled` for a disagreement `settled` lists,
+    /// `UNSETTLED` for one it doesn't, and `STALE` for a `settled` entry the tool no longer reports.
     /// A finding's key, such as `patient/minimal.json` or `patient/minimal.json ele-1`, is what `settled` lists.
     public static int Report(List<(string File, List<(string Key, string Text)> Found)> files, HashSet<string> settled)
     {
@@ -23,21 +25,21 @@ static class Check
         var unused = new HashSet<string>(settled);
         foreach (var (file, found) in files)
         {
-            if (found.Count == 0) Console.WriteLine($"ok    {file}");
+            if (found.Count == 0) Console.WriteLine($"agrees     {file}");
             foreach (var (key, text) in found)
             {
                 var known = settled.Contains(key);
                 unused.Remove(key);
                 if (!known) diffs++;
-                Console.WriteLine($"{(known ? "ok  " : "DIFF")}  {key}: {text}");
+                Console.WriteLine($"{(known ? "settled" : "UNSETTLED"),-9}  {key}: {text}");
             }
         }
         foreach (var key in unused)
         {
             diffs++;
-            Console.WriteLine($"DIFF  {key}: settled, but not reported");
+            Console.WriteLine($"STALE      {key}: settled, but no longer reported");
         }
-        Console.WriteLine($"\n{files.Count} files, {settled.Count} settled, {diffs} to settle");
+        Console.WriteLine($"\n{files.Count} files, {settled.Count} settled, {diffs} unsettled or stale");
         return diffs > 0 ? 1 : 0;
     }
 

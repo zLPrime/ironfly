@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 // Round-trips the test files through the Firely SDK: `dotnet run tests/firely.cs`.
-// Prints what Firely did with each file, and DIFF for a disagreement not settled below.
+// Prints what Firely did with each file, and UNSETTLED for a disagreement not settled below.
 
 #:package Hl7.Fhir.R4@6.10.0
 #:include check.cs
