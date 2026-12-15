@@ -29,6 +29,7 @@ resource/nested-property-order.json | ok | R4 JSON | nested resourceType last
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
 primitive/boolean.json | ok | R4 Datatypes | both values
 primitive/canonical.json | ok | R4 Datatypes | with and without version
+primitive/canonical-uuid.json | ok | R4 Datatypes | fragment, and upper case after a UUID
 primitive/code.json | ok | R4 Datatypes | inner space
 primitive/date.json | ok | R4 Datatypes | every precision, leap day
 primitive/date-time.json | ok | R4 Datatypes | every precision and time zone form
@@ -283,12 +284,14 @@ invalid/positive-int-too-big.json | INVALID_PRIMITIVE Patient.telecom[0].rank | 
 invalid/string-empty.json | INVALID_PRIMITIVE Patient.name[0].family | R4 Datatypes | empty string
 invalid/string-too-long.json | INVALID_PRIMITIVE Observation.value[x], INVALID_PRIMITIVE Observation.note[0].text | R4 Datatypes | string and markdown over 1024*1024 characters
 invalid/markdown-empty.json | INVALID_PRIMITIVE Observation.note[0].text | R4 Datatypes | empty markdown
+invalid/markdown-control-character.json | INVALID_PRIMITIVE Observation.note[0].text | R4 Datatypes | below 32, not a tab or line break
 invalid/xhtml-empty.json | INVALID_PRIMITIVE Patient.text.div | R4 JSON | empty xhtml
 invalid/code-outer-space.json | INVALID_PRIMITIVE Patient.gender | R4 Datatypes | leading space
 invalid/code-tab.json | INVALID_PRIMITIVE Patient.gender | R4 Datatypes | a tab inside
 invalid/code-double-space.json | INVALID_PRIMITIVE Patient.telecom[0].system | R4 Datatypes | two spaces inside
 invalid/id-character.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | underscore
 invalid/id-too-long.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | 65 characters
+invalid/id-uuid-upper-case.json | INVALID_PRIMITIVE Patient.id | R4 Datatypes | UUID in upper case
 invalid/uri-empty.json | INVALID_PRIMITIVE Patient.identifier[0].system | R4 Datatypes | empty uri, which its regex allows
 invalid/uri-space.json | INVALID_PRIMITIVE Patient.identifier[0].system | R4 Datatypes | space in a uri
 invalid/url-space.json | INVALID_PRIMITIVE Patient.photo[0].url | R4 Datatypes | space in a url
@@ -303,6 +306,7 @@ invalid/uuid-upper-case.json | INVALID_PRIMITIVE Patient.extension[0].value[x] |
 invalid/uuid-length.json | INVALID_PRIMITIVE Patient.extension[0].value[x] | R4 Datatypes | one digit short
 invalid/base64-character.json | INVALID_PRIMITIVE Patient.photo[0].data | R4 Datatypes | not base64
 invalid/base64-length.json | INVALID_PRIMITIVE Patient.photo[0].data | R4 Datatypes | not a multiple of 4
+invalid/base64-outer-space.json | INVALID_PRIMITIVE Patient.photo[0].data | R4 Datatypes | leading space
 invalid/base64-padding.json | INVALID_PRIMITIVE Patient.photo[0].data | R4 Datatypes | = before the end
 invalid/bad-primitive-in-array.json | INVALID_PRIMITIVE Patient.name[0].given[1] | R4 Datatypes | second item is empty
 invalid/bad-primitive-in-metadata.json | INVALID_PRIMITIVE Patient.birthDate.extension[0].value[x] | R4 Datatypes | inside _birthDate

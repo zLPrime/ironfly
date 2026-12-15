@@ -19,6 +19,8 @@ var settled = new HashSet<string>
     // Exponents are allowed: https://hl7.org/fhir/R4/datatypes.html#decimal
     "primitive/decimal.json",
     "official/observation-decimal.json",
+    // A canonical may have a version appended, also to a UUID: https://hl7.org/fhir/R4/datatypes.html#canonical
+    "primitive/canonical-uuid.json",
     // "Leap Seconds are allowed": https://hl7.org/fhir/R4/datatypes.html#dateTime
     "primitive/leap-second.json",
     // A choice is a single element: https://hl7.org/fhir/R4/formats.html#choice
@@ -39,6 +41,13 @@ var settled = new HashSet<string>
     // Seconds must be provided: https://hl7.org/fhir/R4/datatypes.html#time
     "invalid/time-no-seconds.json",
     "invalid/date-time-no-seconds.json",
+    // "Markdown content SHALL NOT contain Unicode character points below 32": https://hl7.org/fhir/R4/datatypes.html#markdown
+    "invalid/markdown-control-character.json",
+    // "UUIDs SHALL be sent using lowercase letters": https://hl7.org/fhir/R4/datatypes.html#id
+    "invalid/id-uuid-upper-case.json",
+    // "Primitive types other than string SHALL NOT have leading or trailing whitespace". Firely drops it:
+    // https://hl7.org/fhir/R4/datatypes.html#representations
+    "invalid/base64-outer-space.json",
     // A URI has no spaces: https://hl7.org/fhir/R4/datatypes.html#uri
     "invalid/uri-space.json",
     "invalid/url-space.json",

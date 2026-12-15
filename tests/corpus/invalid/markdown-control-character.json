@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "test"},
+  "note": [{"text": "a\u0001b"}]
+}
