@@ -38,6 +38,7 @@ primitive/string.json | ok | R4 Datatypes | escapes, non-ASCII, leading space
 primitive/time.json | ok | R4 Datatypes | limits and fractions
 primitive/unsigned-int.json | ok | R4 Datatypes | limits
 primitive/uri.json | ok | R4 Datatypes | several schemes
+primitive/uri-after-uuid.json | ok | R4 Datatypes | capitals after a UUID, in a fragment, query or version
 primitive/url.json | ok | R4 Datatypes | several schemes
 primitive/uuid.json | ok | R4 Datatypes | lower case
 primitive/xhtml.json | ok | R4 Narrative | escapes, line breaks
