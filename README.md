@@ -80,4 +80,4 @@ dotnet run meta/r4.cs           # Writes meta/r4.txt from the official definitio
 
 The validator uses the Java whose path you pass after `--`, else one unpacked into `target/validator/java`, else the one on your `PATH`. Java 17 or later is needed: java.com still offers Java 8.
 
-[docs/test-stand.md](docs/test-stand.md) explains the cases.
+[docs/test-stand.md](docs/test-stand.md) explains the cases, and [how to start the fuzzer](docs/test-stand.md#fuzzing).

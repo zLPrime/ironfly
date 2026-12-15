@@ -76,13 +76,33 @@ A fuzzer mutates the test files into new texts, and keeps those that reach new c
 - A text that parses is written as the same JSON, which parses to the same tree.
 - Reading its values never panics.
 
-CI does this for half an hour every night. To run it here, with nightly Rust and `cargo install cargo-fuzz`:
+CI does this for half an hour every night.
+
+To run it here, install it once:
+
+```sh
+rustup toolchain install nightly --profile minimal
+cargo install cargo-fuzz
+```
+
+Then start it from the repository's folder. It runs for an hour, and Ctrl+C stops it sooner:
 
 ```sh
 mkdir -p fuzz/corpus/round_trip
-cargo +nightly fuzz run round_trip fuzz/corpus/round_trip tests/corpus -- -timeout=10
+cargo +nightly fuzz run round_trip fuzz/corpus/round_trip tests/corpus -- -timeout=10 -max_total_time=3600
 ```
 
-On Windows it also needs Visual Studio's AddressSanitizer, with the folder of `clang_rt.asan_dynamic-x86_64.dll` on the `PATH`.
+On Windows, use PowerShell. It also needs the C++ AddressSanitizer of Visual Studio, whose folder must be on the `PATH`:
 
-A text that fails is saved in `fuzz/artifacts`. Make it a case first, then fix it.
+```powershell
+$asan = Get-ChildItem "C:\Program Files\Microsoft Visual Studio\*\*\VC\Tools\MSVC\*\bin\Hostx64\x64\clang_rt.asan_dynamic-x86_64.dll" | Select-Object -Last 1
+$env:PATH = "$($asan.DirectoryName);$env:PATH"
+mkdir -Force fuzz/corpus/round_trip | Out-Null
+cargo +nightly fuzz run round_trip fuzz/corpus/round_trip tests/corpus -- -timeout=10 -max_total_time=3600
+```
+
+- **More at once:** start it again in another terminal. They share their inputs. `--jobs 4` does it in one, but then Ctrl+C doesn't stop it on Windows.
+- **Progress:** `#43148 REDUCE cov: 3022 ...` means 43,148 texts tried. It ends with `Done 43148 runs` if it found nothing.
+- **Inputs:** `fuzz/corpus/round_trip` keeps each text that reached new code. The next run goes on from them.
+- **Findings:** the run stops at the first, and saves its text in `fuzz/artifacts/round_trip`. Make it a case first, then fix it.
+  `cargo +nightly fuzz run round_trip fuzz/artifacts/round_trip/crash-...` tries it again.
