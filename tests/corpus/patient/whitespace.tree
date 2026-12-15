@@ -1,0 +1,6 @@
+Patient
+  name: HumanName
+    given: string = Ann
+    given: string = Mary
+    given: string = Eve
+  active: boolean = true

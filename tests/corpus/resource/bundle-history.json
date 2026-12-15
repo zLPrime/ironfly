@@ -1,0 +1,21 @@
+{
+  "resourceType": "Bundle",
+  "type": "history",
+  "entry": [{
+    "fullUrl": "http://example.org/fhir/Patient/1",
+    "request": {
+      "method": "DELETE",
+      "url": "Patient/1",
+      "ifNoneMatch": "W/\"3\"",
+      "ifModifiedSince": "2019-11-01T09:29:23Z",
+      "ifMatch": "W/\"2\"",
+      "ifNoneExist": "identifier=1"
+    },
+    "response": {
+      "status": "204",
+      "location": "Patient/1/_history/3",
+      "etag": "W/\"3\"",
+      "lastModified": "2019-11-01T09:29:24Z"
+    }
+  }]
+}

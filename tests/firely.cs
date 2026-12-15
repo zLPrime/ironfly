@@ -19,6 +19,8 @@ var settled = new HashSet<string>
     // Exponents are allowed: https://hl7.org/fhir/R4/datatypes.html#decimal
     "primitive/decimal.json",
     "official/observation-decimal.json",
+    // "Leap Seconds are allowed": https://hl7.org/fhir/R4/datatypes.html#dateTime
+    "primitive/leap-second.json",
     // A choice is a single element: https://hl7.org/fhir/R4/formats.html#choice
     "invalid/value-and-other-metadata.json",
     // Nulls fill out both arrays: https://hl7.org/fhir/R4/json.html#primitive
@@ -30,10 +32,13 @@ var settled = new HashSet<string>
     "invalid/metadata-on-id.json",
     // So is an extension's url: https://hl7.org/fhir/R4/extension.profile.json
     "invalid/metadata-on-url.json",
+    // "The id element does not have extensions itself": https://hl7.org/fhir/R4/element.html#id
+    "invalid/metadata-on-element-id.json",
     // An xhtml div has no extensions either, and R4's JSON schema has no `_div`: https://hl7.org/fhir/R4/xhtml.profile.json
     "invalid/metadata-on-div.json",
     // Seconds must be provided: https://hl7.org/fhir/R4/datatypes.html#time
     "invalid/time-no-seconds.json",
+    "invalid/date-time-no-seconds.json",
     // A URI has no spaces: https://hl7.org/fhir/R4/datatypes.html#uri
     "invalid/uri-space.json",
     "invalid/url-space.json",
@@ -67,6 +72,12 @@ var settled = new HashSet<string>
     "invalid/object-for-primitive.json paths",
     "invalid/empty-extension.json paths",
     "invalid/failed-element-not-checked.json paths",
+    // The same for an element its type doesn't have: https://hl7.org/fhir/R4/extensibility.html#modifierExtension
+    "invalid/domain-elements-on-bundle.json paths",
+    "invalid/modifier-extension-on-types.json paths",
+    // "The contained element SHALL NOT have extensions on it", so this is one unknown element:
+    // https://hl7.org/fhir/R4/references.html#contained. Firely finds it twice, at the Patient and with no path.
+    "invalid/metadata-on-resource.json paths",
     // Nulls fill out both arrays, so arrays of different lengths are one error, and their items aren't checked:
     // https://hl7.org/fhir/R4/json.html#primitive
     "invalid/metadata-length-with-errors.json paths",

@@ -1,0 +1,8 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "text": {"status": "empty"},
+  "contained": [{"resourceType": "Patient"}],
+  "extension": [{"url": "http://example.org/x", "valueString": "a"}],
+  "modifierExtension": [{"url": "http://example.org/x", "valueString": "a"}]
+}

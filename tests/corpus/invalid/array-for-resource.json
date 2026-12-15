@@ -1,0 +1,5 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [{"fullUrl": "http://example.org/fhir/Patient/1", "resource": [{"resourceType": "Patient", "id": "1"}]}]
+}

@@ -57,6 +57,11 @@ var settled = new HashSet<string>
     "invalid/unsupported-resources-in-contained.json UNSUPPORTED_RESOURCE Patient.contained[2]",
     // "String property values can never be empty", even with metadata: https://hl7.org/fhir/R4/json.html
     "invalid/value-and-metadata-errors.json INVALID_PRIMITIVE Patient.name[0].given[0]",
+    // Each item is a string, so an array is an error at its item: https://hl7.org/fhir/R4/json.html#repeat.
+    // It names the whole `given`.
+    "invalid/array-in-array.json INVALID_TYPE Patient.name[1].given[0]",
+    // "Markdown is a string, and subject to the same rules (e.g. length limit)": https://hl7.org/fhir/R4/datatypes.html#markdown
+    "invalid/string-too-long.json INVALID_PRIMITIVE Observation.note[0].text",
 };
 
 var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
@@ -133,12 +138,14 @@ List<(string Key, string Text)> Missed(string file, string expect) =>
 
 // Rules about ids, references and Bundles are validation, so their errors don't count.
 // At the path, or for an unrecognized property, at its parent: `Patient` with "Unrecognized property 'colour'".
-// Its paths have comments, such as `Bundle.entry[0].resource/*Patient/null*/.birthDate`.
+// Its paths have comments, such as `Bundle.entry[0].resource/*Patient/null*/.birthDate`,
+// and name a choice's type: `Observation.value.ofType(string)` is our `Observation.value[x]`.
 static bool Reports(JsonElement issue, string path)
 {
     string[] validation = ["Resource_RES_ID_Missing", "CONTAINED_ORPHAN_DOM3", "bdl-5", "BUNDLE_BUNDLE_ENTRY_FULLURL_REQUIRED"];
     if (validation.Contains(MessageId(issue)) || !issue.TryGetProperty("expression", out var expression)) return false;
     var at = Regex.Replace(expression[0].GetString()!, @"/\*.*?\*/", "");
+    at = Regex.Replace(at, @"\.ofType\(\w+\)", "[x]");
     var dot = path.LastIndexOf('.');
     var name = path[(dot + 1)..].Replace("[x]", "");
     return at == path || (dot > 0 && at == path[..dot] && Text(issue).Contains($"'{name}"));

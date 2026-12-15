@@ -1,0 +1,16 @@
+Bundle
+  type: code = history
+  entry: BackboneElement
+    fullUrl: uri = http://example.org/fhir/Patient/1
+    request: BackboneElement
+      method: code = DELETE
+      url: uri = Patient/1
+      ifNoneMatch: string = W/\"3\"
+      ifModifiedSince: instant = 2019-11-01T09:29:23Z
+      ifMatch: string = W/\"2\"
+      ifNoneExist: string = identifier=1
+    response: BackboneElement
+      status: string = 204
+      location: uri = Patient/1/_history/3
+      etag: string = W/\"3\"
+      lastModified: instant = 2019-11-01T09:29:24Z

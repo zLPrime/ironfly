@@ -1,0 +1,7 @@
+Patient
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: uri = a/b?c#d
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: uri = #d

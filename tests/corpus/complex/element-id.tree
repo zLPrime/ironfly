@@ -1,0 +1,4 @@
+Patient
+  name: HumanName
+    id: string = name_1
+    family: string = Chalmers

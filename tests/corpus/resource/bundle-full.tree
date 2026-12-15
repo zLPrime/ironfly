@@ -1,0 +1,40 @@
+Bundle
+  identifier: Identifier
+    value: string = b1
+  type: code = searchset
+  timestamp: instant = 2019-11-01T09:29:23+11:00
+  total: unsignedInt = 2
+  link: BackboneElement
+    relation: string = self
+    url: uri = http://example.org/fhir/Patient?page=2
+  link: BackboneElement
+    relation: string = next
+    url: uri = http://example.org/fhir/Patient?page=3
+  entry: BackboneElement
+    link: BackboneElement
+      relation: string = alternate
+      url: uri = http://example.org/fhir/Patient/2.html
+    fullUrl: uri = http://example.org/fhir/Patient/2
+    resource: Patient
+      id: id = 2
+    search: BackboneElement
+      mode: code = match
+      score: decimal = 0.50
+  entry: BackboneElement
+    fullUrl: uri = http://example.org/fhir/Bundle/1
+    resource: Bundle
+      id: id = 1
+      type: code = collection
+      entry: BackboneElement
+        fullUrl: uri = http://example.org/fhir/Patient/3
+        resource: Patient
+          id: id = 3
+    search: BackboneElement
+      mode: code = include
+  signature: Signature
+    type: Coding
+      system: uri = urn:iso-astm:E1762-95:2013
+      code: code = 1.2.840.10065.1.12.1.1
+    when: instant = 2019-11-01T09:29:23+11:00
+    who: Reference
+      display: string = Ann
