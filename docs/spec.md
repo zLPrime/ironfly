@@ -121,7 +121,7 @@ pub struct Error { pub category: &'static str, pub path: String, pub message: St
 Each error has a category, a path, and a message. A path counts items from 0: `Bundle.entry[3].resource.name[0].given[1]`.
 Errors come in the order of the JSON.
 
-- **Malformed JSON** stops the parser at once: after it, positions mean nothing.
+- **Malformed JSON** stops the parser at once: after it, positions mean nothing. So does JSON over a [limit](#limits).
 - **An element with an error** isn't checked further, but the elements beside it, and the other items of its array, are.
 - **A resource without a valid `resourceType`** isn't checked at all: without a type, its elements mean nothing.
 - **One error per mistake:** a second choice is `MULTIPLE_CHOICES`, and its value isn't checked.
@@ -129,7 +129,8 @@ Errors come in the order of the JSON.
 
 | Category | Example |
 |---|---|
-| `MALFORMED_JSON` | Bad syntax, a duplicate key, nesting over 100 levels |
+| `MALFORMED_JSON` | Bad syntax, a duplicate key |
+| `TOO_LARGE` | Nesting over 100 levels, or over another [limit](#limits) |
 | `MISSING_RESOURCE_TYPE` | No `resourceType` |
 | `UNSUPPORTED_RESOURCE` | `"resourceType": "Patients"` |
 | `UNKNOWN_ELEMENT` | `favouriteColour` on Patient |
@@ -140,3 +141,18 @@ Errors come in the order of the JSON.
 | `INVALID_CARDINALITY` | An array for `birthDate`, or an object for `name` |
 | `INVALID_PRIMITIVE` | `"birthDate": "yesterday"` |
 | `INVALID_EXTENSION` | No `url` |
+
+## Limits
+
+A short text can need far more memory than its size: without a limit, 10 MB of `0,0,0,...` deep inside extensions took 4.2 GB.
+
+| Limit | Most allowed | Largest of 3,469 real files |
+|---|---|---|
+| Size | 100 MB (100,000,000 bytes) | 57 MB |
+| Values: each object, array, string, number, boolean and null, but not keys | 3,000,000 | 1,341,098 |
+| Nesting | 100 levels | 26 |
+
+The files are Synthea's patients and the official R4 examples.
+JSON over a limit is `TOO_LARGE`, not `MALFORMED_JSON`, as R4 keeps [`too-long`](https://hl7.org/fhir/R4/valueset-issue-type.html) apart from `structure`.
+
+The limits are constants in `src/json.rs`. The caller may be able to set them later.

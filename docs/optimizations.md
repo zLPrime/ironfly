@@ -75,7 +75,7 @@ Read objects and arrays with a serde `Visitor`, which goes through the text once
 
 **Gain:** not measured. It can only save part of the 0.15 s that `json::read` takes.
 
-**Watch for:** numbers must keep their exact text, such as `75.50`, and the limit of 100 levels must stay.
+**Watch for:** numbers must keep their exact text, such as `75.50`, and the limits on nesting and values must stay.
 It makes `serde` a direct dependency, so ask first. `serde_json` already brings it in.
 
 ## Build paths only for errors

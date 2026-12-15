@@ -57,6 +57,7 @@ assert_eq!(errors[1].message, "not a valid date");
 
 - It reads every R4 resource. `meta/r4.txt`, generated from the official definitions, lists what it knows.
 - It parses but doesn't validate: a missing `status` is fine.
+- Text over 100 MB, 3 million values or 100 levels of nesting is `TOO_LARGE`.
 
 ## Use
 

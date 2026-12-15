@@ -33,6 +33,8 @@ Patient
 - **Primitive metadata** goes under its element. Without a value, there is no `=`.
 - **Strings** use JSON escapes, without the quotes.
 
+The limits on size and values have their cases in `tests/limits.rs`, which generates the text: the files would be too large to commit.
+
 ## What to cover
 
 | Area | Cases |

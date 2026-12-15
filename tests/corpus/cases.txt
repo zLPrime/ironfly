@@ -131,8 +131,8 @@ invalid/duplicate-key.json | MALFORMED_JSON | R4 JSON | same value twice
 invalid/duplicate-key-nested.json | MALFORMED_JSON | R4 JSON | inside a name
 invalid/duplicate-key-raw.json | MALFORMED_JSON | R4 JSON | inside a Narrative
 invalid/lone-surrogate.json | MALFORMED_JSON | RFC 8259 | half a Unicode character
-invalid/nesting-101.json | MALFORMED_JSON | Spec | one level too deep
-invalid/nesting-raw.json | MALFORMED_JSON | Spec | too deep inside a Narrative
+invalid/nesting-101.json | TOO_LARGE | Spec | one level too deep
+invalid/nesting-raw.json | TOO_LARGE | Spec | too deep inside a Narrative
 
 # Errors: resource type
 invalid/no-resource-type.json | MISSING_RESOURCE_TYPE | R4 JSON | no resourceType
@@ -279,7 +279,7 @@ invalid/errors-in-entries.json | INVALID_PRIMITIVE Bundle.entry[0].resource.birt
 
 # Errors: what ends the checks
 invalid/duplicate-key-with-errors.json | MALFORMED_JSON | Spec | stops at once
-invalid/nesting-101-with-errors.json | MALFORMED_JSON | Spec | stops at once
+invalid/nesting-101-with-errors.json | TOO_LARGE | Spec | stops at once
 invalid/no-resource-type-with-errors.json | MISSING_RESOURCE_TYPE | Spec | elements of an unknown type aren't checked
 invalid/unknown-resource-with-errors.json | UNSUPPORTED_RESOURCE Patients | Spec | elements of an unknown type aren't checked
 invalid/nested-no-resource-type-with-errors.json | INVALID_TYPE Bundle.entry[0].fullUrl, MISSING_RESOURCE_TYPE Bundle.entry[0].resource, INVALID_PRIMITIVE Bundle.entry[1].resource.birthDate | Spec | the entry's other elements and the other entries are

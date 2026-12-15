@@ -13,7 +13,7 @@ use crate::{
 use std::slice;
 
 pub fn parse(text: &str) -> Result<Resource, Vec<Error>> {
-    let json = json::read(text).map_err(|why| vec![error("MALFORMED_JSON", "", &why)])?;
+    let json = json::read(text).map_err(|e| vec![e])?;
     let mut errors = Vec::new();
     match parse_resource(&json, "", &mut errors) {
         Some(resource) if errors.is_empty() => Ok(resource),
