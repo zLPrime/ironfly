@@ -51,7 +51,7 @@ Patient
 | A nested resource | Parsed as the type its own `resourceType` names |
 
 **Out of scope:** XML, REST, following references, code generation.
-**Later** ([plan](plan.md), phase 4): terminology, FHIRPath, profile validation, writing and patch.
+**Later** ([plan](plan.md), phases 4 and 5): required elements, terminology, FHIRPath, profile validation, writing and patch.
 
 ## Behaviour
 
@@ -61,7 +61,7 @@ Patient
 - **Choices:** `value[x]` takes one alternative and remembers its type.
 - **Repeating elements** are always non-empty arrays and keep their order.
 - **Extensions** need a `url`, kept exactly, plus either a value or nested extensions.
-- **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation.
+- **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation, which comes in stage 16.
 
 ## Reading
 

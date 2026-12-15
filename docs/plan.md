@@ -50,9 +50,14 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 - [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite.
   Done when the crate is ready to publish. Publishing is asked first.
 
-## Phase 4: Later
+## Phase 4: Required elements
 
-Planned after phase 3, in this order, because each needs the one before.
+- [ ] **16. Required elements.** A `validate` step, separate from `parse`, reports each element below its minimum in the R4 definitions, such as `SampledData.origin` (1..1). It needs only the minimums `r4.txt` already holds: no FHIRPath, no terminology.
+  Done when each kind of missing element has a case, and Firely and the validator agree, so the findings settled as "required elements are validation" go.
+
+## Phase 5: Later
+
+Planned after phase 4, in this order, because each needs the one before.
 
 1. **Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. Small code systems that R4 defines itself, such as `administrative-gender`, are checked without one.
 2. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
@@ -70,6 +75,7 @@ Planned after phase 3, in this order, because each needs the one before.
 | `cargo test` output is the report | No separate reporting code |
 | `cargo test` stays offline; downloaded suites are pinned and hashed, not committed | Thousands of files, checked like the validator |
 | A resource or errors, never both | A partial resource would drop input |
+| Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | HAPI comes later, if needed | Firely and the validator come first |
