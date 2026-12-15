@@ -50,7 +50,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 - [ ] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
   Done when every public item is documented and one command reports every suite. Nothing is published or promised.
   - [x] Every public item documented, and kept so by a lint.
-  - [ ] The Rust version the README names checked, set in `Cargo.toml` and tested in CI.
+  - [x] The Rust version the README names checked, set in `Cargo.toml` and tested in CI.
   - [ ] One command that runs every suite and prints a line for each.
   - [ ] The day of fuzzing run or planned.
 

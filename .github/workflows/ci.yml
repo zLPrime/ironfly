@@ -10,3 +10,13 @@ jobs:
       - run: cargo fmt --check
       - run: cargo clippy --locked --all-targets -- -D warnings
       - run: cargo test --locked
+  oldest-rust:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # The version is in Cargo.toml, and the README must name the same.
+      - run: |
+          version=$(sed -n 's/^rust-version = "\(.*\)"$/\1/p' Cargo.toml)
+          grep -F "needs Rust $version." README.md
+          rustup toolchain install "$version" --profile minimal
+          cargo "+$version" test --locked
