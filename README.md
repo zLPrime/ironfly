@@ -75,9 +75,10 @@ cargo test                      # Every case, offline
 dotnet run tests/firely.cs      # The same files through Firely; needs .NET 10
 dotnet run tests/validator.cs   # The HL7 validator; also needs Java 17
 dotnet run tests/examples.cs    # Every official R4 example and Synthea patient, through Ironfly and Firely
+dotnet run tests/fuzz.cs        # Fuzzes the parser for an hour; also needs cargo-fuzz
 dotnet run meta/r4.cs           # Writes meta/r4.txt from the official definitions
 ```
 
 The validator uses the Java whose path you pass after `--`, else one unpacked into `target/validator/java`, else the one on your `PATH`. Java 17 or later is needed: java.com still offers Java 8.
 
-[docs/test-stand.md](docs/test-stand.md) explains the cases, and [how to start the fuzzer](docs/test-stand.md#fuzzing).
+[docs/test-stand.md](docs/test-stand.md) explains the cases and [the fuzzer](docs/test-stand.md#fuzzing).

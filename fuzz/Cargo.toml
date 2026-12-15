@@ -1,4 +1,4 @@
-# Run with `cargo +nightly fuzz run round_trip`. See docs/test-stand.md.
+# Run with `dotnet run tests/fuzz.cs`. See docs/test-stand.md.
 [package]
 name = "ironfly-fuzz"
 version = "0.0.0"
