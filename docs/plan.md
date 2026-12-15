@@ -41,7 +41,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 
 - [x] **11. Test suites from the Internet.** HL7 fhir-test-cases (format, Bundle and structural cases), Synthea, and mutations of valid files.
   Done when every file passes or is settled, through Ironfly, Firely and the validator.
-- [ ] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle.
+- [x] **12. Rules of the specification.** An audit of the R4 pages on JSON, datatypes, resources, elements, extensions and Bundle.
   Done when each rule there has a case in `cases.txt` that names it.
 - [x] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count.
   Done when CI fuzzes nightly, and every limit has a case. A full day of fuzzing is left for a late stage, before the release.

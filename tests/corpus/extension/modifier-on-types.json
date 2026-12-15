@@ -1,0 +1,12 @@
+{
+  "resourceType": "MedicationRequest",
+  "extension": [{"url": "http://example.org/x", "valueTiming": {"modifierExtension": [{"url": "http://example.org/x", "valueString": "a"}]}}],
+  "status": "active",
+  "intent": "order",
+  "medicationCodeableConcept": {"text": "test"},
+  "subject": {"display": "Ann"},
+  "dosageInstruction": [{
+    "modifierExtension": [{"url": "http://example.org/x", "valueString": "b"}],
+    "timing": {"modifierExtension": [{"url": "http://example.org/x", "valueString": "c"}]}
+  }]
+}

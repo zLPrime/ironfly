@@ -1,0 +1,4 @@
+{
+  "resourceType": "Parameters",
+  "parameter": [{"name": "a", "resource": {"active": true, "resourceType": "Patient"}}]
+}

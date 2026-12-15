@@ -1,0 +1,21 @@
+MedicationRequest
+  extension: Extension
+    url: uri = http://example.org/x
+    value[x]: Timing
+      modifierExtension: Extension
+        url: uri = http://example.org/x
+        value[x]: string = a
+  status: code = active
+  intent: code = order
+  medication[x]: CodeableConcept
+    text: string = test
+  subject: Reference
+    display: string = Ann
+  dosageInstruction: Dosage
+    modifierExtension: Extension
+      url: uri = http://example.org/x
+      value[x]: string = b
+    timing: Timing
+      modifierExtension: Extension
+        url: uri = http://example.org/x
+        value[x]: string = c

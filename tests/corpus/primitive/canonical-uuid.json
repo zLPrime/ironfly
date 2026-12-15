@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "meta": {"profile": ["http://example.org/p#A", "urn:uuid:53fefa32-fcbb-4ff8-8a92-55ee120877b7|1.0-RC"]}
+}

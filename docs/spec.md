@@ -61,6 +61,7 @@ Patient
 - **Choices:** `value[x]` takes one alternative and remembers its type.
 - **Repeating elements** are always non-empty arrays and keep their order.
 - **Extensions** need a `url`, kept exactly, plus either a value or nested extensions.
+  The `url` is absolute, such as `http://example.org/x`, and not a URN. Only a part of a complex extension may have a relative one, such as `code`.
 - **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation, which comes in stage 16.
 
 ## Reading
@@ -140,7 +141,7 @@ Errors come in the order of the JSON.
 | `MULTIPLE_CHOICES` | `valueString` and `valueInteger` together |
 | `INVALID_CARDINALITY` | An array for `birthDate`, or an object for `name` |
 | `INVALID_PRIMITIVE` | `"birthDate": "yesterday"` |
-| `INVALID_EXTENSION` | No `url` |
+| `INVALID_EXTENSION` | No `url`, or `"url": "race"` outside a complex extension |
 
 ## Limits
 

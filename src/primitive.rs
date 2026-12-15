@@ -43,16 +43,21 @@ fn is_valid_string(type_name: &str, text: &str) -> bool {
             let uuid = text.strip_prefix("urn:uuid:").unwrap_or_default();
             // A version, query or fragment may follow the UUID, and can have capitals.
             let uuid = uuid.split(['|', '?', '#']).next().unwrap_or_default();
-            no_spaces(text) && !uuid.contains(|c: char| c.is_ascii_uppercase())
+            no_spaces(text) && !has_upper_case(uuid)
         }
+        // "UUIDs SHALL be sent using lowercase letters": https://hl7.org/fhir/R4/datatypes.html#id
         "id" => {
             let allowed = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '.';
-            text.len() <= 64 && text.chars().all(allowed)
+            let is_upper_case_uuid = has_upper_case(text) && is_uuid(&text.to_ascii_lowercase());
+            text.len() <= 64 && text.chars().all(allowed) && !is_upper_case_uuid
         }
         "date" | "dateTime" | "instant" => date_time(type_name, text).is_some(),
         "time" => time(text).is_some(),
         "oid" => oid(text),
-        "uuid" => uuid(text),
+        "uuid" => text.strip_prefix("urn:uuid:").is_some_and(is_uuid),
+        // "SHALL NOT contain Unicode character points below 32", except tabs and line breaks. For a string, it's SHOULD:
+        // https://hl7.org/fhir/R4/datatypes.html#markdown
+        "markdown" if text.contains(|c| c < ' ' && !matches!(c, '\t' | '\r' | '\n')) => false,
         // Its XHTML rules are invariants, which are validation.
         "xhtml" => true,
         _ => text.chars().count() <= 1024 * 1024,
@@ -63,8 +68,25 @@ fn no_spaces(text: &str) -> bool {
     !text.contains(char::is_whitespace)
 }
 
+/// `http` in `http://example.org`, or `None` for a relative URL: https://www.rfc-editor.org/rfc/rfc3986#section-3.1
+pub fn scheme(uri: &str) -> Option<&str> {
+    let (scheme, _) = uri.split_once(':')?;
+    let allowed = |c: char| c.is_ascii_alphanumeric() || matches!(c, '+' | '-' | '.');
+    (scheme.starts_with(|c: char| c.is_ascii_alphabetic()) && scheme.chars().all(allowed))
+        .then_some(scheme)
+}
+
+fn has_upper_case(text: &str) -> bool {
+    text.contains(|c: char| c.is_ascii_uppercase())
+}
+
 /// R4's regex omits `/`, but the text asks for RFC 4648, which has it.
+/// The regex also allows outer spaces, but "primitive types other than string SHALL NOT have" them:
+/// https://hl7.org/fhir/R4/datatypes.html#representations
 fn base64(text: &str) -> bool {
+    if text.trim() != text {
+        return false;
+    }
     let text = text.replace([' ', '\t', '\r', '\n'], "");
     let unpadded = text
         .strip_suffix("==")
@@ -88,11 +110,8 @@ fn oid(text: &str) -> bool {
         && numbers.iter().all(is_number)
 }
 
-/// `urn:uuid:c757873d-ec9a-4326-a141-556f43239520`, in lower case.
-fn uuid(text: &str) -> bool {
-    let Some(hex) = text.strip_prefix("urn:uuid:") else {
-        return false;
-    };
+/// `c757873d-ec9a-4326-a141-556f43239520`, in lower case.
+fn is_uuid(hex: &str) -> bool {
     let lengths: Vec<_> = hex.split('-').map(str::len).collect();
     let is_hex = |b: u8| b.is_ascii_digit() || (b'a'..=b'f').contains(&b);
     lengths == [8, 4, 4, 4, 12] && hex.bytes().all(|b| b == b'-' || is_hex(b))

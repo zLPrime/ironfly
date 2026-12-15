@@ -19,6 +19,10 @@ var settled = new HashSet<string>
     // Exponents are allowed: https://hl7.org/fhir/R4/datatypes.html#decimal
     "primitive/decimal.json",
     "official/observation-decimal.json",
+    // A canonical may have a version appended, also to a UUID: https://hl7.org/fhir/R4/datatypes.html#canonical
+    "primitive/canonical-uuid.json",
+    // "Leap Seconds are allowed": https://hl7.org/fhir/R4/datatypes.html#dateTime
+    "primitive/leap-second.json",
     // A choice is a single element: https://hl7.org/fhir/R4/formats.html#choice
     "invalid/value-and-other-metadata.json",
     // Nulls fill out both arrays: https://hl7.org/fhir/R4/json.html#primitive
@@ -30,10 +34,20 @@ var settled = new HashSet<string>
     "invalid/metadata-on-id.json",
     // So is an extension's url: https://hl7.org/fhir/R4/extension.profile.json
     "invalid/metadata-on-url.json",
+    // "The id element does not have extensions itself": https://hl7.org/fhir/R4/element.html#id
+    "invalid/metadata-on-element-id.json",
     // An xhtml div has no extensions either, and R4's JSON schema has no `_div`: https://hl7.org/fhir/R4/xhtml.profile.json
     "invalid/metadata-on-div.json",
     // Seconds must be provided: https://hl7.org/fhir/R4/datatypes.html#time
     "invalid/time-no-seconds.json",
+    "invalid/date-time-no-seconds.json",
+    // "Markdown content SHALL NOT contain Unicode character points below 32": https://hl7.org/fhir/R4/datatypes.html#markdown
+    "invalid/markdown-control-character.json",
+    // "UUIDs SHALL be sent using lowercase letters": https://hl7.org/fhir/R4/datatypes.html#id
+    "invalid/id-uuid-upper-case.json",
+    // "Primitive types other than string SHALL NOT have leading or trailing whitespace". Firely drops it:
+    // https://hl7.org/fhir/R4/datatypes.html#representations
+    "invalid/base64-outer-space.json",
     // A URI has no spaces: https://hl7.org/fhir/R4/datatypes.html#uri
     "invalid/uri-space.json",
     "invalid/url-space.json",
@@ -43,6 +57,10 @@ var settled = new HashSet<string>
     // Either a value or nested extensions: https://hl7.org/fhir/R4/extensibility.html#extension
     "invalid/extension-no-content.json",
     "invalid/extension-value-and-nested.json",
+    // "The url SHALL be a URL, not a URN", and absolute except in a part of a complex extension:
+    // https://hl7.org/fhir/R4/extensibility.html#extension
+    "invalid/extension-relative-url.json",
+    "invalid/extension-urn.json",
 
     // Where the errors are. A key ending in `paths` is a file where we or Firely find errors in several places.
     // resourceType tells the parser the type, so without a valid one, the elements can't be checked:
@@ -69,6 +87,12 @@ var settled = new HashSet<string>
     "invalid/object-for-primitive.json paths",
     "invalid/empty-extension.json paths",
     "invalid/failed-element-not-checked.json paths",
+    // The same for an element its type doesn't have: https://hl7.org/fhir/R4/extensibility.html#modifierExtension
+    "invalid/domain-elements-on-bundle.json paths",
+    "invalid/modifier-extension-on-types.json paths",
+    // "The contained element SHALL NOT have extensions on it", so this is one unknown element:
+    // https://hl7.org/fhir/R4/references.html#contained. Firely finds it twice, at the Patient and with no path.
+    "invalid/metadata-on-resource.json paths",
     // Nulls fill out both arrays, so arrays of different lengths are one error, and their items aren't checked:
     // https://hl7.org/fhir/R4/json.html#primitive
     "invalid/metadata-length-with-errors.json paths",

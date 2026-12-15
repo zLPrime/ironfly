@@ -1,0 +1,7 @@
+{
+  "resourceType": "Patient",
+  "name": [{"family": "Chalmers", "modifierExtension": [{"url": "http://example.org/x", "valueString": "a"}]}],
+  "birthDate": "1970-03-30",
+  "_birthDate": {"id": "b1", "modifierExtension": [{"url": "http://example.org/x", "valueString": "a"}]},
+  "extension": [{"url": "http://example.org/x", "valueString": "a", "modifierExtension": [{"url": "http://example.org/x", "valueString": "a"}]}]
+}

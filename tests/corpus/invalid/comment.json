@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient", // A comment
+  "active": true
+}
