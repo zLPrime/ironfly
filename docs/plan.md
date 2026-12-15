@@ -45,6 +45,12 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when each rule there has a case in `cases.txt` that names it.
 - [ ] **13. Fuzzing and limits.** Fuzz the parser and the round-trip. Set limits on size, depth and element count.
   Done when a day of fuzzing finds nothing, CI fuzzes nightly, and every limit has a case.
+  - [ ] Size, depth and element count of real files measured. The user chooses the fuzzing tool and the limits.
+  - [ ] Limits in the spec, then a case just inside and one just outside each, then the code.
+  - [ ] Fuzz targets: `parse` never panics or hangs, and what parses round-trips. The valid test files are the seeds.
+  - [ ] Each finding is a case, then fixed.
+  - [ ] CI fuzzes nightly.
+  - [ ] A day of fuzzing finds nothing.
 - [ ] **14. Speed.** Benchmarks for single requests, large Bundles and NDJSON.
   Done when the targets agreed at the start of the stage are met, and CI reports a slowdown.
 - [ ] **15. Release.** API docs, versioning policy, oldest supported Rust in CI, one report of every suite.
