@@ -3,20 +3,10 @@
 // `dotnet run tests/validator.cs`. Prints the HL7 validator's errors for each valid file, each error it misses,
 // and UNSETTLED for one not settled below.
 // Warnings are left out: they give advice, or need a terminology server.
-// Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
-// else the one on your PATH.
 
 #:property PublishAot=false
 #:include check.cs
-
-using System.Diagnostics;
-using System.ComponentModel;
-using System.Security.Cryptography;
-using System.Text.Json;
-using System.Text.RegularExpressions;
-
-const string Url = "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/7.0.10/validator_cli.jar";
-const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37";
+#:include run-validator.cs
 
 // The validator reports an error, but the file belongs in our tests.
 var settled = new HashSet<string>
@@ -61,59 +51,12 @@ var settled = new HashSet<string>
     "invalid/value-and-metadata-errors.json INVALID_PRIMITIVE Patient.name[0].given[0]",
 };
 
-var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
-if (!File.Exists(jar) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(jar))) != Sha256)
-{
-    Console.WriteLine($"Download {Url}\nto {jar}");
-    return 1;
-}
-
-var javaFolder = Path.Combine(Path.GetDirectoryName(jar)!, "java");
-var java = args.FirstOrDefault() ?? Unpacked(javaFolder) ?? "java";
-var javaVersion = JavaVersion(java);
-if (javaVersion < 17)
-{
-    var found = javaVersion == 0 ? "not found" : $"Java {javaVersion}";
-    Console.WriteLine($"The validator needs Java 17 or later, but {java} is {found}.");
-    Console.WriteLine($"Unpack one from https://adoptium.net into {javaFolder}, or pass its path.");
-    return 1;
-}
-
 var cases = Check.Cases();
 var expected = cases.Where(c => c.Expect == "ok").Select(c => c.File).ToList();
 // It finds more errors than we do in these, because it also validates.
 var several = cases.Where(c => c.Expect.Contains(", ")).ToList();
 
-var output = Path.ChangeExtension(jar, ".json");
-File.Delete(output);
-var start = new ProcessStartInfo(java) { WorkingDirectory = Check.Corpus, RedirectStandardOutput = true };
-string[] options = [
-    "-version", "4.0.1", "-output", output,
-    // Use no terminology server, and fetch nothing the files refer to.
-    "-tx", "n/a", "-disable-default-resource-fetcher",
-    // Our files use made-up URLs.
-    "-allow-example-urls=true", "-extension", "http://example.org",
-];
-var arguments = new[] { "-jar", jar }.Concat(expected).Concat(several.Select(c => c.File)).Concat(options);
-foreach (var arg in arguments) start.ArgumentList.Add(arg);
-using var validator = Process.Start(start)!;
-var log = validator.StandardOutput.ReadToEnd();
-validator.WaitForExit();
-
-// Nothing is written if the validator itself fails.
-if (!File.Exists(output))
-{
-    Console.WriteLine(log);
-    return 1;
-}
-using var results = JsonDocument.Parse(File.ReadAllBytes(output));
-var errors = results.RootElement.GetProperty("entry").EnumerateArray()
-    .Select(entry => entry.GetProperty("resource"))
-    .ToDictionary(
-        outcome => Extension(outcome, "operationoutcome-file").Replace('\\', '/'),
-        outcome => outcome.GetProperty("issue").EnumerateArray()
-            .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal")
-            .ToList());
+if (Validator.Run(Check.Corpus, [.. expected, .. several.Select(c => c.File)], args.FirstOrDefault()) is not { } errors) return 1;
 
 var files = expected.Select(file => (file, Findings(file)))
     .Concat(several.Select(c => (c.File, Missed(c.File, c.Expect))))
@@ -122,7 +65,7 @@ return Check.Report(files, settled);
 
 List<(string Key, string Text)> Findings(string file) =>
     errors.TryGetValue(file, out var found)
-        ? [.. found.Select(issue => ($"{file} {MessageId(issue)}", Text(issue)))]
+        ? [.. found.Select(issue => ($"{file} {issue.Id}", issue.Text))]
         : [(file, "not validated")];
 
 // Each of our errors, such as `UNKNOWN_ELEMENT Patient.colour`, that the validator doesn't report.
@@ -134,48 +77,8 @@ List<(string Key, string Text)> Missed(string file, string expect) =>
         : [(file, "not validated")];
 
 // Rules about ids, references and Bundles are validation, so their errors don't count.
-static bool Reports(JsonElement issue, string path)
+static bool Reports(Issue issue, string path)
 {
     string[] validation = ["Resource_RES_ID_Missing", "CONTAINED_ORPHAN_DOM3", "bdl-5", "BUNDLE_BUNDLE_ENTRY_FULLURL_REQUIRED"];
-    if (validation.Contains(MessageId(issue)) || !issue.TryGetProperty("expression", out var expression)) return false;
-    return Check.IsAt(path, expression[0].GetString()!, Text(issue));
+    return !validation.Contains(issue.Id) && Check.IsAt(path, issue.At, issue.Text);
 }
-
-// Such as `target/validator/java/jdk-21.0.13.1+2-jre/bin/java.exe`.
-static string? Unpacked(string folder) =>
-    Directory.Exists(folder)
-        ? Directory.GetDirectories(folder)
-            .Select(jdk => Path.Combine(jdk, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java"))
-            .FirstOrDefault(File.Exists)
-        : null;
-
-// `java -version` prints `openjdk version "21.0.13"`, or `java version "1.8.0_513"` for Java 8.
-// Returns 0 if Java can't be run.
-static int JavaVersion(string java)
-{
-    try
-    {
-        using var process = Process.Start(new ProcessStartInfo(java, "-version") { RedirectStandardError = true })!;
-        var text = process.StandardError.ReadToEnd();
-        process.WaitForExit();
-        var match = Regex.Match(text, @"version ""(?:1\.)?(\d+)");
-        return match.Success ? int.Parse(match.Groups[1].Value) : 0;
-    }
-    catch (Win32Exception)
-    {
-        return 0;
-    }
-}
-
-// Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
-static string MessageId(JsonElement issue) =>
-    Extension(issue, "operationoutcome-message-id").Split('#')[^1];
-
-static string Text(JsonElement issue) => issue.GetProperty("details").GetProperty("text").GetString()!;
-
-// Empty if there is none: an error in the JSON has no message id.
-static string Extension(JsonElement element, string name) =>
-    element.GetProperty("extension").EnumerateArray()
-        .Where(e => e.GetProperty("url").GetString()!.EndsWith('/' + name))
-        .Select(e => e.EnumerateObject().First(p => p.Name.StartsWith("value")).Value.GetString()!)
-        .FirstOrDefault("");

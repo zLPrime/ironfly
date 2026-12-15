@@ -32,8 +32,8 @@ static class Firely
             using var after = JsonDocument.Parse(output.ToArray(), options);
             return Same(before.RootElement, after.RootElement) ? "ok" : $"changed: {after.RootElement}";
         }
-        // Firely can't make a resource of an abstract type, such as DomainResource.
-        catch (Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException)
+        // Firely can't make a resource of an abstract type, such as DomainResource, or write one where a list belongs.
+        catch (Exception e) when (e is JsonException or InvalidOperationException or NotSupportedException or CodedException)
         {
             return "rejected: " + e.Message;
         }

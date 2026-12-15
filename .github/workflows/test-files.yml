@@ -6,6 +6,7 @@ on:
     paths:
       - tests/corpus/**
       - tests/*.cs
+      - tests/mutations.rs
       - meta/**
       - .github/workflows/test-files.yml
       - global.json
@@ -13,6 +14,7 @@ on:
     paths:
       - tests/corpus/**
       - tests/*.cs
+      - tests/mutations.rs
       - meta/**
       - .github/workflows/test-files.yml
       - global.json
@@ -45,14 +47,15 @@ jobs:
           path: |
             target/validator/validator_cli.jar
             ~/.fhir
-          key: validator-${{ hashFiles('tests/validator.cs') }}
+          key: validator-${{ hashFiles('tests/run-validator.cs') }}
       # The script pins the validator by its URL and checks its hash.
       - name: Download the validator
         run: |
-          url=$(sed -n 's/^const string Url = "\(.*\)";$/\1/p' tests/validator.cs)
+          url=$(sed -n 's/^ *const string Url = "\(.*\)";$/\1/p' tests/run-validator.cs)
           mkdir -p target/validator
           test -f target/validator/validator_cli.jar || curl -fsSL -o target/validator/validator_cli.jar "$url"
       - run: dotnet run tests/validator.cs
+      - run: dotnet run tests/mutations.cs
   metadata:
     runs-on: ubuntu-latest
     steps:

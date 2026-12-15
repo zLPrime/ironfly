@@ -37,9 +37,12 @@ static class Suite
         return null;
     }
 
-    public static string Ironfly(params string[] args)
+    public static string Ironfly(params string[] args) => Cargo("corpus", args);
+
+    /// What `cargo test` prints for one test file, given `args`.
+    public static string Cargo(string test, params string[] args)
     {
-        var start = new ProcessStartInfo("cargo", ["test", "--quiet", "--release", "--test", "corpus", "--", .. args])
+        var start = new ProcessStartInfo("cargo", ["test", "--quiet", "--release", "--test", test, "--", .. args])
         {
             WorkingDirectory = Path.GetDirectoryName(Check.Tests),
             RedirectStandardOutput = true,

@@ -1,0 +1,128 @@
+// What `tests/validator.cs`, `tests/synthea.cs` and `tests/mutations.cs` share: running the HL7 validator.
+// Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
+// else the one on your PATH.
+
+using System.ComponentModel;
+using System.Diagnostics;
+using System.Security.Cryptography;
+using System.Text.Json;
+using System.Text.RegularExpressions;
+
+/// An error, such as `ele-1` at `Patient.name[0]`. An error in the JSON has no id, and may have no place.
+record Issue(string Id, string At, string Text);
+
+static class Validator
+{
+    const string Url = "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/7.0.10/validator_cli.jar";
+    const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37";
+
+    /// The errors in each of the files, or null if the validator can't run. Says why, and how far it is.
+    public static Dictionary<string, List<Issue>>? Run(string folder, List<string> files, string? java)
+    {
+        var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
+        if (!File.Exists(jar) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(jar))) != Sha256)
+        {
+            Console.WriteLine($"Download {Url}\nto {jar}");
+            return null;
+        }
+
+        var javaFolder = Path.Combine(Path.GetDirectoryName(jar)!, "java");
+        java ??= Unpacked(javaFolder) ?? "java";
+        var javaVersion = JavaVersion(java);
+        if (javaVersion < 17)
+        {
+            var found = javaVersion == 0 ? "not found" : $"Java {javaVersion}";
+            Console.WriteLine($"The validator needs Java 17 or later, but {java} is {found}.");
+            Console.WriteLine($"Unpack one from https://adoptium.net into {javaFolder}, or pass its path.");
+            return null;
+        }
+
+        // In parts of up to 40 MB, because large files fill the memory.
+        var errors = new Dictionary<string, List<Issue>>();
+        var size = 0L;
+        var parts = files.GroupBy(file => (size += new FileInfo(Path.Combine(folder, file)).Length) / 40_000_000);
+        foreach (var part in parts.SelectMany(part => part.Chunk(1000)))
+        {
+            if (part.Length < files.Count) Console.Error.WriteLine($"{errors.Count} of {files.Count} files validated");
+            if (!Validate(java, jar, folder, part, errors)) return null;
+        }
+        return errors;
+    }
+
+    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors)
+    {
+        // Numbered copies, because on Windows, Java can't open a name with an `í` from its command line.
+        var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
+        for (var i = 0; i < files.Length; i++) File.Copy(Path.Combine(folder, files[i]), Path.Combine(copies, $"{i}.json"));
+        var output = Path.Combine(copies, "output.json");
+        var start = new ProcessStartInfo(java) { WorkingDirectory = copies, RedirectStandardOutput = true };
+        string[] options = [
+            "-version", "4.0.1", "-output", output,
+            // Use no terminology server, and fetch nothing the files refer to.
+            "-tx", "n/a", "-disable-default-resource-fetcher",
+            // Our files use made-up URLs.
+            "-allow-example-urls=true", "-extension", "http://example.org",
+        ];
+        foreach (var arg in new[] { "-Xmx8g", "-jar", jar }.Concat(files.Select((_, i) => $"{i}.json")).Concat(options)) start.ArgumentList.Add(arg);
+        using var validator = Process.Start(start)!;
+        var log = validator.StandardOutput.ReadToEnd();
+        validator.WaitForExit();
+
+        // Nothing is written if the validator itself fails.
+        if (!File.Exists(output))
+        {
+            Console.WriteLine(log);
+            return false;
+        }
+        using var results = JsonDocument.Parse(File.ReadAllBytes(output));
+        Directory.Delete(copies, recursive: true);
+        // For a single file, the result is its outcome, not a Bundle.
+        var outcomes = results.RootElement.TryGetProperty("entry", out var entries)
+            ? entries.EnumerateArray().Select(entry => entry.GetProperty("resource"))
+            : [results.RootElement];
+        foreach (var outcome in outcomes)
+        {
+            var number = files.Length == 1 ? "0" : Path.GetFileNameWithoutExtension(Extension(outcome, "operationoutcome-file"));
+            errors[files[int.Parse(number)]] = [.. outcome.GetProperty("issue").EnumerateArray()
+                .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal")
+                // Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
+                .Select(issue => new Issue(Extension(issue, "operationoutcome-message-id").Split('#')[^1],
+                    issue.TryGetProperty("expression", out var at) ? at[0].GetString()! : "",
+                    issue.GetProperty("details").GetProperty("text").GetString()!))];
+        }
+        return true;
+    }
+
+    // Such as `target/validator/java/jdk-21.0.13.1+2-jre/bin/java.exe`.
+    static string? Unpacked(string folder) =>
+        Directory.Exists(folder)
+            ? Directory.GetDirectories(folder)
+                .Select(jdk => Path.Combine(jdk, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java"))
+                .FirstOrDefault(File.Exists)
+            : null;
+
+    // `java -version` prints `openjdk version "21.0.13"`, or `java version "1.8.0_513"` for Java 8.
+    // Returns 0 if Java can't be run.
+    static int JavaVersion(string java)
+    {
+        try
+        {
+            using var process = Process.Start(new ProcessStartInfo(java, "-version") { RedirectStandardError = true })!;
+            var text = process.StandardError.ReadToEnd();
+            process.WaitForExit();
+            var match = Regex.Match(text, @"version ""(?:1\.)?(\d+)");
+            return match.Success ? int.Parse(match.Groups[1].Value) : 0;
+        }
+        catch (Win32Exception)
+        {
+            return 0;
+        }
+    }
+
+    // Empty if there is none.
+    static string Extension(JsonElement element, string name) =>
+        !element.TryGetProperty("extension", out var extensions) ? "" : extensions.EnumerateArray()
+            .Where(e => e.GetProperty("url").GetString()!.EndsWith('/' + name))
+            .Select(e => e.EnumerateObject().First(p => p.Name.StartsWith("value")).Value.GetString()!)
+            .FirstOrDefault("");
+}

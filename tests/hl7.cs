@@ -61,13 +61,6 @@ var settled = new HashSet<string>
     "shc-bad-1.json Firely",
 };
 
-// The validator's messages about structure: JSON, names, types, arrays and the formats of primitives. The rest is validation.
-var structural = new Regex(
-    "^(Unrecognized property|The property .* (must be|is invalid)|Array cannot be|Object must|Error parsing JSON|Invalid (JSON )?type|"
-    + "Comments are not|A Comma|There is an extra comma|The JSON |Unable to find resourceType|Not a valid|If a date has|"
-    + "The time .* not a valid|The value .* not a valid (Base64|decimal|integer)|The base64 content|Invalid Resource id|id value|"
-    + "OIDs must|UUIDs must|URI values cannot|value |integer value|The code .* whitespace|Primitive types must|Extensions are not allowed|Extension.url is)");
-
 var zip = await Suite.Download("https://github.com/FHIR/fhir-test-cases/releases/download/1.9.1/testcases.zip",
     "0386e33bdf304b1ceba6aa2cb7df31b0b0b07a72cdf184110b9a59afc7c8628b", "fhir-test-cases/testcases.zip");
 if (zip is null) return 1;
@@ -102,7 +95,7 @@ List<(string Key, string Text)> Findings(string file, List<(string At, string Te
         found.Add(($"{file} Firely", $"Ironfly: {why}; Firely: {firely}"));
 
     if (!ours.Success)
-        found.AddRange(validator.Where(e => structural.IsMatch(e.Text)).Select(e => ($"{file} Validator", $"{e.At}: {e.Text}")));
+        found.AddRange(validator.Where(e => Check.Structural.IsMatch(e.Text)).Select(e => ($"{file} Validator", $"{e.At}: {e.Text}")));
     foreach (var error in ours.Success ? ours.Groups[1].Value.Split(", ") : [])
     {
         // Without a path, the whole file is wrong, so any error will do.

@@ -25,3 +25,8 @@ serde_json = { version = "1", features = ["raw_value"] }
 [[test]]
 name = "corpus"
 harness = false
+
+# It can write its files to a folder it is given.
+[[test]]
+name = "mutations"
+harness = false
