@@ -1,4 +1,4 @@
-//! The primitive types and their formats: https://hl7.org/fhir/R4/datatypes.html#primitive
+//! The primitive types and their formats: <https://hl7.org/fhir/R4/datatypes.html#primitive>
 
 use crate::json::{Json, Kind};
 use std::{ops::RangeInclusive, str::FromStr};
@@ -118,18 +118,30 @@ fn is_uuid(hex: &str) -> bool {
 }
 
 /// A `date`, `dateTime` or `instant`, only as precise as its text: `1974-12` has no day.
+///
+/// ```
+/// let patient = ironfly::parse(r#"{"resourceType":"Patient","birthDate":"1974-12"}"#).unwrap();
+/// let date = patient.get("birthDate").unwrap().as_date_time().unwrap();
+/// assert_eq!((date.year, date.month, date.day), (1974, Some(12), None));
+/// ```
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct DateTime<'a> {
+    /// Such as 1974.
     pub year: u16,
+    /// From 1 to 12.
     pub month: Option<u8>,
+    /// From 1 to 31.
     pub day: Option<u8>,
+    /// Always has an offset here.
     pub time: Option<Time<'a>>,
 }
 
 /// `09:30:10.250+01:00` has the fraction `250` and the offset `Some(60)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub struct Time<'a> {
+    /// From 0 to 23.
     pub hour: u8,
+    /// From 0 to 59.
     pub minute: u8,
     /// 60 is a leap second.
     pub second: u8,

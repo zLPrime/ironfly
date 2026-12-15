@@ -24,6 +24,13 @@ impl Resource {
     }
 
     /// The first extension with exactly this `url`.
+    ///
+    /// ```
+    /// let json = r#"{"resourceType":"Patient","extension":[{"url":"http://example.org/pet","valueString":"cat"}]}"#;
+    /// let patient = ironfly::parse(json).unwrap();
+    /// let pet = patient.extension("http://example.org/pet").unwrap();
+    /// assert_eq!(pet.get("value[x]").unwrap().text().unwrap(), "cat");
+    /// ```
     pub fn extension(&self, url: &str) -> Option<&Element> {
         self.extensions(url).next()
     }

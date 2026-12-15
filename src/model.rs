@@ -32,6 +32,14 @@ pub(crate) enum Value {
 }
 
 impl Resource {
+    /// Writes it as compact JSON.
+    ///
+    /// ```
+    /// let json = r#"{"resourceType":"Patient","multipleBirthInteger":2}"#;
+    /// assert_eq!(ironfly::parse(json).unwrap().to_json(), json);
+    /// ```
+    ///
+    /// Every value keeps its exact text. A key may move: `resourceType` comes first, and `_birthDate` after `birthDate`.
     pub fn to_json(&self) -> String {
         let mut fields = vec![format!("\"resourceType\":\"{}\"", self.type_name)];
         fields.extend(json_fields(&self.elements));

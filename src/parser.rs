@@ -12,6 +12,18 @@ use crate::{
 };
 use std::slice;
 
+/// Reads one R4 resource from JSON.
+///
+/// ```
+/// let patient = ironfly::parse(r#"{"resourceType":"Patient","active":true}"#).unwrap();
+/// assert_eq!(patient.resource_type(), "Patient");
+///
+/// let errors = ironfly::parse(r#"{"resourceType":"Patient","active":1,"age":40}"#).unwrap_err();
+/// assert_eq!(errors.len(), 2);
+/// ```
+///
+/// Returns the resource, or every error in the order of the JSON, never both.
+/// Malformed JSON, or a text over a limit, is always the only error.
 pub fn parse(text: &str) -> Result<Resource, Vec<Error>> {
     let json = json::read(text).map_err(|e| vec![e])?;
     let mut errors = Vec::new();

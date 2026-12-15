@@ -5,6 +5,7 @@ edition = "2024"
 publish = false
 
 [lints.rust]
+missing_docs = "warn"
 unsafe_code = "forbid"
 
 # Input must never cause a panic.
