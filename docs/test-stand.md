@@ -137,6 +137,7 @@ On Windows it also needs the C++ AddressSanitizer, a component of the Visual Stu
 
 - **Inputs:** `fuzz/corpus/round_trip` keeps each text that reached new code. The next run goes on from them.
 - **Findings:** the run stops at the first, saves its text in `fuzz/artifacts/round_trip` and prints `FOUND` with its path. Make it a case first, then fix it.
+- **Slow texts:** one that took 10 s or more is saved too, as `slow-unit-…`, and printed as `SLOW`. The run goes on. Time it with the path: if it is fast, the machine was busy, so delete it. Over 10 s is a `timeout-…` finding.
 - **More at once:** start it again in another terminal. They share their inputs.
 
 ## Speed

@@ -65,12 +65,18 @@ fuzzer.WaitForExit();
 if (!isFuzzing)
     return fuzzer.ExitCode;
 
-var found = new DirectoryInfo(findings) is { Exists: true } saved
-    ? saved.GetFiles().Where(f => f.LastWriteTime >= began).ToList()
+var saved = new DirectoryInfo(findings) is { Exists: true } dir
+    ? dir.GetFiles().Where(f => f.LastWriteTime >= began).ToList()
     : [];
-Console.WriteLine($"\n{tried} texts tried in {(DateTime.Now - began).TotalMinutes:0} minutes, {found.Count} findings");
+// libFuzzer saves a text that took 10 s or more as slow-unit-, and goes on. A busy or sleeping machine does it too,
+// and one over -timeout is a finding of its own, timeout-.
+var slow = saved.Where(f => f.Name.StartsWith("slow-unit-")).ToList();
+var found = saved.Except(slow).ToList();
+Console.WriteLine($"\n{tried} texts tried in {(DateTime.Now - began).TotalMinutes:0} minutes, {found.Count} findings, {slow.Count} slow");
 foreach (var file in found)
     Console.WriteLine($"FOUND {file.FullName}");
+foreach (var file in slow)
+    Console.WriteLine($"SLOW  {file.FullName}");
 if (fuzzer.ExitCode != 0 && found.Count == 0 && !isStopped)
     Console.WriteLine("The fuzzer failed, see above. If nightly Rust or cargo-fuzz is missing:\n"
         + "  rustup toolchain install nightly --profile minimal\n  cargo install cargo-fuzz");
