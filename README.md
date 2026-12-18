@@ -70,6 +70,8 @@ It isn't published, so use its path. It needs Rust 1.88.
 ironfly = { path = "../ironfly" }
 ```
 
+`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin.
+
 ## Test
 
 ```sh
