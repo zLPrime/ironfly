@@ -2,6 +2,8 @@
 
 Reads FHIR R4 JSON into a tree and writes it back without losing anything.
 
+Experimental: no releases, no stable API, no support.
+
 ```rust
 let json = r#"{"resourceType":"Observation","status":"final","valueQuantity":{"value":75.50,"unit":"kg"}}"#;
 let resource = ironfly::parse(json).unwrap();
