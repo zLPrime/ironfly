@@ -8,8 +8,17 @@ Test files live in `tests/corpus/`. Each has one line in `cases.txt`:
 # file                  | expect                                                         | source     | checks
 patient/two-names.json  | ok                                                             | R4 Patient | name order
 invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x]                          | R4 Formats | only one value[x]
-invalid/two-errors.json | UNKNOWN_ELEMENT Patient.colour, INVALID_TYPE Patient.active    | Spec       | both reported
+invalid/two-errors.json | UNKNOWN_ELEMENT Patient.colour, INVALID_TYPE Patient.active    | Our spec   | both reported
 ```
+
+The source says where the file comes from:
+
+- **`R4 Patient examples`, `R4 Observation examples`:** an unchanged copy of the official example with the same name, from the [R4 (4.0.1) examples](https://hl7.org/fhir/R4/examples-json.zip) that `tests/examples.cs` pins by hash. These are the files in `official/`.
+- **`R4` and a page, such as `R4 Datatypes`:** written by us for a rule on that page of [R4](https://hl7.org/fhir/R4/), here [datatypes.html](https://hl7.org/fhir/R4/datatypes.html).
+- **`RFC 8259`:** written by us for a rule of [JSON](https://www.rfc-editor.org/rfc/rfc8259) itself.
+- **`Our spec`:** written by us for a choice in [spec.md](spec.md) that R4 leaves open, such as reporting every error, or a limit.
+
+Files outside `tests/corpus/` are downloaded or generated. The sections below say from where.
 
 `cargo test` runs every case, offline:
 
