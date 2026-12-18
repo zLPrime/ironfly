@@ -1,0 +1,27 @@
+{
+  "resourceType": "SubstanceReferenceInformation",
+  "comment": "made up for a test",
+  "gene": [
+    {"geneSequenceOrigin": {"text": "human"}, "gene": {"text": "INS"}, "source": [{"reference": "DocumentReference/1"}]}
+  ],
+  "geneElement": [
+    {"type": {"text": "exon"}, "element": {"value": "e1"}, "source": [{"display": "a paper"}]}
+  ],
+  "classification": [
+    {"domain": {"text": "therapeutic"}, "classification": {"text": "hormone"}, "subtype": [{"text": "peptide"}, {"text": "insulin"}], "source": [{"display": "a book"}]}
+  ],
+  "target": [
+    {
+      "target": {"value": "t1"},
+      "type": {"text": "receptor"},
+      "interaction": {"text": "agonist"},
+      "organism": {"text": "Homo sapiens"},
+      "organismType": {"text": "mammal"},
+      "amountQuantity": {"value": 1.5, "unit": "nmol/L"},
+      "amountType": {"text": "EC50"},
+      "source": [{"display": "a study"}]
+    },
+    {"target": {"value": "t2"}, "amountRange": {"low": {"value": 1}, "high": {"value": 2}}},
+    {"target": {"value": "t3"}, "amountString": "unknown"}
+  ]
+}

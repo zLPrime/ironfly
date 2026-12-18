@@ -1,0 +1,63 @@
+SubstanceSourceMaterial
+  sourceMaterialClass: CodeableConcept
+    text: string = plant
+  sourceMaterialType: CodeableConcept
+    text: string = whole plant
+  sourceMaterialState: CodeableConcept
+    text: string = dried
+  organismId: Identifier
+    value: string = o1
+  organismName: string = Ginkgo biloba
+  parentSubstanceId: Identifier
+    value: string = s1
+  parentSubstanceId: Identifier
+    value: string = s2
+  parentSubstanceName: string = leaf extract
+  parentSubstanceName: string = seed extract
+  countryOfOrigin: CodeableConcept
+    coding: Coding
+      system: uri = urn:iso:std:iso:3166
+      code: code = CN
+  geographicalLocation: string = Zhejiang
+  geographicalLocation: string = Guangxi
+  developmentStage: CodeableConcept
+    text: string = adult
+  fractionDescription: BackboneElement
+    fraction: string = flavonoids
+    materialType: CodeableConcept
+      text: string = extract
+  organism: BackboneElement
+    family: CodeableConcept
+      text: string = Ginkgoaceae
+    genus: CodeableConcept
+      text: string = Ginkgo
+    species: CodeableConcept
+      text: string = biloba
+    intraspecificType: CodeableConcept
+      text: string = cultivar
+    intraspecificDescription: string = none
+    author: BackboneElement
+      authorType: CodeableConcept
+        text: string = species
+      authorDescription: string = L.
+    hybrid: BackboneElement
+      maternalOrganismId: string = m1
+      maternalOrganismName: string = a
+      paternalOrganismId: string = p1
+      paternalOrganismName: string = b
+      hybridType: CodeableConcept
+        text: string = none
+    organismGeneral: BackboneElement
+      kingdom: CodeableConcept
+        text: string = Plantae
+      phylum: CodeableConcept
+        text: string = Ginkgophyta
+      class: CodeableConcept
+        text: string = Ginkgoopsida
+      order: CodeableConcept
+        text: string = Ginkgoales
+  partDescription: BackboneElement
+    part: CodeableConcept
+      text: string = leaf
+    partLocation: CodeableConcept
+      text: string = whole

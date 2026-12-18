@@ -1,0 +1,25 @@
+SubstanceProtein
+  sequenceType: CodeableConcept
+    text: string = peptide
+  numberOfSubunits: integer = 2
+  disulfideLinkage: string = A6-A11
+  disulfideLinkage: string = A7-B7
+  subunit: BackboneElement
+    subunit: integer = 1
+    sequence: string = GIVEQCCTSICSLYQLENYCN
+    length: integer = 21
+    nTerminalModificationId: Identifier
+      system: uri = http://example.org/modifications
+      value: string = m1
+    nTerminalModification: string = acetyl
+    cTerminalModificationId: Identifier
+      system: uri = http://example.org/modifications
+      value: string = m2
+    cTerminalModification: string = amide
+  subunit: BackboneElement
+    subunit: integer = 2
+    sequence: string = FVNQHLCGSHLVEALYLVCGERGFFYTPKT
+    length: integer = 30
+    sequenceAttachment: Attachment
+      contentType: code = text/plain
+      title: string = chain B

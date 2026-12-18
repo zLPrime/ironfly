@@ -24,6 +24,11 @@ resource/contained.json | ok | R4 References | contained resources, number text
 resource/bundle-nested.json | ok | R4 Bundle | contained in an entry, response outcome
 resource/bundle-history.json | ok | R4 Bundle | every request and response element, entries without a resource
 resource/nested-property-order.json | ok | R4 JSON | nested resourceType last
+resource/substance-nucleic-acid.json | ok | R4 SubstanceNucleicAcid | every element, two levels of backbone elements
+resource/substance-polymer.json | ok | R4 SubstancePolymer | every element, SubstanceAmount with each amount[x]
+resource/substance-protein.json | ok | R4 SubstanceProtein | every element, repeating strings
+resource/substance-reference-information.json | ok | R4 SubstanceReferenceInformation | every element, each amount[x]
+resource/substance-source-material.json | ok | R4 SubstanceSourceMaterial | every element, an element named class
 
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /

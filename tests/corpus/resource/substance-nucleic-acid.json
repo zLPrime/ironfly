@@ -1,0 +1,25 @@
+{
+  "resourceType": "SubstanceNucleicAcid",
+  "id": "example",
+  "sequenceType": {"text": "DNA"},
+  "numberOfSubunits": 1,
+  "areaOfHybridisation": "none",
+  "oligoNucleotideType": {"coding": [{"system": "http://example.org/oligo", "code": "antisense"}]},
+  "subunit": [
+    {
+      "subunit": 1,
+      "sequence": "ACGT",
+      "length": 4,
+      "sequenceAttachment": {"contentType": "text/plain", "title": "subunit 1"},
+      "fivePrime": {"text": "5'-OH"},
+      "threePrime": {"text": "3'-OH"},
+      "linkage": [
+        {"connectivity": "3'-5'", "identifier": {"system": "http://example.org/linkages", "value": "l1"}, "name": "phosphodiester", "residueSite": "1-2"},
+        {"connectivity": "3'-5'", "name": "phosphorothioate", "residueSite": "2-3"}
+      ],
+      "sugar": [
+        {"identifier": {"system": "http://example.org/sugars", "value": "dR"}, "name": "2'-deoxyribose", "residueSite": "1-4"}
+      ]
+    }
+  ]
+}

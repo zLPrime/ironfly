@@ -1,0 +1,57 @@
+SubstanceReferenceInformation
+  comment: string = made up for a test
+  gene: BackboneElement
+    geneSequenceOrigin: CodeableConcept
+      text: string = human
+    gene: CodeableConcept
+      text: string = INS
+    source: Reference
+      reference: string = DocumentReference/1
+  geneElement: BackboneElement
+    type: CodeableConcept
+      text: string = exon
+    element: Identifier
+      value: string = e1
+    source: Reference
+      display: string = a paper
+  classification: BackboneElement
+    domain: CodeableConcept
+      text: string = therapeutic
+    classification: CodeableConcept
+      text: string = hormone
+    subtype: CodeableConcept
+      text: string = peptide
+    subtype: CodeableConcept
+      text: string = insulin
+    source: Reference
+      display: string = a book
+  target: BackboneElement
+    target: Identifier
+      value: string = t1
+    type: CodeableConcept
+      text: string = receptor
+    interaction: CodeableConcept
+      text: string = agonist
+    organism: CodeableConcept
+      text: string = Homo sapiens
+    organismType: CodeableConcept
+      text: string = mammal
+    amount[x]: Quantity
+      value: decimal = 1.5
+      unit: string = nmol/L
+    amountType: CodeableConcept
+      text: string = EC50
+    source: Reference
+      display: string = a study
+  target: BackboneElement
+    target: Identifier
+      value: string = t2
+    amount[x]: Range
+      low: Quantity
+        value: decimal = 1
+      high: Quantity
+        value: decimal = 2
+  target: BackboneElement
+    target: Identifier
+      value: string = t3
+    amount[x]: string = unknown

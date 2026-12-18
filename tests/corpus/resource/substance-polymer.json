@@ -1,0 +1,38 @@
+{
+  "resourceType": "SubstancePolymer",
+  "class": {"coding": [{"system": "http://example.org/polymer-class", "code": "homopolymer"}]},
+  "geometry": {"text": "linear"},
+  "copolymerConnectivity": [{"text": "random"}, {"text": "block"}],
+  "modification": ["acetylated", "sulfated"],
+  "monomerSet": [
+    {
+      "ratioType": {"text": "mole ratio"},
+      "startingMaterial": [
+        {
+          "material": {"text": "ethylene oxide"},
+          "type": {"text": "monomer"},
+          "isDefining": true,
+          "amount": {"amountQuantity": {"value": 0.50, "unit": "mol"}, "amountText": "about half"}
+        }
+      ]
+    }
+  ],
+  "repeat": [
+    {
+      "numberOfUnits": 1,
+      "averageMolecularFormula": "C2H4O",
+      "repeatUnitAmountType": {"text": "average"},
+      "repeatUnit": [
+        {
+          "orientationOfPolymerisation": {"text": "head-tail"},
+          "repeatUnit": "-CH2CH2O-",
+          "amount": {"amountRange": {"low": {"value": 100}, "high": {"value": 200}}},
+          "degreeOfPolymerisation": [{"degree": {"text": "average"}, "amount": {"amountString": "150"}}],
+          "structuralRepresentation": [
+            {"type": {"text": "SMILES"}, "representation": "C(CO)O", "attachment": {"contentType": "text/plain", "title": "structure"}}
+          ]
+        }
+      ]
+    }
+  ]
+}

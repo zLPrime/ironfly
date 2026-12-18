@@ -1,0 +1,38 @@
+SubstanceNucleicAcid
+  id: id = example
+  sequenceType: CodeableConcept
+    text: string = DNA
+  numberOfSubunits: integer = 1
+  areaOfHybridisation: string = none
+  oligoNucleotideType: CodeableConcept
+    coding: Coding
+      system: uri = http://example.org/oligo
+      code: code = antisense
+  subunit: BackboneElement
+    subunit: integer = 1
+    sequence: string = ACGT
+    length: integer = 4
+    sequenceAttachment: Attachment
+      contentType: code = text/plain
+      title: string = subunit 1
+    fivePrime: CodeableConcept
+      text: string = 5'-OH
+    threePrime: CodeableConcept
+      text: string = 3'-OH
+    linkage: BackboneElement
+      connectivity: string = 3'-5'
+      identifier: Identifier
+        system: uri = http://example.org/linkages
+        value: string = l1
+      name: string = phosphodiester
+      residueSite: string = 1-2
+    linkage: BackboneElement
+      connectivity: string = 3'-5'
+      name: string = phosphorothioate
+      residueSite: string = 2-3
+    sugar: BackboneElement
+      identifier: Identifier
+        system: uri = http://example.org/sugars
+        value: string = dR
+      name: string = 2'-deoxyribose
+      residueSite: string = 1-4

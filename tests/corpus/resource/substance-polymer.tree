@@ -1,0 +1,54 @@
+SubstancePolymer
+  class: CodeableConcept
+    coding: Coding
+      system: uri = http://example.org/polymer-class
+      code: code = homopolymer
+  geometry: CodeableConcept
+    text: string = linear
+  copolymerConnectivity: CodeableConcept
+    text: string = random
+  copolymerConnectivity: CodeableConcept
+    text: string = block
+  modification: string = acetylated
+  modification: string = sulfated
+  monomerSet: BackboneElement
+    ratioType: CodeableConcept
+      text: string = mole ratio
+    startingMaterial: BackboneElement
+      material: CodeableConcept
+        text: string = ethylene oxide
+      type: CodeableConcept
+        text: string = monomer
+      isDefining: boolean = true
+      amount: SubstanceAmount
+        amount[x]: Quantity
+          value: decimal = 0.50
+          unit: string = mol
+        amountText: string = about half
+  repeat: BackboneElement
+    numberOfUnits: integer = 1
+    averageMolecularFormula: string = C2H4O
+    repeatUnitAmountType: CodeableConcept
+      text: string = average
+    repeatUnit: BackboneElement
+      orientationOfPolymerisation: CodeableConcept
+        text: string = head-tail
+      repeatUnit: string = -CH2CH2O-
+      amount: SubstanceAmount
+        amount[x]: Range
+          low: Quantity
+            value: decimal = 100
+          high: Quantity
+            value: decimal = 200
+      degreeOfPolymerisation: BackboneElement
+        degree: CodeableConcept
+          text: string = average
+        amount: SubstanceAmount
+          amount[x]: string = 150
+      structuralRepresentation: BackboneElement
+        type: CodeableConcept
+          text: string = SMILES
+        representation: string = C(CO)O
+        attachment: Attachment
+          contentType: code = text/plain
+          title: string = structure

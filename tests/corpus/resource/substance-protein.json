@@ -1,0 +1,23 @@
+{
+  "resourceType": "SubstanceProtein",
+  "sequenceType": {"text": "peptide"},
+  "numberOfSubunits": 2,
+  "disulfideLinkage": ["A6-A11", "A7-B7"],
+  "subunit": [
+    {
+      "subunit": 1,
+      "sequence": "GIVEQCCTSICSLYQLENYCN",
+      "length": 21,
+      "nTerminalModificationId": {"system": "http://example.org/modifications", "value": "m1"},
+      "nTerminalModification": "acetyl",
+      "cTerminalModificationId": {"system": "http://example.org/modifications", "value": "m2"},
+      "cTerminalModification": "amide"
+    },
+    {
+      "subunit": 2,
+      "sequence": "FVNQHLCGSHLVEALYLVCGERGFFYTPKT",
+      "length": 30,
+      "sequenceAttachment": {"contentType": "text/plain", "title": "chain B"}
+    }
+  ]
+}

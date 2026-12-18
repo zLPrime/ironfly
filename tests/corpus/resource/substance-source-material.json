@@ -1,0 +1,36 @@
+{
+  "resourceType": "SubstanceSourceMaterial",
+  "sourceMaterialClass": {"text": "plant"},
+  "sourceMaterialType": {"text": "whole plant"},
+  "sourceMaterialState": {"text": "dried"},
+  "organismId": {"value": "o1"},
+  "organismName": "Ginkgo biloba",
+  "parentSubstanceId": [{"value": "s1"}, {"value": "s2"}],
+  "parentSubstanceName": ["leaf extract", "seed extract"],
+  "countryOfOrigin": [{"coding": [{"system": "urn:iso:std:iso:3166", "code": "CN"}]}],
+  "geographicalLocation": ["Zhejiang", "Guangxi"],
+  "developmentStage": {"text": "adult"},
+  "fractionDescription": [{"fraction": "flavonoids", "materialType": {"text": "extract"}}],
+  "organism": {
+    "family": {"text": "Ginkgoaceae"},
+    "genus": {"text": "Ginkgo"},
+    "species": {"text": "biloba"},
+    "intraspecificType": {"text": "cultivar"},
+    "intraspecificDescription": "none",
+    "author": [{"authorType": {"text": "species"}, "authorDescription": "L."}],
+    "hybrid": {
+      "maternalOrganismId": "m1",
+      "maternalOrganismName": "a",
+      "paternalOrganismId": "p1",
+      "paternalOrganismName": "b",
+      "hybridType": {"text": "none"}
+    },
+    "organismGeneral": {
+      "kingdom": {"text": "Plantae"},
+      "phylum": {"text": "Ginkgophyta"},
+      "class": {"text": "Ginkgoopsida"},
+      "order": {"text": "Ginkgoales"}
+    }
+  },
+  "partDescription": [{"part": {"text": "leaf"}, "partLocation": {"text": "whole"}}]
+}
