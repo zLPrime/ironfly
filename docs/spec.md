@@ -51,7 +51,7 @@ Patient
 | A nested resource | Parsed as the type its own `resourceType` names |
 
 **Out of scope:** XML, REST, following references, code generation.
-**Later** ([plan](plan.md), phases 4 and 5): required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, writing and patch.
+**Later** ([plan](plan.md), phases 5 and 6): required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
 
 ## Behaviour
 
@@ -62,7 +62,7 @@ Patient
 - **Repeating elements** are always non-empty arrays and keep their order.
 - **Extensions** need a `url`, kept exactly, plus either a value or nested extensions.
   The `url` is absolute, such as `http://example.org/x`, and not a URN. Only a part of a complex extension may have a relative one, such as `code`.
-- **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation, which comes in stage 16.
+- **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation, which comes in stage 17.
 
 ## Reading
 
@@ -109,6 +109,71 @@ pub struct Time<'a> { hour: u8, minute: u8, second: u8, fraction: &'a str, offse
 - An item with only metadata, such as a `null` in `given` filled by `_given`, has no `text()`.
 - A date written with JSON escapes, such as `"\u0032015"`, has no `as_date_time()` or `as_time()`, as `Time` borrows its fraction from the JSON text. Its `text()` is right.
 - Names are R4's, not resource-specific helpers: a gateway finds the patient with `get("subject")` or `get("patient")` itself.
+
+## Creating and editing
+
+Proposed in stage 16, not built yet.
+
+```rust
+let mut patient = Resource::new("Patient")?;
+patient.set("birthDate", "1974-12-25")?;
+patient.add("name", Object::new().with("family", "Chalmers").with("given", ["Peter", "James"]))?;
+patient.set("name[0].given[1]", "Jim")?;               // Replaces James
+patient.set("meta.lastUpdated", "2026-12-22T09:30:10Z")?; // Creates meta
+patient.remove("name[0].given[0]")?;
+
+patient.set("birthDate", "yesterday")  // Err: Patient.birthDate INVALID_PRIMITIVE. It is still 1974-12-25
+```
+
+Each edit makes the checks `parse` makes, and works in full or changes nothing. So a resource is as valid after an edit as after `parse`.
+
+```rust
+impl Resource { // Also Clone, to keep the original
+    fn new(type_name: &str) -> Result<Resource, Vec<Error>>;                          // Without elements
+    fn set(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // Creates or replaces
+    fn add(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // One more item of a repeating element
+    fn remove(&mut self, path: &str) -> Result<bool, Vec<Error>>;                     // false if it wasn't there
+}
+
+/// The elements of a complex value, such as a HumanName.
+impl Object {
+    fn new() -> Object;
+    fn with(self, name: &str, value: impl Into<Input>) -> Object;
+}
+
+/// From &str, String, bool, i32, Object, Resource, and a Vec or array of one of them.
+pub struct Input { .. }
+```
+
+**Paths** are those of errors, without the type: `name[0].given[1]`, or `entry[3].resource.birthDate` inside a nested resource.
+
+- A missing parent is created if it doesn't repeat, such as `meta`. An item must exist: `name[0].family` on a Patient without names is `INVALID_CARDINALITY`.
+- A repeating element without an index means all its items: `set` takes an array, and `remove` removes them all.
+- `add` on an element that doesn't repeat, such as `birthDate`, is `INVALID_CARDINALITY`.
+- A new choice needs its type, such as `valueQuantity`. `value[x]` finds the one that is there.
+
+**Values**
+
+- Text works for every primitive, just as `text()` returns it: `"75.50"` for a decimal, `"true"` for a boolean. `bool` and `i32` work only for their own types, and `i32` for a decimal.
+  There is no `f64`: it would turn `75.50` into `75.5`.
+- The same name twice in an `Object` is `MALFORMED_JSON`, like a duplicate key.
+- An `Object` for a primitive is its metadata, as `children()` reads it. There is no `_birthDate` and no `null`:
+
+```rust
+patient.add("birthDate.extension", Object::new()
+    .with("url", "http://hl7.org/fhir/StructureDefinition/patient-birthTime")
+    .with("valueDateTime", "1974-12-25T14:35:45-05:00"))?;
+```
+
+**What an edit replaces**
+
+- `set` on a primitive replaces its value and keeps its metadata, or the reverse for an `Object`.
+- `set` on anything else replaces all of it: a complex element, every item of an array, or a choice of another type, such as `valueString` over `valueQuantity`.
+- Removing the last element inside another is `EMPTY_ELEMENT`: remove the outer one instead.
+
+**Limits:** nesting over 100 levels is `TOO_LARGE`. Size and the number of values aren't checked, as each edit would have to count the whole resource. So `parse` may refuse the JSON of a resource grown past them.
+
+There is no `get_mut`: two elements reached that way could be swapped, such as a `status` with a `gender`, without any check.
 
 ## Errors
 
