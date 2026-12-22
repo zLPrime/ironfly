@@ -14,6 +14,7 @@ Write "not measured" rather than guess the gain. When one is done, delete its se
 | [Scan the text once](#scan-the-text-once) | Time | Not measured; reading JSON is 58% of parsing |
 | [Build paths only for errors](#build-paths-only-for-errors) | Time | Not measured |
 | [Write into one string](#write-into-one-string) | Time | Not measured |
+| [Find an item without counting](#find-an-item-without-counting) | Time | At most 0.3 s of adding 10,000 entries |
 
 ## How the numbers were measured
 
@@ -103,3 +104,18 @@ Pass one `&mut String` down, and add to its end.
 **Gain:** not measured. Writing the Bundle takes 0.10 s today.
 
 **Watch for:** nothing known. The round-trip tests cover it.
+
+## Find an item without counting
+
+`bundle.add("entry", ...)` walks over every entry to find the last one. So each entry added makes the next one slower:
+
+| Entries | Added one by one | Set at once, as a `Vec` |
+|---|---|---|
+| 10,000 | 0.3 s | 0.01 s |
+| 20,000 | 1.5 to 1.8 s | 0.02 s |
+
+Search from the end in `Parent::change`, and count the items only for an error or an index.
+
+**Gain:** not measured. At most the difference between the columns.
+
+**Watch for:** `add` must still put an item beside the others when another element follows them. `tests/edit.rs` checks it.

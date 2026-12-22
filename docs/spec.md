@@ -1,6 +1,6 @@
 # Spec
 
-Ironfly is a Rust library that reads FHIR R4 (4.0.1) JSON into a generic resource tree and writes it back without losing anything.
+Ironfly is a Rust library that reads FHIR R4 (4.0.1) JSON into a generic resource tree, creates and edits such trees, and writes them back without losing anything.
 
 ```json
 {
@@ -112,8 +112,6 @@ pub struct Time<'a> { hour: u8, minute: u8, second: u8, fraction: &'a str, offse
 
 ## Creating and editing
 
-Proposed in stage 16, not built yet.
-
 ```rust
 let mut patient = Resource::new("Patient")?;
 patient.set("birthDate", "1974-12-25")?;
@@ -151,6 +149,7 @@ pub struct Input { .. }
 - A repeating element without an index means all its items: `set` takes an array, and `remove` removes them all.
 - `add` on an element that doesn't repeat, such as `birthDate`, is `INVALID_CARDINALITY`.
 - A new choice needs its type, such as `valueQuantity`. `value[x]` finds the one that is there.
+- A path into a choice of another type, such as `valuePeriod.start` where there is a `valueQuantity`, is `MULTIPLE_CHOICES`.
 
 **Values**
 
@@ -169,7 +168,8 @@ patient.add("birthDate.extension", Object::new()
 
 - `set` on a primitive replaces its value and keeps its metadata, or the reverse for an `Object`.
 - `set` on anything else replaces all of it: a complex element, every item of an array, or a choice of another type, such as `valueString` over `valueQuantity`.
-- Removing the last element inside another is `EMPTY_ELEMENT`: remove the outer one instead.
+- Removing the last element inside another is `EMPTY_ELEMENT`: remove the outer one instead. A resource may be empty, and a primitive with a value needs no metadata.
+- Removing an extension's `url` or only value is `INVALID_EXTENSION`.
 
 **Limits:** nesting over 100 levels is `TOO_LARGE`. Size and the number of values aren't checked, as each edit would have to count the whole resource. So `parse` may refuse the JSON of a resource grown past them.
 

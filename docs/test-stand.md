@@ -109,6 +109,16 @@ The test cases record what the validator found, so it doesn't run. Only its erro
 `cargo test` expects exactly the matching error, at its path. A new valid file is broken too, without a line in `cases.txt`.
 `dotnet run tests/mutations.cs` checks that Firely rejects each, and that the validator reports it at the same place.
 
+## Building and editing
+
+```text
+Patient.name[0].given[1]   ->   remove it: what is left parses, or it is an error and nothing changed
+```
+
+`tests/rebuild.rs` builds each valid test file again from code, and expects the same JSON.
+It also removes each element and item, one at a time, and sets a few elements below each, most of which don't fit there.
+`tests/edit.rs` has the cases for the rest of the [spec](spec.md#creating-and-editing).
+
 ## Fuzzing
 
 A fuzzer mutates the test files into new texts, and keeps those that reach new code.
