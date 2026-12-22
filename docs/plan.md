@@ -60,7 +60,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   - [x] Proposal: the API in the spec's [Typed classes](spec.md#typed-classes) section.
   - [ ] Review of the proposal.
   - [ ] Usage tests.
-  - [ ] The crate, its generator, and reading.
+  - [ ] The crate, its generator, and reading, with a class for each kind of primitive.
   - [ ] `Resource::from_object`, and `New`.
   - [ ] `Edit` and `Many`.
   - [ ] CI for both crates, and an example in the README.

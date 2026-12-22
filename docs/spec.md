@@ -182,6 +182,8 @@ Proposed for stage 17, not built yet. A separate crate, `ironfly-typed`, with a 
 ```rust
 let patient = Patient::read(&resource)?;               // None if it is another type
 patient.birth_date()?.text()                           // Some("1974-12-25")
+patient.birth_date()?.value()?.year                    // 1974
+patient.active()?.value()                              // Some(true)
 for name in patient.name() { name.family()?.text(); }
 match observation.value()? {
     ObservationValue::Quantity(quantity) => quantity.value()?.text(), // Some("75.50")
@@ -199,27 +201,28 @@ patient.name().at(0).given().at(1).set("Jim")?;
 patient.name().add(HumanName::new().text("Pete"))?;
 patient.active().remove()?;
 
-patient.birth_dat()                                    // Doesn't compile, nor do the next two
+patient.birth_dat()                                    // Doesn't compile, nor do the next three
+patient.birth_date()?.as_bool()
 patient.active().set("yes")
 patient.birth_date().add("1974")                       // It doesn't repeat
 ```
 
-A class holds no data: `Patient` points at a `Resource`, and `HumanName` at an `Element`. So both ways work on the same resource, with the same checks.
+A class holds no data: `Patient` points at a `Resource`, and `HumanName` or `Date` at an `Element`. So both ways work on the same resource, with the same checks.
 
 ```rust
 impl<'a> Patient<'a> {                                  // Generated, as is each method named after an element
     fn read(resource: &'a Resource) -> Option<Patient<'a>>;
     fn generic(&self) -> &'a Resource;                  // For extension(url), or walking every element
-    fn birth_date(&self) -> Option<&'a Element>;        // A primitive
+    fn birth_date(&self) -> Option<Date<'a>>;
     fn name(&self) -> impl Iterator<Item = HumanName<'a>>;
-    fn deceased(&self) -> Option<PatientDeceased<'a>>;  // A choice: Boolean(&Element) or DateTime(&Element)
+    fn deceased(&self) -> Option<PatientDeceased<'a>>;  // A choice: Boolean(Boolean) or DateTime(Date)
     fn new() -> New<Patient>;
     fn edit(resource: impl Into<Edit<Resource>>) -> Option<Edit<Patient>>; // From &mut Resource, or a nested one
 }
 
 /// A new value: one method for each element, and for each type of a choice, such as `deceased_boolean`.
 impl New<Patient> {
-    fn birth_date(self, value: impl ValueOf<Text>) -> Self;
+    fn birth_date(self, value: impl ValueOf<Date>) -> Self;
     fn build(self) -> Result<Resource, Vec<Error>>;     // Only on resources
 }
 
@@ -238,9 +241,7 @@ impl<T> Many<T> {
 }
 ```
 
-- **Primitives** are read as the generic `Element`, so `extension(url)` works, and an item that is `null` in the JSON has no `text()`.
-  The compiler can't tell that `as_bool()` on a date is always `None`.
-- **Values:** `bool` for a boolean, `i32` for the integer types, text for the rest, and either text or `i32` for a decimal. A `New<HumanName>` fits only a HumanName.
+- **Values:** a `New<HumanName>` fits only a HumanName, and each primitive takes what the table below shows.
   An `Object` fits any primitive, as its metadata. `patient.birth_date().extension()` edits it too.
 - **Checked only when it runs:** formats, such as `"yesterday"` for a date, whether an item exists, and one type for each choice.
 - **Names:** `birthDate` is `birth_date`, `type` is `r#type`, and `Patient.contact` is `PatientContact`.
@@ -249,19 +250,35 @@ impl<T> Many<T> {
 - **Nested resources** are read as the generic `Resource`: `Patient::read(entry.resource()?)`. To edit one: `Patient::edit(bundle.entry().at(0).resource())`.
 - **Codes** are text until stage 19.
 
+Primitives share six classes:
+
+| Class | For | Reads | Takes |
+|---|---|---|---|
+| `Text` | `string`, `code`, `uri` and the other text types | | text |
+| `Boolean` | `boolean` | `value()`: `bool` | `bool` |
+| `Integer` | `integer`, `positiveInt`, `unsignedInt` | `value()`: `i32` | `i32` |
+| `Decimal` | `decimal` | `as_f64()`, not `value()`, as it isn't exact | text, `i32` |
+| `Date` | `date`, `dateTime`, `instant` | `value()`: `DateTime` | text |
+| `TimeOfDay` | `time` | `value()`: `Time` | text |
+
+- Each also has `text()`, the exact text, and `extension()` and `generic()` like any class.
+- An item that is `null` in the JSON is still there: it has no `text()` or `value()`, but its extensions can be read.
+- A date written with JSON escapes has no `value()`, as in [Reading](#reading).
+
 `build` needs one addition to the generic API: `Resource::from_object("Patient", object)`, which reports every error at once.
 
 ### From `r4.txt` to classes
 
 ```text
 Patient  DomainResource
-  birthDate    0..1  date                fn birth_date(&self) -> Option<&'a Element> { self.0.get("birthDate") }
+  birthDate    0..1  date                fn birth_date(&self) -> Option<Date<'a>> { self.0.get("birthDate").map(Date) }
   name         0..*  HumanName           fn name(&self) -> impl Iterator<Item = HumanName<'a>> { self.0.all("name").map(HumanName) }
-  deceased[x]  0..1  boolean dateTime    enum PatientDeceased<'a> { Boolean(&'a Element), DateTime(&'a Element) }
+  deceased[x]  0..1  boolean dateTime    enum PatientDeceased<'a> { Boolean(Boolean<'a>), DateTime(Date<'a>) }
 ```
 
 The crate's `build.rs` writes them each time `r4.txt` changes, before the compiler runs. It reads the file with the parser's own `src/meta.rs`, so both agree on what R4 is.
-The generated file isn't committed. `cargo doc --open -p ironfly-typed` shows the classes.
+The file is the same each time, byte for byte, and isn't committed.
+The six primitive classes, `New`, `Edit` and `Many` are written by hand. `cargo doc --open -p ironfly-typed` shows the classes.
 
 ## Errors
 
