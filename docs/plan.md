@@ -50,7 +50,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 - [x] **15. Wrap-up.** API docs, a CI build with the Rust version the README names, one report of every suite.
   Done when every public item is documented and one command reports every suite. Nothing is published or promised.
 
-## Phase 4: Creating and editing
+## Phase 4: Creating, editing and typed classes
 
 - [ ] **16. Creating and editing.** Create a resource in code, or change a parsed one, with the checks `parse` makes. The team reviews the API before it is built.
   Done when usage tests for creating and editing pass, and Firely accepts the resources they write.
@@ -63,14 +63,17 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   - [ ] `add` and `remove`.
   - [ ] Primitive metadata and extensions.
   - [ ] README: an example.
+- [ ] **17. Typed classes.** `observation.status()`, checked by the compiler, in a separate optional crate generated from `r4.txt`. The team reviews the API before it is built.
+  Each class only wraps the generic `Resource` or `Element`, so both ways work on the same data. Codes stay text: enums need the code lists of stage 19.
+  Done when every R4 type has a class, the usage tests for reading and editing also pass with classes, and none hides a primitive's extensions or skips a `null`.
 
 ## Phase 5: Base R4 validation
 
 Checks that need only the official R4 definitions, run by `validate`: no FHIRPath, no terminology server.
 
-- [ ] **17. Required elements.** A `validate` step, separate from `parse`, reports each element below its minimum in the R4 definitions, such as `SampledData.origin` (1..1). It uses the minimums `r4.txt` already holds.
+- [ ] **18. Required elements.** A `validate` step, separate from `parse`, reports each element below its minimum in the R4 definitions, such as `SampledData.origin` (1..1). It uses the minimums `r4.txt` already holds.
   Done when each kind of missing element has a case, and Firely and the validator agree, so the findings settled as "required elements are validation" go.
-- [ ] **18. Reference targets and R4's own codes.** The generator adds to `r4.txt` what each `Reference` may point to, such as `Reference(Patient | Group)`, and the codes of each required binding whose code list R4 defines in full, such as `administrative-gender`.
+- [ ] **19. Reference targets and R4's own codes.** The generator adds to `r4.txt` what each `Reference` may point to, such as `Reference(Patient | Group)`, and the codes of each required binding whose code list R4 defines in full, such as `administrative-gender`.
   `validate` reports `"reference": "Medication/1"` where only Patient or Group is allowed, when `reference` or `type` tells the type, and `"gender": "M"`.
   Done when each kind of reference and each such binding has a case, and every difference with Firely and the validator is settled.
 
@@ -99,6 +102,7 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | `cargo test` stays offline; downloaded suites are pinned and hashed, not committed | Thousands of files, checked like the validator |
 | A resource or errors, never both | A partial resource would drop input |
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
+| Typed classes wrap the generic tree, in their own crate | One parser, writer and set of checks, no resource names in `src/`, and generic users don't compile them |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |

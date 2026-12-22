@@ -50,8 +50,8 @@ Patient
 | Not in R4 | `UNKNOWN_ELEMENT` |
 | A nested resource | Parsed as the type its own `resourceType` names |
 
-**Out of scope:** XML, REST, following references, code generation.
-**Later** ([plan](plan.md), phases 5 and 6): required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
+**Out of scope:** XML, REST, following references.
+**Later** ([plan](plan.md), phases 4 to 6): typed classes, required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
 
 ## Behaviour
 
@@ -62,7 +62,7 @@ Patient
 - **Repeating elements** are always non-empty arrays and keep their order.
 - **Extensions** need a `url`, kept exactly, plus either a value or nested extensions.
   The `url` is absolute, such as `http://example.org/x`, and not a URN. Only a part of a complex extension may have a relative one, such as `code`.
-- **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation, which comes in stage 17.
+- **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation, which comes in stage 18.
 
 ## Reading
 
