@@ -87,15 +87,17 @@ fn json_field<'a>(
     name: &str,
     values: impl Iterator<Item = Option<&'a Value>> + Clone,
 ) -> Option<String> {
-    let is_absent = values.clone().all(|v| v.is_none());
+    if values.clone().all(|v| v.is_none()) {
+        return None;
+    }
     let values: Vec<_> = values
-        .map(|v| v.map_or("null".into(), Value::to_json))
+        .map(|v| v.map_or_else(|| "null".into(), Value::to_json))
         .collect();
     let mut text = values.join(",");
     if definition.repeats {
         text = format!("[{text}]");
     }
-    (!is_absent).then(|| format!("\"{name}\":{text}"))
+    Some(format!("\"{name}\":{text}"))
 }
 
 impl Value {
