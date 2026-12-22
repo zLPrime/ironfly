@@ -25,3 +25,20 @@ fn a_new_resource_needs_a_type_of_r4() {
         assert_eq!(errors(Resource::new(name)), [expected]);
     }
 }
+
+#[test]
+fn set_replaces_a_value_or_a_choice_of_another_type() {
+    let mut patient = Resource::new("Patient").unwrap();
+    patient.set("gender", "male").unwrap();
+    patient.set("deceasedBoolean", true).unwrap();
+    patient.set("gender", "female").unwrap();
+    patient.set("deceasedDateTime", "2015-02").unwrap();
+
+    let expected = r#"{"resourceType":"Patient","gender":"female","deceasedDateTime":"2015-02"}"#;
+    assert_eq!(patient.to_json(), expected);
+    assert_eq!(
+        errors(patient.set("birthDate", "yesterday")),
+        ["INVALID_PRIMITIVE Patient.birthDate"]
+    );
+    assert_eq!(patient.to_json(), expected);
+}

@@ -57,7 +57,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   - [x] Proposal: the API in the spec's [Creating and editing](spec.md#creating-and-editing) section.
   - [x] Review of the proposal.
   - [ ] Usage tests, written before the code of each step below.
-  - [ ] `Resource::new`, and `set` for primitives.
+  - [x] `Resource::new`, and `set` for primitives.
   - [ ] `Object`, arrays and nested resources.
   - [ ] Paths into elements and items.
   - [ ] `add` and `remove`.

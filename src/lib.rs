@@ -1,6 +1,7 @@
 #![doc = include_str!("../README.md")]
 
 mod edit;
+mod input;
 mod json;
 mod meta;
 mod model;
@@ -8,6 +9,7 @@ mod parser;
 mod primitive;
 mod read;
 
+pub use input::Input;
 pub use model::{Element, Resource};
 pub use parser::parse;
 pub use primitive::{DateTime, Time};
