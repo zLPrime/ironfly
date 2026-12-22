@@ -1,5 +1,6 @@
 #![doc = include_str!("../README.md")]
 
+mod edit;
 mod json;
 mod meta;
 mod model;

@@ -64,10 +64,14 @@ fn resource_type<'a, 'b>(
         ));
     };
     let path = if path.is_empty() { name } else { path };
-    match meta::find(name) {
-        Some(t) if t.is_resource && !t.is_abstract => Ok((t, fields, path)),
+    Ok((find_resource(name, path)?, fields, path))
+}
+
+pub fn find_resource(type_name: &str, path: &str) -> Result<&'static Type, Error> {
+    match meta::find(type_name) {
+        Some(t) if t.is_resource && !t.is_abstract => Ok(t),
         _ => {
-            let message = format!("{name} is not a resource, or is abstract");
+            let message = format!("{type_name} is not a resource, or is abstract");
             Err(error("UNSUPPORTED_RESOURCE", path, &message))
         }
     }

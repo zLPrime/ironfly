@@ -3,15 +3,15 @@
 use crate::meta::Definition;
 use std::fmt;
 
-/// A parsed resource. `Display` shows it as a tree.
-#[derive(Debug)]
+/// A parsed or new resource. `Display` shows it as a tree.
+#[derive(Clone, Debug)]
 pub struct Resource {
     pub(crate) type_name: &'static str,
     pub(crate) elements: Vec<Element>,
 }
 
 /// One item of an element, such as one `given` name. Items of a repeating element are next to each other.
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub struct Element {
     pub(crate) definition: &'static Definition,
     pub(crate) type_name: &'static str,
@@ -20,7 +20,7 @@ pub struct Element {
     pub(crate) metadata: Option<Value>,
 }
 
-#[derive(Debug)]
+#[derive(Clone, Debug)]
 pub(crate) enum Value {
     /// JSON text, such as `75.50` or `"kg"`.
     Primitive(String),

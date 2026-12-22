@@ -55,8 +55,8 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 - [ ] **16. Creating and editing.** Create a resource in code, or change a parsed one, with the checks `parse` makes. The team reviews the API before it is built.
   Done when usage tests for creating and editing pass, and Firely accepts the resources they write.
   - [x] Proposal: the API in the spec's [Creating and editing](spec.md#creating-and-editing) section.
-  - [ ] Review of the proposal.
-  - [ ] Usage tests.
+  - [x] Review of the proposal.
+  - [ ] Usage tests, written before the code of each step below.
   - [ ] `Resource::new`, and `set` for primitives.
   - [ ] `Object`, arrays and nested resources.
   - [ ] Paths into elements and items.
