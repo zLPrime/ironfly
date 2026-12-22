@@ -56,7 +56,14 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when usage tests for creating and editing pass, and Firely accepts the resources they write.
 - [ ] **17. Typed classes.** `observation.status()`, checked by the compiler, in a separate optional crate generated from `r4.txt`. The team reviews the API before it is built.
   Each class only wraps the generic `Resource` or `Element`, so both ways work on the same data. Codes stay text: enums need the code lists of stage 19.
-  Done when every R4 type has a class, the usage tests for reading and editing also pass with classes, and none hides a primitive's extensions or skips a `null`.
+  Done when every R4 type that isn't abstract has a class, the usage tests for reading and editing also pass with classes, and none hides a primitive's extensions or skips a `null`.
+  - [x] Proposal: the API in the spec's [Typed classes](spec.md#typed-classes) section.
+  - [ ] Review of the proposal.
+  - [ ] Usage tests.
+  - [ ] The crate, its generator, and reading.
+  - [ ] `Resource::from_object`, and `New`.
+  - [ ] `Edit` and `Many`.
+  - [ ] CI for both crates, and an example in the README.
 
 ## Phase 5: Base R4 validation
 
@@ -94,6 +101,7 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | A resource or errors, never both | A partial resource would drop input |
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
 | Typed classes wrap the generic tree, in their own crate | One parser, writer and set of checks, no resource names in `src/`, and generic users don't compile them |
+| `build.rs` writes the classes from `r4.txt`; they aren't committed | About 130,000 lines, which could fall behind `r4.txt` |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |
