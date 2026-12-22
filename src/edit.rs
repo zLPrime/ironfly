@@ -3,7 +3,8 @@
 use crate::{
     Error, Input, Resource,
     input::{self, item, items, url},
-    meta::{Definition, Type},
+    json::MAX_DEPTH,
+    meta::{self, Definition, Type},
     model::{Element, Value},
     parser::{self, check_extension, error},
 };
@@ -29,14 +30,14 @@ impl Resource {
     /// let mut patient = ironfly::Resource::new("Patient").unwrap();
     /// patient.set("birthDate", "1974-12-25").unwrap();
     /// patient.set("name", [ironfly::Object::new().with("given", ["Peter", "James"])]).unwrap();
-    /// patient.set("name[0]", ironfly::Object::new().with("given", ["Jim"])).unwrap();
+    /// patient.set("name[0].given[1]", "Jim").unwrap();
     ///
     /// let errors = patient.set("birthDate", "yesterday").unwrap_err();
     /// assert_eq!(errors[0].path, "Patient.birthDate");
     /// assert_eq!(patient.get("birthDate").unwrap().text().unwrap(), "1974-12-25");
     /// ```
     ///
-    /// The path is as in errors, without the type.
+    /// The path is as in errors, without the type. A missing parent is created if it doesn't repeat, such as `meta`.
     ///
     /// Of a primitive, text sets the value and keeps the `id` and extensions. An [`Object`](crate::Object) does the reverse.
     pub fn set(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>> {
@@ -48,6 +49,7 @@ impl Resource {
     /// ```
     /// let mut patient = ironfly::Resource::new("Patient").unwrap();
     /// patient.add("name", ironfly::Object::new().with("family", "Chalmers")).unwrap();
+    /// patient.add("name[0].given", "Peter").unwrap();
     /// ```
     pub fn add(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>> {
         self.change(path, Change::Add(value.into())).map(drop)
@@ -57,6 +59,7 @@ impl Resource {
     ///
     /// ```
     /// let mut patient = ironfly::parse(r#"{"resourceType":"Patient","name":[{"text":"Peter"}]}"#).unwrap();
+    /// assert!(patient.remove("name[0].text").is_err()); // It would leave an empty name.
     /// assert_eq!(patient.remove("name[0]").unwrap(), true);
     /// assert_eq!(patient.remove("name[0]").unwrap(), false);
     /// ```
@@ -100,9 +103,13 @@ impl<'a> Parent<'a> {
         })
     }
 
-    /// `path` is a name or an item, such as `name[1]`. Returns whether anything changed.
+    /// `path` is the rest of it, such as `given[1]`. Returns whether anything changed.
     fn change(self, path: &str, change: Change) -> Result<bool, Vec<Error>> {
-        let (name, index) = name_and_index(path);
+        let (step, rest) = match path.split_once('.') {
+            Some((step, rest)) => (step, Some(rest)),
+            None => (path, None),
+        };
+        let (name, index) = name_and_index(step);
         let is_choice = name.ends_with("[x]") && self.t.elements.iter().any(|d| d.name == name);
         let is_there = self.elements.iter().any(|e| e.definition.name == name);
         if is_choice && !is_there && matches!(change, Change::Remove) {
@@ -111,11 +118,12 @@ impl<'a> Parent<'a> {
         let definition = self.definition(name).map_err(|e| vec![e])?;
         let path = format!("{}.{}", self.path, definition.name);
         let wrong_count = |why: &str| Err(vec![error("INVALID_CARDINALITY", &path, why)]);
-        match (definition.repeats, index, &change) {
-            (false, Some(_), _) | (false, _, Change::Add(_)) => {
+        match (definition.repeats, index, rest, &change) {
+            (false, Some(_), ..) | (false, _, None, Change::Add(_)) => {
                 return wrong_count("doesn't repeat");
             }
-            (true, Some(_), Change::Add(_)) => {
+            (true, None, Some(_), _) => return wrong_count("needs an index, such as [0]"),
+            (true, Some(_), None, Change::Add(_)) => {
                 return wrong_count("an index, but add has none");
             }
             _ => {}
@@ -140,7 +148,10 @@ impl<'a> Parent<'a> {
         if is_missing && !matches!(change, Change::Remove) {
             return wrong_count(&format!("has only {count} items"));
         }
-        self.replace(place, path, change)
+        match rest {
+            Some(rest) => self.enter(place, path, rest, change),
+            None => self.replace(place, path, change),
+        }
     }
 
     /// `value[x]` is the choice that is there, if any.
@@ -201,6 +212,116 @@ impl<'a> Parent<'a> {
         }
         remove_gaps(self.elements.get_mut(start..new_end));
         Ok(true)
+    }
+
+    /// Follows the rest of the path into an item, creating it if needed.
+    fn enter(
+        self,
+        place: Place,
+        path: String,
+        rest: &str,
+        change: Change,
+    ) -> Result<bool, Vec<Error>> {
+        let Place {
+            definition,
+            start,
+            count,
+            index,
+        } = place;
+        let depth = self.depth + 1 + usize::from(definition.repeats);
+        if depth > MAX_DEPTH {
+            let message = format!("nesting over {MAX_DEPTH} levels");
+            return Err(vec![error("TOO_LARGE", &path, &message)]);
+        }
+        let item_path = index.map_or(path.clone(), |i| format!("{path}[{i}]"));
+        let t = meta::find(definition.type_name);
+        // A primitive's elements are its metadata.
+        let is_primitive = t.is_none();
+        if is_primitive && definition.metadata_name.is_none() {
+            let name = rest.split('.').next().unwrap_or_default();
+            return Err(vec![parser::not_found(None, name, &item_path)]);
+        }
+        let Some(t) = t.or_else(|| meta::find("Element")) else {
+            return Ok(false); // Never happens: it is always there.
+        };
+
+        let items = self.elements.get_mut(start..start + count);
+        let item = items.and_then(|items| items.get_mut(index.unwrap_or_default()));
+        let is_another_choice = item
+            .as_ref()
+            .is_some_and(|e| e.definition.json_name != definition.json_name);
+        if is_another_choice && !matches!(change, Change::Remove) {
+            return Err(vec![error("MULTIPLE_CHOICES", &path, "has another type")]);
+        }
+        let mut new = Vec::new();
+        let Some(item) = item.filter(|_| !is_another_choice) else {
+            if t.is_resource {
+                return match change {
+                    Change::Remove => Ok(false),
+                    _ => {
+                        let message = "no resource";
+                        Err(vec![error("MISSING_RESOURCE_TYPE", &item_path, message)])
+                    }
+                };
+            }
+            let parent = Parent {
+                t,
+                elements: &mut new,
+                path: item_path,
+                depth,
+                may_be_empty: false,
+            };
+            if !parent.change(rest, change)? {
+                return Ok(false); // Nothing to remove, but the rest of the path is checked.
+            }
+            let new = Some(Value::Complex(new));
+            let (type_name, value, metadata) = match is_primitive {
+                true => (definition.type_name, None, new),
+                false => (t.shown_name, new, None),
+            };
+            self.elements.push(Element {
+                definition,
+                type_name,
+                value,
+                metadata,
+            });
+            if let Err(e) = self.check() {
+                self.elements.pop();
+                return Err(vec![e]);
+            }
+            return Ok(true);
+        };
+        if let Some(Value::Resource(resource)) = &mut item.value {
+            let parent = Parent::resource(resource, item_path, depth).map_err(|e| vec![e])?;
+            return parent.change(rest, change);
+        }
+        let may_be_empty = matches!(item.value, Some(Value::Primitive(_)));
+        let half = match is_primitive {
+            true => &mut item.metadata,
+            false => &mut item.value,
+        };
+        let elements = match half {
+            Some(Value::Complex(elements)) => elements,
+            _ => &mut new,
+        };
+        let parent = Parent {
+            t,
+            elements,
+            path: item_path,
+            depth,
+            may_be_empty,
+        };
+        let is_changed = parent.change(rest, change)?;
+        if !new.is_empty() {
+            *half = Some(Value::Complex(new));
+        }
+        if matches!(half, Some(Value::Complex(elements)) if elements.is_empty()) {
+            *half = None;
+        }
+        if is_changed {
+            remove_gaps(self.elements.get_mut(start..start + count));
+        }
+        Ok(is_changed)
     }
 
     /// The rules that depend on several of its elements.

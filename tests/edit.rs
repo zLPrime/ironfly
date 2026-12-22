@@ -12,6 +12,9 @@ fn errors<T>(result: Result<T, Vec<Error>>) -> Vec<String> {
         .collect()
 }
 
+const BIRTH_TIME: &str = "http://hl7.org/fhir/StructureDefinition/patient-birthTime";
+const DATA_ABSENT_REASON: &str = "http://hl7.org/fhir/StructureDefinition/data-absent-reason";
+
 #[test]
 fn a_new_resource_has_only_a_type() {
     let patient = Resource::new("Patient").unwrap();
@@ -323,25 +326,393 @@ fn nesting_is_limited() {
     assert!(ironfly::parse(&other.to_json()).is_ok());
 }
 
+const PATIENT: &str = r#"{"resourceType":"Patient","name":[{"family":"Chalmers","given":["Peter","James"]},{"text":"Jim"}],"birthDate":"1974-12-25"}"#;
+
+fn patient() -> Resource {
+    ironfly::parse(PATIENT).unwrap()
+}
+
+/// `PATIENT` with one part replaced.
+fn patient_with(old: &str, new: &str) -> String {
+    assert_eq!(PATIENT.matches(old).count(), 1);
+    PATIENT.replace(old, new)
+}
+
 #[test]
-fn items_can_be_added_replaced_and_removed() {
+fn a_path_leads_to_an_item() {
+    let mut patient = patient();
+    patient.set("name[0].given[1]", "Jim").unwrap();
+    assert_eq!(patient.to_json(), patient_with("James", "Jim"));
+
+    patient
+        .set("name[0]", Object::new().with("text", "P"))
+        .unwrap();
+    let expected = patient_with(
+        r#""family":"Chalmers","given":["Peter","James"]"#,
+        r#""text":"P""#,
+    );
+    assert_eq!(patient.to_json(), expected);
+}
+
+#[test]
+fn a_path_creates_missing_parents() {
     let mut patient = Resource::new("Patient").unwrap();
-    let name = |text: &str| Object::new().with("text", text);
-    patient.add("name", name("A")).unwrap();
-    patient.set("active", true).unwrap();
-    patient.add("name", name("B")).unwrap();
-    patient.set("name[0]", name("C")).unwrap();
-    let expected = r#"{"resourceType":"Patient","name":[{"text":"C"},{"text":"B"}],"active":true}"#;
+    patient
+        .set("meta.lastUpdated", "2026-12-22T09:30:10Z")
+        .unwrap();
+    patient.add("meta.profile", "http://example.org/p").unwrap();
+    patient
+        .add("maritalStatus.coding", Object::new().with("code", "M"))
+        .unwrap();
+    let expected = r#"{"resourceType":"Patient","meta":{"lastUpdated":"2026-12-22T09:30:10Z","profile":["http://example.org/p"]},"maritalStatus":{"coding":[{"code":"M"}]}}"#;
+    assert_eq!(patient.to_json(), expected);
+}
+
+/// Each lands beside the items that are there, even if other elements follow.
+#[test]
+fn add_appends_an_item() {
+    let mut patient = patient();
+    patient.add("name[0].given", "Tom").unwrap();
+    patient
+        .add("name", Object::new().with("text", "T"))
+        .unwrap();
+    let expected = patient_with(r#""James"]"#, r#""James","Tom"]"#)
+        .replace(r#"{"text":"Jim"}"#, r#"{"text":"Jim"},{"text":"T"}"#);
+    assert_eq!(patient.to_json(), expected);
+}
+
+#[test]
+fn remove_tells_whether_it_was_there() {
+    let mut patient = patient();
+    assert!(patient.remove("name[0].given[0]").unwrap());
+    assert_eq!(patient.to_json(), patient_with(r#""Peter","#, ""));
+    assert!(patient.remove("name[0].given").unwrap());
+    assert!(patient.remove("name[1]").unwrap());
+    assert!(patient.remove("birthDate").unwrap());
+    let expected = r#"{"resourceType":"Patient","name":[{"family":"Chalmers"}]}"#;
     assert_eq!(patient.to_json(), expected);
 
-    let missing = "INVALID_CARDINALITY Patient.name";
-    assert_eq!(errors(patient.set("name[2]", name("D"))), [missing]);
+    for missing in [
+        "birthDate",
+        "name[1]",
+        "name[0].given[0]",
+        "name[7].text",
+        "meta.tag",
+        "photo",
+        "deceasedBoolean",
+    ] {
+        assert!(!patient.remove(missing).unwrap(), "{missing}");
+    }
     assert_eq!(patient.to_json(), expected);
-    assert!(!patient.remove("name[2]").unwrap());
-    assert!(patient.remove("name[0]").unwrap());
-    assert!(patient.remove("active").unwrap());
+    assert!(patient.remove("name").unwrap());
+    assert_eq!(patient.to_json(), r#"{"resourceType":"Patient"}"#);
+}
+
+#[test]
+fn a_path_enters_a_nested_resource() {
+    let mut bundle = Resource::new("Bundle").unwrap();
+    bundle
+        .add("entry", Object::new().with("resource", patient()))
+        .unwrap();
+    bundle.set("entry[0].resource.birthDate", "1980").unwrap();
+    let nested = bundle
+        .get("entry")
+        .unwrap()
+        .get("resource")
+        .unwrap()
+        .resource()
+        .unwrap();
+    assert_eq!(nested.to_json(), patient_with("1974-12-25", "1980"));
     assert_eq!(
-        patient.to_json(),
-        r#"{"resourceType":"Patient","name":[{"text":"B"}]}"#
+        errors(bundle.set("entry[0].resource.status", "x")),
+        ["UNKNOWN_ELEMENT Bundle.entry[0].resource.status"]
     );
+    // A resource may be empty, unlike an element.
+    for path in ["name", "birthDate"] {
+        assert!(bundle.remove(&format!("entry[0].resource.{path}")).unwrap());
+    }
+
+    bundle
+        .add(
+            "entry",
+            Object::new().with("fullUrl", "http://example.org/1"),
+        )
+        .unwrap();
+    assert_eq!(
+        errors(bundle.set("entry[1].resource.birthDate", "1980")),
+        ["MISSING_RESOURCE_TYPE Bundle.entry[1].resource"]
+    );
+    assert!(!bundle.remove("entry[1].resource.birthDate").unwrap());
+}
+
+#[test]
+fn a_path_finds_a_choice_by_either_name() {
+    let mut observation = Resource::new("Observation").unwrap();
+    observation.set("valueQuantity.value", "75.50").unwrap();
+    observation.set("value[x].unit", "kg").unwrap();
+    let expected = r#"{"resourceType":"Observation","valueQuantity":{"value":75.50,"unit":"kg"}}"#;
+    assert_eq!(observation.to_json(), expected);
+
+    // Of another type, it can only be replaced as a whole.
+    let result = observation.set("valuePeriod.start", "2015");
+    assert_eq!(errors(result), ["MULTIPLE_CHOICES Observation.value[x]"]);
+    assert!(!observation.remove("valueString").unwrap());
+    assert!(!observation.remove("valuePeriod.start").unwrap());
+    assert_eq!(observation.to_json(), expected);
+    assert!(observation.remove("value[x]").unwrap());
+    assert!(!observation.remove("value[x]").unwrap());
+}
+
+#[test]
+fn a_path_reaches_the_metadata_of_a_primitive() {
+    let birth_time = |time: &str| {
+        Object::new()
+            .with("url", BIRTH_TIME)
+            .with("valueDateTime", time)
+    };
+    let mut patient = patient();
+    patient
+        .add(
+            "birthDate.extension",
+            birth_time("1974-12-25T14:35:45-05:00"),
+        )
+        .unwrap();
+    patient.set("birthDate", "1974-12-26").unwrap();
+    patient
+        .set(
+            "birthDate.extension[0].valueDateTime",
+            "1974-12-26T01:00:00Z",
+        )
+        .unwrap();
+    let birth_date = patient.get("birthDate").unwrap();
+    assert_eq!(birth_date.text().unwrap(), "1974-12-26");
+    let time = birth_date
+        .extension(BIRTH_TIME)
+        .unwrap()
+        .get("value[x]")
+        .unwrap();
+    assert_eq!(time.text().unwrap(), "1974-12-26T01:00:00Z");
+
+    // Without its value it needs the metadata, with it not.
+    assert!(patient.remove("birthDate.extension").unwrap());
+    assert_eq!(patient.to_json(), patient_with("1974-12-25", "1974-12-26"));
+    patient.remove("birthDate").unwrap();
+    patient.set("birthDate.id", "a").unwrap();
+    assert_eq!(
+        errors(patient.remove("birthDate.id")),
+        ["EMPTY_ELEMENT Patient.birthDate"]
+    );
+
+    assert_eq!(
+        errors(patient.set("id.extension", ["a"])),
+        ["UNKNOWN_ELEMENT Patient.id.extension"]
+    );
+    assert_eq!(
+        errors(patient.set("birthDate.extnsion", ["a"])),
+        ["UNKNOWN_ELEMENT Patient.birthDate.extnsion"]
+    );
+}
+
+/// The JSON has `null` only while some item needs it.
+#[test]
+fn gaps_come_and_go_with_metadata() {
+    let masked = Object::new()
+        .with("url", DATA_ABSENT_REASON)
+        .with("valueCode", "masked");
+    let mut patient = patient();
+    patient
+        .add("name[0].given[1].extension", masked.clone())
+        .unwrap();
+    let extension = r#"{"extension":[{"url":"http://hl7.org/fhir/StructureDefinition/data-absent-reason","valueCode":"masked"}]}"#;
+    let expected = patient_with(
+        r#""James"]"#,
+        &format!(r#""James"],"_given":[null,{extension}]"#),
+    );
+    assert_eq!(patient.to_json(), expected);
+    // As parsed, the gap is a null of its own.
+    let mut parsed = ironfly::parse(&expected).unwrap();
+    parsed.add("name[0].given[0].extension", masked).unwrap();
+    let both = expected.replace("[null,", &format!("[{extension},"));
+    assert_eq!(parsed.to_json(), both);
+
+    let mut parsed = ironfly::parse(&expected).unwrap();
+    assert!(parsed.remove("name[0].given[1].extension").unwrap());
+    assert_eq!(parsed.to_json(), PATIENT);
+    let mut parsed = ironfly::parse(&expected).unwrap();
+    assert!(parsed.remove("name[0].given[1]").unwrap());
+    assert_eq!(parsed.to_json(), patient_with(r#","James""#, ""));
+}
+
+#[test]
+fn an_edit_with_an_error_changes_nothing() {
+    let mut patient = patient();
+    patient
+        .add(
+            "extension",
+            Object::new()
+                .with("url", "http://example.org/a")
+                .with("valueCode", "x"),
+        )
+        .unwrap();
+    let before = patient.to_json();
+    let text = || Object::new().with("text", "A");
+
+    let results = [
+        (
+            patient.set("name[2]", text()),
+            "INVALID_CARDINALITY Patient.name",
+        ),
+        (
+            patient.set("name[2].text", "A"),
+            "INVALID_CARDINALITY Patient.name",
+        ),
+        (
+            patient.set("name.text", "A"),
+            "INVALID_CARDINALITY Patient.name",
+        ),
+        (
+            patient.set("photo[0].title", "A"),
+            "INVALID_CARDINALITY Patient.photo",
+        ),
+        (
+            patient.set("birthDate[0]", "1974"),
+            "INVALID_CARDINALITY Patient.birthDate",
+        ),
+        (
+            patient.set("maritalStatus[0].text", "A"),
+            "INVALID_CARDINALITY Patient.maritalStatus",
+        ),
+        (
+            patient.add("birthDate", "1974"),
+            "INVALID_CARDINALITY Patient.birthDate",
+        ),
+        (
+            patient.add("name[0]", text()),
+            "INVALID_CARDINALITY Patient.name",
+        ),
+        (
+            patient.add("name", Object::new()),
+            "EMPTY_ELEMENT Patient.name[2]",
+        ),
+        (
+            patient.set("meta.lastUpdated", "today"),
+            "INVALID_PRIMITIVE Patient.meta.lastUpdated",
+        ),
+        (
+            patient.remove("name[1].text").map(drop),
+            "EMPTY_ELEMENT Patient.name[1]",
+        ),
+        (
+            patient.remove("name[1].colour").map(drop),
+            "UNKNOWN_ELEMENT Patient.name[1].colour",
+        ),
+        (
+            patient.remove("meta.colour").map(drop),
+            "UNKNOWN_ELEMENT Patient.meta.colour",
+        ),
+        (
+            patient.remove("birthDate[0]").map(drop),
+            "INVALID_CARDINALITY Patient.birthDate",
+        ),
+        (
+            patient.remove("extension[0].url").map(drop),
+            "INVALID_EXTENSION Patient.extension[0]",
+        ),
+        (
+            patient.remove("extension[0].value[x]").map(drop),
+            "INVALID_EXTENSION Patient.extension[0]",
+        ),
+        (
+            patient.set("extension[0].url", "a"),
+            "INVALID_EXTENSION Patient.extension[0]",
+        ),
+        (
+            patient.set("extension[0].valueString", ""),
+            "INVALID_PRIMITIVE Patient.extension[0].value[x]",
+        ),
+        (patient.set("name[0", "a"), "UNKNOWN_ELEMENT Patient.name[0"),
+        (
+            patient.set("name[+1]", "a"),
+            "UNKNOWN_ELEMENT Patient.name[+1]",
+        ),
+        (
+            patient.set("name[0]..text", "a"),
+            "UNKNOWN_ELEMENT Patient.name[0].",
+        ),
+        (
+            patient.set("name[99999999999999999999]", "a"),
+            "UNKNOWN_ELEMENT Patient.name[99999999999999999999]",
+        ),
+    ];
+    for (result, expected) in results {
+        assert_eq!(errors(result), [expected]);
+    }
+    assert_eq!(patient.to_json(), before);
+    patient.set("extension[0].valueString", "x").unwrap(); // Of another type, but it still has one value.
+}
+
+#[test]
+fn a_created_parent_keeps_the_rules_of_extensions() {
+    let nested = Object::new().with("url", "b").with("valueCode", "x");
+    let extension = Object::new()
+        .with("url", "http://example.org/a")
+        .with("extension", [nested]);
+    let mut patient = Resource::new("Patient").unwrap();
+    patient.add("extension", extension).unwrap();
+    let before = patient.to_json();
+    for path in [
+        "extension[0].valueQuantity.unit",
+        "extension[0].valueCode.id",
+    ] {
+        assert_eq!(
+            errors(patient.set(path, "x")),
+            ["INVALID_EXTENSION Patient.extension[0]"]
+        );
+    }
+    assert_eq!(patient.to_json(), before);
+}
+
+#[test]
+fn a_huge_index_is_only_missing() {
+    let mut patient = patient();
+    let index = usize::MAX;
+    assert!(!patient.remove(&format!("name[{index}]")).unwrap());
+    assert!(!patient.remove(&format!("name[{index}].text")).unwrap());
+    let result = patient.set(&format!("name[{index}].text"), "A");
+    assert_eq!(errors(result), ["INVALID_CARDINALITY Patient.name"]);
+}
+
+/// Such as `Identifier.assigner.identifier.assigner...`, which has no end.
+#[test]
+fn a_path_is_limited_like_nesting() {
+    let mut patient = Resource::new("Patient").unwrap();
+    let path = |pairs: usize| {
+        format!(
+            "managingOrganization.{}display",
+            "identifier.assigner.".repeat(pairs)
+        )
+    };
+    // The Patient, its managingOrganization, and two objects for each pair.
+    patient.set(&path(49), "A").unwrap();
+    assert!(ironfly::parse(&patient.to_json()).is_ok());
+    let before = patient.to_json();
+    for pairs in [50, 100_000] {
+        let result = errors(patient.set(&path(pairs), "A"));
+        assert_eq!(result.len(), 1);
+        assert!(result.iter().all(|e| e.starts_with("TOO_LARGE")));
+    }
+    assert_eq!(patient.to_json(), before);
+}
+
+/// It is an ordinary element there: https://hl7.org/fhir/R4/examplescenario-definitions.html#ExampleScenario.instance.resourceType
+#[test]
+fn an_element_can_be_named_resource_type() {
+    let mut scenario = Resource::new("ExampleScenario").unwrap();
+    let instance = Object::new()
+        .with("resourceId", "a")
+        .with("resourceType", "Patient");
+    scenario.add("instance", instance).unwrap();
+    scenario.set("instance[0].resourceType", "Group").unwrap();
+    let expected = r#"{"resourceType":"ExampleScenario","instance":[{"resourceId":"a","resourceType":"Group"}]}"#;
+    assert_eq!(scenario.to_json(), expected);
 }

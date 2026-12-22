@@ -56,12 +56,12 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when usage tests for creating and editing pass, and Firely accepts the resources they write.
   - [x] Proposal: the API in the spec's [Creating and editing](spec.md#creating-and-editing) section.
   - [x] Review of the proposal.
-  - [ ] Usage tests, written before the code of each step below.
+  - [x] Usage tests, written before the code of each step below.
   - [x] `Resource::new`, and `set` for primitives.
   - [x] `Object`, arrays and nested resources.
-  - [ ] Paths into elements and items.
+  - [x] Paths into elements and items.
   - [x] `add` and `remove`.
-  - [ ] Primitive metadata and extensions.
+  - [x] Primitive metadata and extensions.
   - [ ] README: an example.
 - [ ] **17. Typed classes.** `observation.status()`, checked by the compiler, in a separate optional crate generated from `r4.txt`. The team reviews the API before it is built.
   Each class only wraps the generic `Resource` or `Element`, so both ways work on the same data. Codes stay text: enums need the code lists of stage 19.
