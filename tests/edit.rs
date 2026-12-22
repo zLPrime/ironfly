@@ -322,3 +322,26 @@ fn nesting_is_limited() {
     other.set("contained", [patient]).unwrap();
     assert!(ironfly::parse(&other.to_json()).is_ok());
 }
+
+#[test]
+fn items_can_be_added_replaced_and_removed() {
+    let mut patient = Resource::new("Patient").unwrap();
+    let name = |text: &str| Object::new().with("text", text);
+    patient.add("name", name("A")).unwrap();
+    patient.set("active", true).unwrap();
+    patient.add("name", name("B")).unwrap();
+    patient.set("name[0]", name("C")).unwrap();
+    let expected = r#"{"resourceType":"Patient","name":[{"text":"C"},{"text":"B"}],"active":true}"#;
+    assert_eq!(patient.to_json(), expected);
+
+    let missing = "INVALID_CARDINALITY Patient.name";
+    assert_eq!(errors(patient.set("name[2]", name("D"))), [missing]);
+    assert_eq!(patient.to_json(), expected);
+    assert!(!patient.remove("name[2]").unwrap());
+    assert!(patient.remove("name[0]").unwrap());
+    assert!(patient.remove("active").unwrap());
+    assert_eq!(
+        patient.to_json(),
+        r#"{"resourceType":"Patient","name":[{"text":"B"}]}"#
+    );
+}

@@ -60,7 +60,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   - [x] `Resource::new`, and `set` for primitives.
   - [x] `Object`, arrays and nested resources.
   - [ ] Paths into elements and items.
-  - [ ] `add` and `remove`.
+  - [x] `add` and `remove`.
   - [ ] Primitive metadata and extensions.
   - [ ] README: an example.
 - [ ] **17. Typed classes.** `observation.status()`, checked by the compiler, in a separate optional crate generated from `r4.txt`. The team reviews the API before it is built.
