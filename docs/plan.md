@@ -58,7 +58,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   - [x] Review of the proposal.
   - [ ] Usage tests, written before the code of each step below.
   - [x] `Resource::new`, and `set` for primitives.
-  - [ ] `Object`, arrays and nested resources.
+  - [x] `Object`, arrays and nested resources.
   - [ ] Paths into elements and items.
   - [ ] `add` and `remove`.
   - [ ] Primitive metadata and extensions.

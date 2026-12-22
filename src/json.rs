@@ -7,7 +7,7 @@ use std::{collections::HashSet, iter};
 // Set well above real files: see Limits in docs/spec.md. The caller may be able to set them later.
 const MAX_BYTES: usize = 100_000_000;
 const MAX_VALUES: usize = 3_000_000;
-const MAX_DEPTH: usize = 100;
+pub const MAX_DEPTH: usize = 100;
 
 pub struct Json<'a> {
     pub text: &'a str,

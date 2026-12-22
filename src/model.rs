@@ -32,6 +32,11 @@ pub(crate) enum Value {
 }
 
 impl Resource {
+    /// How many levels of objects and arrays its JSON has.
+    pub(crate) fn depth(&self) -> usize {
+        depth(&self.elements)
+    }
+
     /// Writes it as compact JSON.
     ///
     /// ```
@@ -45,6 +50,19 @@ impl Resource {
         fields.extend(json_fields(&self.elements));
         format!("{{{}}}", fields.join(","))
     }
+}
+
+fn depth(elements: &[Element]) -> usize {
+    let depths = elements.iter().map(|e| {
+        let values = [&e.value, &e.metadata].into_iter().flatten();
+        let depths = values.map(|value| match value {
+            Value::Complex(elements) => depth(elements),
+            Value::Resource(resource) => resource.depth(),
+            Value::Primitive(_) | Value::Null => 0,
+        });
+        usize::from(e.definition.repeats) + depths.max().unwrap_or_default()
+    });
+    1 + depths.max().unwrap_or_default()
 }
 
 fn json_fields(elements: &[Element]) -> Vec<String> {

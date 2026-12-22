@@ -33,13 +33,13 @@ impl Resource {
     /// assert_eq!(patient.get("birthDate").unwrap().text().unwrap(), "1974-12-25");
     /// ```
     ///
-    /// A primitive keeps its `id` and extensions.
+    /// Of a primitive, text sets the value and keeps the `id` and extensions. An [`Object`](crate::Object) does the reverse.
     pub fn set(&mut self, name: &str, value: impl Into<Input>) -> Result<(), Vec<Error>> {
         let t = parser::find_resource(self.type_name, self.type_name).map_err(|e| vec![e])?;
         let definition = definition(t, name, self.type_name).map_err(|e| vec![e])?;
         let path = format!("{}.{}", self.type_name, definition.name);
         let mut errors = Vec::new();
-        let mut new = items(definition, value.into(), &path, &mut errors);
+        let mut new = items(definition, value.into(), &path, 1, &mut errors);
         if !errors.is_empty() {
             return Err(errors);
         }

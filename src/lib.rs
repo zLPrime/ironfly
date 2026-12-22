@@ -9,7 +9,7 @@ mod parser;
 mod primitive;
 mod read;
 
-pub use input::Input;
+pub use input::{Input, Object};
 pub use model::{Element, Resource};
 pub use parser::parse;
 pub use primitive::{DateTime, Time};
