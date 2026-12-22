@@ -53,8 +53,8 @@ fn json_fields(elements: &[Element]) -> Vec<String> {
         let Some(definition) = items.first().map(|i| i.definition) else {
             continue; // Never happens: a chunk has at least one item.
         };
-        let values = items.iter().filter_map(|i| i.value.as_ref());
-        let metadata = items.iter().filter_map(|i| i.metadata.as_ref());
+        let values = items.iter().map(|i| i.value.as_ref());
+        let metadata = items.iter().map(|i| i.metadata.as_ref());
         fields.extend(json_field(definition, &definition.json_name, values));
         if let Some(name) = &definition.metadata_name {
             fields.extend(json_field(definition, name, metadata));
@@ -63,13 +63,16 @@ fn json_fields(elements: &[Element]) -> Vec<String> {
     fields
 }
 
+/// `None` if no item has a value. If some have, `null` fills the gaps.
 fn json_field<'a>(
     definition: &Definition,
     name: &str,
-    values: impl Iterator<Item = &'a Value>,
+    values: impl Iterator<Item = Option<&'a Value>> + Clone,
 ) -> Option<String> {
-    let values: Vec<_> = values.map(Value::to_json).collect();
-    let is_absent = values.is_empty();
+    let is_absent = values.clone().all(|v| v.is_none());
+    let values: Vec<_> = values
+        .map(|v| v.map_or("null".into(), Value::to_json))
+        .collect();
     let mut text = values.join(",");
     if definition.repeats {
         text = format!("[{text}]");

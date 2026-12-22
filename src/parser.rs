@@ -168,7 +168,7 @@ fn parse_element(
 
 /// The definition `key` names. If there is none, the choice element it would be, if any,
 /// such as `value[x]` for `valueAddress` on Observation.
-fn find(
+pub fn find(
     parent: &'static Type,
     key: &str,
 ) -> Result<&'static Definition, Option<&'static Definition>> {
@@ -184,7 +184,7 @@ fn find(
     Err(parent.elements.iter().find(is_choice))
 }
 
-fn not_found(choice: Option<&Definition>, key: &str, path: &str) -> Error {
+pub fn not_found(choice: Option<&Definition>, key: &str, path: &str) -> Error {
     match choice {
         Some(d) => {
             let path = format!("{path}.{}", d.name);
@@ -247,8 +247,18 @@ fn parse_value(type_name: &str, json: &Json, path: &str, errors: &mut Vec<Error>
         (Some(t), Kind::Object(fields)) if !fields.is_empty() => {
             let elements = parse_fields(t, fields, path, errors);
             if type_name == "Extension" {
-                keep(check_extension(t, fields, path), errors)?;
-                keep(check_url(fields, path), errors)?;
+                // By key, so that an element with an error doesn't also count as missing.
+                let names = fields
+                    .iter()
+                    .filter_map(|(key, _)| find(t, key).map_or_else(|choice| choice, Some));
+                let names: Vec<_> = names.map(|d| d.name).collect();
+                let url = fields.iter().find_map(|(key, json)| match &json.kind {
+                    Kind::String(url) if key == "url" && primitive::is_valid("uri", json) => {
+                        Some(url.as_str())
+                    }
+                    _ => None,
+                });
+                keep(check_extension(&names, url, path), errors)?;
             }
             Some(Value::Complex(elements))
         }
@@ -257,7 +267,7 @@ fn parse_value(type_name: &str, json: &Json, path: &str, errors: &mut Vec<Error>
 }
 
 /// A primitive value. Anything else here, even `{}`, is an error.
-fn parse_primitive(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
+pub fn parse_primitive(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
     let wrong_type = || error("INVALID_TYPE", path, &format!("not a {type_name}"));
     let fits = primitive::fits(type_name, &json.kind);
     // An object is the wrong type for a primitive, even if it is empty.
@@ -277,31 +287,21 @@ fn parse_primitive(type_name: &str, json: &Json, path: &str) -> Result<Value, Er
     }
 }
 
-/// By key, so that an element with an error doesn't also count as missing.
-fn check_extension(t: &'static Type, fields: &Fields, path: &str) -> Result<(), Error> {
-    let names: Vec<_> = fields
-        .iter()
-        .filter_map(|(key, _)| find(t, key).map_or_else(|choice| choice, Some))
-        .map(|d| d.name)
-        .collect();
+/// `names` are its elements, such as `value[x]`. `url` is `None` if it already has an error.
+pub fn check_extension(names: &[&str], url: Option<&str>, path: &str) -> Result<(), Error> {
     let has = |name| names.contains(&name);
     let invalid = |message| Err(error("INVALID_EXTENSION", path, message));
     match (has("url"), has("value[x]"), has("extension")) {
         (false, _, _) => invalid("no url"),
         (_, true, true) => invalid("both a value and nested extensions"),
         (_, false, false) => invalid("no value or nested extensions"),
-        _ => Ok(()),
+        _ => url.map_or(Ok(()), |url| check_url(url, path)),
     }
 }
 
 /// "The url SHALL be a URL, not a URN", and "an absolute URL", except for a part of a complex extension:
 /// https://hl7.org/fhir/R4/extensibility.html#extension
-fn check_url(fields: &Fields, path: &str) -> Result<(), Error> {
-    let is_valid = |(key, json): &&(String, Json)| key == "url" && primitive::is_valid("uri", json);
-    let url = fields.iter().find(is_valid).map(|(_, json)| &json.kind);
-    let Some(Kind::String(url)) = url else {
-        return Ok(()); // Already an error.
-    };
+fn check_url(url: &str, path: &str) -> Result<(), Error> {
     // Such as `Patient.extension[0].extension[1]`.
     let parent = path.rsplit('.').nth(1).unwrap_or_default();
     let is_part = parent.starts_with("extension[") || parent.starts_with("modifierExtension[");
@@ -314,11 +314,11 @@ fn check_url(fields: &Fields, path: &str) -> Result<(), Error> {
 }
 
 /// Keeps the error, so that parsing can go on.
-fn keep<T>(result: Result<T, Error>, errors: &mut Vec<Error>) -> Option<T> {
+pub fn keep<T>(result: Result<T, Error>, errors: &mut Vec<Error>) -> Option<T> {
     result.map_err(|e| errors.push(e)).ok()
 }
 
-fn error(category: &'static str, path: &str, message: &str) -> Error {
+pub fn error(category: &'static str, path: &str, message: &str) -> Error {
     Error {
         category,
         path: path.into(),
