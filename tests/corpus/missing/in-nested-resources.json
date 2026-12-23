@@ -1,0 +1,19 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "http://example.org/Patient/1",
+      "resource": {
+        "resourceType": "Patient",
+        "id": "1",
+        "contained": [{"resourceType": "Observation", "id": "o", "status": "final"}],
+        "extension": [{"url": "http://example.org/weight", "valueReference": {"reference": "#o"}}]
+      }
+    },
+    {
+      "fullUrl": "http://example.org/Observation/2",
+      "resource": {"resourceType": "Observation", "id": "2", "code": {"text": "Weight"}}
+    }
+  ]
+}

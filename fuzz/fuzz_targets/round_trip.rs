@@ -19,6 +19,7 @@ fuzz_target!(init: save_input_on_panic(), |json: &str| {
     let again = parse(&written).expect("the written JSON parses");
     assert_eq!(again.to_string(), resource.to_string());
     resource.children().for_each(read);
+    let _ = resource.validate();
 });
 
 /// Every way to read a value, none of which may panic.

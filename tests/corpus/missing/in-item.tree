@@ -1,0 +1,7 @@
+Patient
+  link: BackboneElement
+    other: Reference
+      reference: string = Patient/1
+    type: code = refer
+  link: BackboneElement
+    type: code = refer

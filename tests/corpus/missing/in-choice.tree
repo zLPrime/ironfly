@@ -1,0 +1,6 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = ECG
+  value[x]: SampledData
+    period: decimal = 10

@@ -1,0 +1,6 @@
+Patient
+  birthDate: date = 1974
+    extension: Extension
+      url: uri = http://example.org/note
+      value[x]: Annotation
+        time: dateTime = 2020

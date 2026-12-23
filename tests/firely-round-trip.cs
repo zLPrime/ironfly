@@ -53,18 +53,34 @@ static class Firely
         }
     }
 
+    /// Each missing required element, such as `Observation.code`, once and in order. `validate` reports these, not `parse`.
+    /// An extension's url isn't among them, as `parse` needs it.
+    public static List<string> Missing(byte[] json)
+    {
+        var reader = Reader(json);
+        FhirJsonDeserializer.STRICT.TryDeserializeResource(ref reader, out var resource, out var issues);
+        return [.. issues.Where(IsMissing)
+            // At the root, it can write `$this.code`.
+            .Select(i => ((ExtendedCodedException)i).InstancePath!.Replace("$this", resource!.TypeName))
+            .Distinct().Order(StringComparer.Ordinal)];
+    }
+
+    /// The missing elements in what Ironfly reports, as Firely writes them: without `[x]`.
+    public static List<string> Missing(string errors) =>
+        [.. Regex.Matches(errors, @"MISSING_ELEMENT ([^\s,:]+)").Select(m => m.Groups[1].Value.Replace("[x]", ""))
+            .Order(StringComparer.Ordinal)];
+
     // Our nesting limit; the default is 64.
     static Utf8JsonReader Reader(byte[] json) => new(json, new JsonReaderOptions { MaxDepth = 100 });
 
     static List<CodedException> Errors(ref Utf8JsonReader reader, out Resource? resource)
     {
         FhirJsonDeserializer.STRICT.TryDeserializeResource(ref reader, out resource, out var issues);
-        // PVAL105 is a missing required element, which is validation: https://hl7.org/fhir/R4/validation.html
-        // An extension's url is the exception: https://hl7.org/fhir/R4/extensibility.html#extension
-        return issues
-            .Where(i => i.ErrorCode != "PVAL105" || Regex.IsMatch(i.Message, @"xtension\[\d+\]\.url'"))
-            .ToList();
+        return issues.Where(i => !IsMissing(i)).ToList();
     }
+
+    static bool IsMissing(CodedException issue) =>
+        issue.ErrorCode == "PVAL105" && !Regex.IsMatch(issue.Message, @"xtension\[\d+\]\.url'");
 
     // Ignores property order and whitespace, but not number text.
     static bool Same(JsonElement a, JsonElement b) =>

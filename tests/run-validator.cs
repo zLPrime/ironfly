@@ -13,6 +13,9 @@ record Issue(string Id, string At, string Text);
 
 static class Validator
 {
+    /// The id of an error about a missing required element.
+    public const string Minimum = "Validation_VAL_Profile_Minimum";
+
     const string Url = "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/7.0.10/validator_cli.jar";
     const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37";
 

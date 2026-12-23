@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "component": [{"valueSampledData": {"period": 10, "dimensions": 1}}, {"valueInteger": 1}],
+  "note": [{"time": "2020"}],
+  "status": "final"
+}

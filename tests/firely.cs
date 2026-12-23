@@ -12,7 +12,7 @@ var settled = new HashSet<string>
 {
     // A Patient needs no elements: https://hl7.org/fhir/R4/patient.html#resource
     "patient/minimal.json",
-    // An Observation with only resourceType lacks required elements, which is validation: https://hl7.org/fhir/R4/validation.html
+    // Without any elements, an Observation lacks its required ones, but isn't empty: https://hl7.org/fhir/R4/json.html#resources
     "observation/missing-required.json",
     // Whitespace is significant: https://hl7.org/fhir/R4/json.html#primitive
     "primitive/base64-binary.json",
@@ -129,9 +129,15 @@ static List<(string Key, string Text)> Disagreement(string file, string expect)
 {
     var json = File.ReadAllBytes(Path.Combine(Check.Corpus, file));
     var got = Firely.RoundTrip(json);
-    var agrees = expect == "ok" ? got == "ok" : got.StartsWith("rejected");
+    var parses = expect == "ok" || expect.StartsWith("MISSING_ELEMENT");
+    var agrees = parses ? got == "ok" : got.StartsWith("rejected");
     if (!agrees) return [(file, $"expected {expect}, got {got}")];
-    if (expect == "ok") return [];
+    if (parses)
+    {
+        var (missing, theirs) = (Firely.Missing(expect), Firely.Missing(json));
+        if (missing.SequenceEqual(theirs)) return [];
+        return [($"{file} missing", $"Ironfly: {string.Join(", ", missing)}; Firely: {string.Join(", ", theirs)}")];
+    }
 
     // Where either finds errors in several places, they should be the same places.
     // Firely's paths have no [x]: `Observation.value`.

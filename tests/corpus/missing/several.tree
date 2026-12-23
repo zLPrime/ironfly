@@ -1,0 +1,10 @@
+Observation
+  component: BackboneElement
+    value[x]: SampledData
+      period: decimal = 10
+      dimensions: positiveInt = 1
+  component: BackboneElement
+    value[x]: integer = 1
+  note: Annotation
+    time: dateTime = 2020
+  status: code = final

@@ -1,0 +1,7 @@
+AuditEvent
+  type: Coding
+    code: code = rest
+  recorded: instant = 2020-01-01T00:00:00Z
+  source: BackboneElement
+    observer: Reference
+      display: string = Server

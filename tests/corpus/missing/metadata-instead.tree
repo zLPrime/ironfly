@@ -1,0 +1,5 @@
+Bundle
+  type: code
+    extension: Extension
+      url: uri = http://hl7.org/fhir/StructureDefinition/data-absent-reason
+      value[x]: code = unknown

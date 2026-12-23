@@ -1,0 +1,7 @@
+{
+  "resourceType": "Patient",
+  "link": [
+    {"other": {"reference": "Patient/1"}, "type": "refer"},
+    {"type": "refer"}
+  ]
+}

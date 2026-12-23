@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "link": [{"extension": [{"url": "http://example.org/why", "valueString": "unknown"}]}]
+}

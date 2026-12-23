@@ -1,0 +1,7 @@
+{
+  "resourceType": "Patient",
+  "birthDate": "1974",
+  "_birthDate": {
+    "extension": [{"url": "http://example.org/note", "valueAnnotation": {"time": "2020"}}]
+  }
+}

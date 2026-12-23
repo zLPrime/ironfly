@@ -167,38 +167,43 @@ fn date(date: DateTime) -> String {
 
 fn run(dir: &Path, file: &str, expect: &str) -> Result<(), String> {
     let json = read(&dir.join(file));
+    let (parsed, errors) = match ironfly::parse(&json) {
+        Ok(resource) => {
+            let errors = resource.validate().err().unwrap_or_default();
+            (Some(resource), errors)
+        }
+        Err(errors) => (None, errors),
+    };
+    let got: Vec<_> = errors
+        .iter()
+        .map(|e| format!("{} {}", e.category, e.path))
+        .collect();
+    let got = match errors.is_empty() {
+        true => "ok".into(),
+        false => got.join(", "),
+    };
+    if got.trim_end() != expect {
+        let messages: Vec<_> = errors.iter().map(|e| e.message.as_str()).collect();
+        return Err(format!(
+            "expected {expect}, got {got}: {}",
+            messages.join(", ")
+        ));
+    }
+
+    // One that only `validate` rejects still has to round-trip.
+    let Some(resource) = parsed else {
+        return Ok(());
+    };
+    let written = resource.to_json();
+    if !same_json(&json, &written) {
+        return Err(format!("round-trip changed it to\n{written}"));
+    }
     // Official examples have no tree, only a round-trip.
     let has_tree = dir.ends_with("tests/corpus") && !file.starts_with("official/");
-    let tree = (expect == "ok" && has_tree).then(|| read(&dir.join(file).with_extension("tree")));
-
-    match ironfly::parse(&json) {
-        Err(errors) => {
-            let got: Vec<_> = errors
-                .iter()
-                .map(|e| format!("{} {}", e.category, e.path))
-                .collect();
-            if got.iter().map(|e| e.trim_end()).eq(expect.split(", ")) {
-                return Ok(());
-            }
-            let messages: Vec<_> = errors.iter().map(|e| e.message.as_str()).collect();
-            Err(format!(
-                "expected {expect}, got {}: {}",
-                got.join(", "),
-                messages.join(", ")
-            ))
-        }
-        Ok(_) if expect != "ok" => Err(format!("expected {expect}, got ok")),
-        Ok(resource) => {
-            let written = resource.to_json();
-            if !same_json(&json, &written) {
-                return Err(format!("round-trip changed it to\n{written}"));
-            }
-            match (tree, resource.to_string()) {
-                (Some(tree), got) if tree != got => Err(format!("wrong tree\n{got}")),
-                _ => Ok(()),
-            }
-        }
+    if has_tree && read(&dir.join(file).with_extension("tree")) != resource.to_string() {
+        return Err(format!("wrong tree\n{resource}"));
     }
+    Ok(())
 }
 
 /// Lists JSON files as paths relative to the corpus, such as `patient/minimal.json`.

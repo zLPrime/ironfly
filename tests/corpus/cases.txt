@@ -10,10 +10,8 @@ patient/resource-elements.json | ok | R4 Resource | elements shared by all resou
 patient/property-order.json | ok | R4 JSON | resourceType last
 patient/escaped-name.json | ok | RFC 8259 | a property name written with an escape
 patient/whitespace.json | ok | R4 JSON | JSON whitespace is not content
-patient/missing-required.json | ok | R4 Patient | link without other and type
 observation/minimal.json | ok | R4 Observation | only required elements
 observation/full.json | ok | R4 Observation | every element except value
-observation/missing-required.json | ok | R4 Observation | no status or code
 observation/components.json | ok | R4 Observation | component order
 resource/bundle.json | ok | R4 Bundle | based on Resource, not DomainResource
 resource/bundle-full.json | ok | R4 Bundle | every element, order of links and entries, a Bundle in an entry
@@ -29,6 +27,23 @@ resource/substance-polymer.json | ok | R4 SubstancePolymer | every element, Subs
 resource/substance-protein.json | ok | R4 SubstanceProtein | every element, repeating strings
 resource/substance-reference-information.json | ok | R4 SubstanceReferenceInformation | every element, each amount[x]
 resource/substance-source-material.json | ok | R4 SubstanceSourceMaterial | every element, an element named class
+
+# Missing required elements, which only `validate` reports. The rest of each file is valid.
+# "All attributes defined in FHIR have cardinality [...] - a minimum number of required appearances and a maximum number": https://hl7.org/fhir/R4/conformance-rules.html#cardinality
+patient/missing-required.json | MISSING_ELEMENT Patient.link[0].other, MISSING_ELEMENT Patient.link[0].type | R4 Patient | link without other and type
+observation/missing-required.json | MISSING_ELEMENT Observation.status, MISSING_ELEMENT Observation.code | R4 Observation | no elements
+missing/primitive.json | MISSING_ELEMENT Observation.status | R4 Observation | a primitive
+missing/complex.json | MISSING_ELEMENT Observation.code | R4 Observation | a complex element
+missing/repeating.json | MISSING_ELEMENT AuditEvent.agent | R4 AuditEvent | 1..*
+missing/choice.json | MISSING_ELEMENT MedicationRequest.medication[x] | R4 MedicationRequest | a choice, once for all its types
+missing/in-item.json | MISSING_ELEMENT Patient.link[1].other | R4 Patient | only the second item
+missing/in-choice.json | MISSING_ELEMENT Observation.value[x].origin, MISSING_ELEMENT Observation.value[x].dimensions | R4 Datatypes | in a SampledData
+missing/in-reused-type.json | MISSING_ELEMENT Questionnaire.item[0].item[0].linkId | R4 Questionnaire | item.item has the elements of item
+missing/in-nested-resources.json | MISSING_ELEMENT Bundle.entry[0].resource.contained[0].code, MISSING_ELEMENT Bundle.entry[1].resource.status | R4 Bundle | in an entry, and in a resource contained in one
+missing/in-metadata.json | MISSING_ELEMENT Patient.birthDate.extension[0].value[x].text | R4 Extensibility | in an extension of a primitive
+missing/only-extension.json | MISSING_ELEMENT Patient.link[0].other, MISSING_ELEMENT Patient.link[0].type | R4 Extensibility | an extension doesn't replace what is inside
+missing/several.json | MISSING_ELEMENT Observation.code, MISSING_ELEMENT Observation.component[0].code, MISSING_ELEMENT Observation.component[0].value[x].origin, MISSING_ELEMENT Observation.component[1].code, MISSING_ELEMENT Observation.note[0].text | Our spec | an object's own come first
+missing/metadata-instead.json | ok | R4 Extensibility | a required primitive with only an extension isn't missing
 
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /

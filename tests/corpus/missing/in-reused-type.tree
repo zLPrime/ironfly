@@ -1,0 +1,7 @@
+Questionnaire
+  status: code = draft
+  item: BackboneElement
+    linkId: string = 1
+    type: code = group
+    item: BackboneElement
+      type: code = display

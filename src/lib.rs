@@ -9,6 +9,7 @@ mod model;
 mod parser;
 mod primitive;
 mod read;
+mod validate;
 
 pub use input::{Input, Object};
 pub use model::{Element, Resource};

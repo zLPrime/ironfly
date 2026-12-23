@@ -11,14 +11,14 @@
 // The validator reports an error, but the file belongs in our tests.
 var settled = new HashSet<string>
 {
-    // Required elements are part of validation, not parsing: https://hl7.org/fhir/R4/validation.html
-    "patient/missing-required.json Validation_VAL_Profile_Minimum",
-    "observation/missing-required.json Validation_VAL_Profile_Minimum",
     // ele-1 counts an element with only an id as empty. We reject only `{}`: https://hl7.org/fhir/R4/element.html
     "patient/missing-required.json ele-1",
     "metadata/array-null-value.json ele-1",
     "metadata/extension-value.json ele-1",
     "metadata/oid-and-uuid.json ele-1",
+    // "A minimum cardinality of 1 does not ensure that valid data will be present": an extension is enough.
+    // https://hl7.org/fhir/R4/conformance-rules.html#cardinality
+    "missing/metadata-instead.json Terminology_TX_Code_ValueSet_MISSING",
     // Seconds may have fractions: https://hl7.org/fhir/R4/datatypes.html#time
     "primitive/time.json Type_Specific_Checks_DT_Time_Valid",
     // `urn:oid:1.2.3` and `urn:oid:0.1` match R4's pattern: https://hl7.org/fhir/R4/datatypes.html#oid
@@ -54,21 +54,25 @@ var settled = new HashSet<string>
 };
 
 var cases = Check.Cases();
-var expected = cases.Where(c => c.Expect == "ok").Select(c => c.File).ToList();
+var expected = cases.Where(c => c.Expect == "ok" || c.Expect.StartsWith("MISSING_ELEMENT")).ToList();
 // It finds more errors than we do in these, because it also validates.
-var several = cases.Where(c => c.Expect.Contains(", ")).ToList();
+var several = cases.Where(c => c.Expect.Contains(", ")).Except(expected).ToList();
 
-if (Validator.Run(Check.Corpus, [.. expected, .. several.Select(c => c.File)], args.FirstOrDefault()) is not { } errors) return 1;
+if (Validator.Run(Check.Corpus, [.. expected.Concat(several).Select(c => c.File)], args.FirstOrDefault()) is not { } errors) return 1;
 
-var files = expected.Select(file => (file, Findings(file)))
+var files = expected.Select(c => (c.File, Findings(c.File, c.Expect)))
     .Concat(several.Select(c => (c.File, Missed(c.File, c.Expect))))
     .ToList();
 return Check.Report(files, settled);
 
-List<(string Key, string Text)> Findings(string file) =>
-    errors.TryGetValue(file, out var found)
-        ? [.. found.Select(issue => ($"{file} {issue.Id}", issue.Text))]
-        : [(file, "not validated")];
+// What it reports, except the missing elements we expect, and each of those it doesn't report.
+List<(string Key, string Text)> Findings(string file, string expect)
+{
+    if (!errors.TryGetValue(file, out var found)) return [(file, "not validated")];
+    var paths = expect == "ok" ? [] : expect.Split(", ").Select(error => error.Split(' ')[1]).ToList();
+    var others = found.Where(issue => issue.Id != Validator.Minimum || !paths.Any(path => Check.IsAt(path, issue.At, issue.Text)));
+    return [.. others.Select(issue => ($"{file} {issue.Id}", issue.Text)), .. expect == "ok" ? [] : Missed(file, expect)];
+}
 
 // Each of our errors, such as `UNKNOWN_ELEMENT Patient.colour`, that the validator doesn't report.
 List<(string Key, string Text)> Missed(string file, string expect) =>

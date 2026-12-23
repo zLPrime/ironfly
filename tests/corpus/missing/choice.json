@@ -1,0 +1,6 @@
+{
+  "resourceType": "MedicationRequest",
+  "status": "active",
+  "intent": "order",
+  "subject": {"display": "Peter"}
+}

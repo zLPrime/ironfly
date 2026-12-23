@@ -23,6 +23,8 @@ pub struct Definition {
     /// Such as `_given`, for primitive types only.
     pub metadata_name: Option<String>,
     pub repeats: bool,
+    /// Its minimum is 1.
+    pub is_required: bool,
     pub type_name: &'static str,
 }
 
@@ -41,7 +43,7 @@ pub fn load() -> HashMap<&'static str, Type> {
         let mut next = || words.next().unwrap_or_default();
         let name = next();
         if line.starts_with(' ') {
-            let repeats = next().ends_with('*');
+            let count = next();
             let (name, can_have_metadata) = match name.strip_prefix('@') {
                 Some(name) => (name, false),
                 None => (name, true),
@@ -54,7 +56,8 @@ pub fn load() -> HashMap<&'static str, Type> {
                     metadata_name: (is_primitive && can_have_metadata)
                         .then(|| format!("_{json_name}")),
                     json_name,
-                    repeats,
+                    repeats: count.ends_with('*'),
+                    is_required: !count.starts_with('0'),
                     type_name,
                 }
             });

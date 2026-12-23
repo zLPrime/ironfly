@@ -56,12 +56,16 @@ static class Check
     /// at its parent, such as `Patient` with "Unrecognized property 'colour'".
     /// The validator writes `Bundle.entry[0].resource/*Patient/null*/.birthDate`, and `value.ofType(Quantity)` for `value[x]`.
     /// It leaves out a primitive's index, as in `Patient.name[0].given` for `given[1]`.
+    /// A missing element is at its parent too: "Observation.code: minimum required = 1".
     public static bool IsAt(string path, string at, string text)
     {
         at = Regex.Replace(at, @"/\*.*?\*/|\.ofType\(\w+\)|\[x\]", "");
         path = path.Replace("[x]", "");
         var dot = path.LastIndexOf('.');
-        return Matches(path) || (dot > 0 && Matches(path[..dot]) && text.Contains($"'{path[(dot + 1)..]}"));
+        if (Matches(path)) return true;
+        if (dot < 0 || !Matches(path[..dot])) return false;
+        var name = path[(dot + 1)..];
+        return text.Contains($"'{name}") || Regex.IsMatch(text, $@"\.{Regex.Escape(name)}(\[x\])?: minimum required");
 
         bool Matches(string path) => Regex.IsMatch(at, "^" + Regex.Replace(path, @"\[(\d+)\]", @"(\[$1\])?") + "$");
     }

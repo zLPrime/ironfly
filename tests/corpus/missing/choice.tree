@@ -1,0 +1,5 @@
+MedicationRequest
+  status: code = active
+  intent: code = order
+  subject: Reference
+    display: string = Peter

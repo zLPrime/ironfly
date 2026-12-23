@@ -1,0 +1,6 @@
+{
+  "resourceType": "AuditEvent",
+  "type": {"code": "rest"},
+  "recorded": "2020-01-01T00:00:00Z",
+  "source": {"observer": {"display": "Server"}}
+}

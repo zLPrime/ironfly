@@ -1,0 +1,19 @@
+Bundle
+  type: code = collection
+  entry: BackboneElement
+    fullUrl: uri = http://example.org/Patient/1
+    resource: Patient
+      id: id = 1
+      contained: Observation
+        id: id = o
+        status: code = final
+      extension: Extension
+        url: uri = http://example.org/weight
+        value[x]: Reference
+          reference: string = #o
+  entry: BackboneElement
+    fullUrl: uri = http://example.org/Observation/2
+    resource: Observation
+      id: id = 2
+      code: CodeableConcept
+        text: string = Weight

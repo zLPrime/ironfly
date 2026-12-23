@@ -1,0 +1,5 @@
+Patient
+  link: BackboneElement
+    extension: Extension
+      url: uri = http://example.org/why
+      value[x]: string = unknown

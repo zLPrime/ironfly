@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "ECG"},
+  "valueSampledData": {"period": 10}
+}
