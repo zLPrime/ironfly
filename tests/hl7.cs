@@ -59,9 +59,8 @@ var settled = new HashSet<string>
     "ips-htmlrefs-forwards.json Firely",
     "pat-security-bad-xhtml.json Firely",
     "vs-expansion.json Firely",
-    // A code outside its value set, which is validation: https://hl7.org/fhir/R4/terminologies.html#required
-    "ig-spdx.json Firely",
-    "shc-bad-1.json Firely",
+    // R4 lists the licences itself, without CC-BY-SA-3.0-IGO: https://hl7.org/fhir/R4/valueset-spdx-license.html. Firely agrees.
+    "ig-spdx.json INVALID_CODE ImplementationGuide.license",
 };
 
 var zip = await Suite.Download("https://github.com/FHIR/fhir-test-cases/releases/download/1.9.1/testcases.zip",
@@ -91,23 +90,24 @@ List<(string Key, string Text)> Findings(string file, List<(string At, string Te
     var found = new List<(string Key, string Text)>();
     var why = ironfly.GetValueOrDefault(file, "ok");
     var json = File.ReadAllBytes(Path.Combine(folder, file));
-    // Ironfly read a file that only lacks elements.
-    if (Firely.Missing(why) is { Count: > 0 } missing)
-    {
-        why = "ok";
-        found.AddRange(missing.Where(path => !validator.Any(e => Check.IsAt(path, e.At, e.Text)))
-            .Select(path => ($"{file} MISSING_ELEMENT {path}", "not reported by the validator")));
-    }
-    else missing = [];
     var ours = Regex.Match(why, "^expected ok, got (.*?): ");
+    // Ironfly read a file with only errors of `validate`.
+    var invalid = ours.Success && Check.Parses(ours.Groups[1].Value) ? ours.Groups[1].Value : "";
+    if (invalid != "")
+    {
+        ours = Match.Empty;
+        why = "ok";
+        found.AddRange(invalid.Split(", ").Where(error => !validator.Any(e => Check.IsAt(error.Split(' ')[1], e.At, e.Text)))
+            .Select(error => ($"{file} {error}", "not reported by the validator")));
+    }
     if (why != "ok" && !ours.Success) found.Add(($"{file} Ironfly", why));
 
     var firely = Firely.RoundTrip(json);
     if (firely.StartsWith("rejected") != ours.Success || firely.StartsWith("changed"))
         found.Add(($"{file} Firely", $"Ironfly: {why}; Firely: {firely}"));
 
-    if (!ours.Success && !missing.SequenceEqual(Firely.Missing(json)))
-        found.Add(($"{file} missing", $"Ironfly: {string.Join(", ", missing)}; Firely: {string.Join(", ", Firely.Missing(json))}"));
+    if (!ours.Success && !Firely.Invalid(invalid).SequenceEqual(Firely.Invalid(json)))
+        found.Add(($"{file} validate", $"Ironfly: {invalid}; Firely: {string.Join(", ", Firely.Invalid(json))}"));
     if (!ours.Success)
         found.AddRange(validator.Where(e => Check.Structural.IsMatch(e.Text)).Select(e => ($"{file} Validator", $"{e.At}: {e.Text}")));
     foreach (var error in ours.Success ? ours.Groups[1].Value.Split(", ") : [])

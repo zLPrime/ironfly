@@ -2,7 +2,7 @@
 // Round-trips every official R4 JSON example, and Synthea's sample patients, through Ironfly and Firely:
 // `dotnet run tests/examples.cs`. Downloads them into target the first time, and checks their hash.
 // Prints UNSETTLED for a file that either rejects or changes, unless it is settled below.
-// For a file both read, also compares which required elements each misses, and what each reads from every Observation in it, nested ones too.
+// For a file both read, also compares what each finds wrong with it that `validate` reports, and what each reads from every Observation in it, nested ones too.
 
 #:package Hl7.Fhir.R4@6.10.0
 #:include check.cs
@@ -48,6 +48,15 @@ var official = new HashSet<string>
     "valuesets.json Firely",
     "library-zika-virus-intervention-logic.json Firely",
     "messageheader-example.json Firely",
+    // References to a type that isn't allowed there: a DeviceDefinition, a Procedure, a Practitioner and an Encounter.
+    // https://hl7.org/fhir/R4/devicemetric-definitions.html#DeviceMetric.parent
+    "devicemetric-example.json INVALID_REFERENCE",
+    // https://hl7.org/fhir/R4/deviceusestatement-definitions.html#DeviceUseStatement.reasonReference
+    "deviceusestatement-example.json INVALID_REFERENCE",
+    // https://hl7.org/fhir/R4/medicationrequest-definitions.html#MedicationRequest.dispenseRequest.performer
+    "medicationrequest0301.json INVALID_REFERENCE",
+    // https://hl7.org/fhir/R4/observation-definitions.html#Observation.performer
+    "observation-example-clinical-gender.json INVALID_REFERENCE",
 };
 
 // Synthea's sample patients, a Bundle each, and their hospitals and practitioners: https://synthea.mitre.org/downloads
@@ -84,24 +93,26 @@ async Task<int> RoundTripAll(string url, string sha256, string name, string insi
     {
         var found = new List<(string Key, string Text)>();
         var why = ironfly.GetValueOrDefault(file, "");
-        // Ironfly read a file that only lacks elements.
-        var missing = Firely.Missing(why);
-        if (why != "" && missing.Count == 0) found.Add(($"{file} Ironfly", why));
+        // Ironfly read a file with only errors of `validate`.
+        var ours = Regex.Match(why, "^expected ok, got (.*?): ").Groups[1].Value;
+        if (why != "" && !Check.Parses(ours)) found.Add(($"{file} Ironfly", why));
         var json = File.ReadAllBytes(Path.Combine(folder, file));
         var firely = Firely.RoundTrip(json, out var resource);
         if (firely != "ok") found.Add(($"{file} Firely", firely));
         if (found.Count > 0) return found;
 
-        var theirMissing = Firely.Missing(json);
-        if (!missing.SequenceEqual(theirMissing))
-            found.Add(($"{file} missing", $"Ironfly: {string.Join(", ", missing)}; Firely: {string.Join(", ", theirMissing)}"));
+        var (invalid, theirInvalid) = (Firely.Invalid(ours), Firely.Invalid(json));
+        if (!invalid.SequenceEqual(theirInvalid))
+            found.Add(($"{file} validate", $"Ironfly: {string.Join(", ", invalid)}; Firely: {string.Join(", ", theirInvalid)}"));
+        // Firely doesn't check these, so each needs a look.
+        if (ours.Contains("INVALID_REFERENCE")) found.Add(($"{file} INVALID_REFERENCE", why));
 
-        var ours = values[file].Order(StringComparer.Ordinal).ToList();
+        var read = values[file].Order(StringComparer.Ordinal).ToList();
         var theirs = Observations(resource!).Order(StringComparer.Ordinal).ToList();
-        if (!ours.SequenceEqual(theirs))
+        if (!read.SequenceEqual(theirs))
         {
-            var text = string.Join("", ours.Except(theirs).Select(line => $"\n  Ironfly: {line}"))
-                + string.Join("", theirs.Except(ours).Select(line => $"\n  Firely:  {line}"));
+            var text = string.Join("", read.Except(theirs).Select(line => $"\n  Ironfly: {line}"))
+                + string.Join("", theirs.Except(read).Select(line => $"\n  Firely:  {line}"));
             found.Add(($"{file} values", text));
         }
         return found;
