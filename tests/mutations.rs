@@ -1,5 +1,6 @@
 //! Breaks each valid file of `tests/corpus` in known ways, one at a time, and expects exactly the matching error.
 //! For example `{"active": true}` becomes `{"active": null}`, which must be `INVALID_TYPE Patient.active`.
+//! Without an element, a file is either still valid, or `validate` misses exactly that one. `tests/mutations.cs` checks which.
 //! Given a folder, also writes the broken files and a `cases.txt` there, for `tests/mutations.cs`.
 
 #![allow(clippy::indexing_slicing, clippy::string_slice, clippy::unwrap_used)]
@@ -12,6 +13,8 @@ use std::{
     path::{Path, PathBuf},
     process::ExitCode,
 };
+
+const REMOVED: &str = "removed";
 
 struct Mutant {
     /// Such as `null`.
@@ -50,14 +53,16 @@ fn main() -> ExitCode {
             if !seen.insert((mutant.kind, place)) {
                 continue;
             }
-            let got = match ironfly::parse(&mutant.json) {
-                Ok(_) => "ok".into(),
+            let result = ironfly::parse(&mutant.json).and_then(|r| r.validate());
+            let got = match result {
+                Ok(()) => "ok".into(),
                 Err(errors) => {
                     let errors = errors.iter().map(|e| format!("{} {}", e.category, e.path));
                     errors.collect::<Vec<_>>().join(", ")
                 }
             };
-            if got != mutant.expect {
+            let is_optional = mutant.kind == REMOVED && got == "ok";
+            if got != mutant.expect && !is_optional {
                 failed += 1;
                 println!(
                     "FAIL  {file} {}: expected {}, got {got}",
@@ -67,7 +72,7 @@ fn main() -> ExitCode {
             if let Some(folder) = &folder {
                 let name = format!("{}-{}.json", mutant.kind, seen.len());
                 fs::write(folder.join(&name), &mutant.json).unwrap();
-                let expect = mutant.expect.trim_end();
+                let expect = got.trim_end();
                 cases += &format!("{name} | {expect} | {file} | {}\n", mutant.kind);
             }
         }
@@ -160,12 +165,43 @@ impl<'a> Mutants<'a> {
             }
             let name = key.trim_start_matches('_');
             let items: Vec<_> = children.iter().copied().filter(|c| is(c, name)).collect();
+            self.removed(json, path, name, items[0].name(), &fields);
             let path = format!("{path}.{}", items[0].name());
             let twin = match key.strip_prefix('_') {
                 Some(name) => fields.get(name),
                 None => fields.get(&format!("_{key}")),
             };
             self.field(value, &path, twin.is_some(), &items, key.starts_with('_'));
+        }
+    }
+
+    /// Without an element, both its value and its metadata. Not if that breaks another rule.
+    /// `key` is its name in JSON, such as `valueQuantity` for `value[x]`.
+    fn removed(
+        &mut self,
+        json: &str,
+        path: &str,
+        key: &str,
+        name: &str,
+        fields: &BTreeMap<String, &RawValue>,
+    ) {
+        let others = fields
+            .iter()
+            .filter(|(k, _)| k.trim_start_matches('_') != key);
+        let others: Vec<_> = others
+            .map(|(key, value)| format!(r#""{key}":{value}"#))
+            .collect();
+        let last = path.rsplit('.').next().unwrap();
+        let is_extension = last.starts_with("extension[") || last.starts_with("modifierExtension[");
+        if !others.is_empty() && !is_extension {
+            let new = format!("{{{}}}", others.join(","));
+            self.add(
+                REMOVED,
+                json,
+                &new,
+                "MISSING_ELEMENT",
+                &format!("{path}.{name}"),
+            );
         }
     }
 
