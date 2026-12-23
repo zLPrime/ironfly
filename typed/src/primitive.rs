@@ -1,5 +1,6 @@
 //! Primitives share six classes.
 
+use crate::Extension;
 use ironfly::{DateTime, Element, Time};
 use std::borrow::Cow;
 
@@ -21,6 +22,11 @@ macro_rules! primitive {
             /// Its exact text, without JSON escapes. `None` if it only has metadata.
             pub fn text(&self) -> Option<Cow<'a, str>> {
                 self.0.text()
+            }
+
+            /// Its extensions, such as those in `_birthDate`.
+            pub fn extension(&self) -> impl Iterator<Item = Extension<'a>> + use<'a> {
+                self.0.all("extension").map(Extension)
             }
 
             $($(#[$value_doc])*

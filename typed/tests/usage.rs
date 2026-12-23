@@ -1,6 +1,6 @@
 //! The jobs of `tests/usage.rs`, done with classes.
 
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::panic, clippy::unwrap_used)]
 
 use ironfly::{DateTime, Resource, Time};
 use ironfly_typed::{

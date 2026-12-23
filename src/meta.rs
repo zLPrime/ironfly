@@ -31,7 +31,8 @@ pub fn find(type_name: &str) -> Option<&'static Type> {
     TYPES.get(type_name)
 }
 
-fn load() -> HashMap<&'static str, Type> {
+/// `typed/build.rs` calls it too.
+pub fn load() -> HashMap<&'static str, Type> {
     let mut types: HashMap<&str, Type> = HashMap::new();
     let mut current = "";
     let lines = include_str!("../meta/r4.txt").lines();

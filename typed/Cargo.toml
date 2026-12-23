@@ -5,7 +5,7 @@ edition = "2024"
 rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 publish = false
-# Until the classes are built, none can run.
+# Until `New` and `Edit` are built, only the tests below run.
 autotests = false
 
 [lints]
@@ -13,3 +13,9 @@ workspace = true
 
 [dependencies]
 ironfly = { path = ".." }
+
+[[test]]
+name = "classes"
+
+[[test]]
+name = "usage"

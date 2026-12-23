@@ -1,0 +1,165 @@
+//! Writes a class for each type in `meta/r4.txt` that isn't abstract. `docs/spec.md` shows what for.
+
+#![allow(clippy::indexing_slicing)] // A panic here only stops the build.
+
+use meta::{Definition, Type};
+use std::{env, error::Error, fs, path::Path};
+
+#[allow(dead_code)] // Only the parser uses the rest.
+#[path = "../src/meta.rs"]
+mod meta;
+
+fn main() -> Result<(), Box<dyn Error>> {
+    // Cargo also runs this again when `r4.txt` changes, because `meta.rs` includes it.
+    println!("cargo::rerun-if-changed=build.rs");
+    let types = meta::load().into_iter();
+    let mut types: Vec<_> = types.filter(|(_, t)| !t.is_abstract).collect();
+    types.sort_by_key(|(name, _)| *name); // A HashMap has another order each time.
+    let code: String = types.iter().map(|(name, t)| class(name, t)).collect();
+    fs::write(Path::new(&env::var("OUT_DIR")?).join("classes.rs"), code)?;
+    Ok(())
+}
+
+fn class(name: &str, t: &Type) -> String {
+    let class = class_name(name);
+    let (source, found_by) = match t.is_resource {
+        true => ("Resource", "resource_type"),
+        false => ("Element", "type_name"),
+    };
+    let mut methods = format!(
+        "/// The generic data it reads.
+        pub fn generic(&self) -> &'a {source} {{ self.0 }}\n"
+    );
+    // An element of a nested type, such as `Patient.contact`, only tells its base type.
+    if !name.contains('.') {
+        methods += &format!(
+            "/// `None` if it is another type.
+            pub fn read(generic: &'a {source}) -> Option<Self> {{
+                (generic.{found_by}() == \"{name}\").then_some(Self(generic))
+            }}\n"
+        );
+    }
+    let mut enums = String::new();
+    for types in t.elements.chunk_by(|a, b| a.name == b.name) {
+        methods += &reader(&class, types);
+        enums += &choice(&class, types).unwrap_or_default();
+    }
+    format!(
+        "/// R4's `{name}`.
+        #[derive(Clone, Copy, Debug)]
+        pub struct {class}<'a>(pub(crate) &'a {source});
+        impl<'a> {class}<'a> {{\n{methods}}}\n{enums}"
+    )
+}
+
+/// The method that reads an element, which has several types if it is a choice.
+fn reader(class: &str, types: &[Definition]) -> String {
+    let Definition {
+        name,
+        type_name,
+        repeats,
+        ..
+    } = &types[0];
+    if let Some(base) = name.strip_suffix("[x]") {
+        assert!(!repeats, "{class}.{name}: no choice repeats in R4");
+        let (method, choice) = (method_name(base), choice_name(class, base));
+        let arm = |d: &Definition| {
+            let (variant, class) = (upper(d.type_name), class_of(d.type_name));
+            format!("\"{}\" => {choice}::{variant}({class}(e)),\n", d.type_name)
+        };
+        let arms: String = types.iter().map(arm).collect();
+        // The parser accepts no other type.
+        return format!(
+            "/// `{name}`
+            pub fn {method}(&self) -> Option<{choice}<'a>> {{
+                let e = self.0.get(\"{name}\")?;
+                Some(match e.type_name() {{\n{arms}_ => return None,\n}})
+            }}\n"
+        );
+    }
+    let (item, all, get, read) = match class_of(type_name) {
+        class if class == "Resource" => (
+            "&'a Resource".into(),
+            "filter_map",
+            "and_then",
+            "Element::resource".into(),
+        ),
+        class => (format!("{class}<'a>"), "map", "map", class),
+    };
+    let (result, body) = match repeats {
+        true => (
+            format!("impl Iterator<Item = {item}> + use<'a>"),
+            format!("all(\"{name}\").{all}({read})"),
+        ),
+        false => (
+            format!("Option<{item}>"),
+            format!("get(\"{name}\").{get}({read})"),
+        ),
+    };
+    let method = method_name(name);
+    format!(
+        "/// `{name}`: `{type_name}`
+        pub fn {method}(&self) -> {result} {{ self.0.{body} }}\n"
+    )
+}
+
+/// The enum of a choice's types.
+fn choice(class: &str, types: &[Definition]) -> Option<String> {
+    let name = types[0].name;
+    let choice = choice_name(class, name.strip_suffix("[x]")?);
+    let variant = |d: &Definition| {
+        let (variant, class) = (upper(d.type_name), class_of(d.type_name));
+        format!("/// `{}`\n{variant}({class}<'a>),\n", d.json_name)
+    };
+    let variants: String = types.iter().map(variant).collect();
+    Some(format!(
+        "/// The types of `{name}` in [`{class}`].
+        #[derive(Clone, Copy, Debug)]
+        pub enum {choice}<'a> {{\n{variants}}}\n"
+    ))
+}
+
+/// The class that reads a type. Primitives share a few.
+fn class_of(type_name: &str) -> String {
+    match type_name {
+        "boolean" => "Boolean".into(),
+        "integer" | "positiveInt" | "unsignedInt" => "Integer".into(),
+        "decimal" => "Decimal".into(),
+        "date" | "dateTime" | "instant" => "Date".into(),
+        "time" => "TimeOfDay".into(),
+        _ if type_name.starts_with(char::is_lowercase) => "Text".into(),
+        _ => class_name(type_name),
+    }
+}
+
+/// `Patient.contact` is `PatientContact`.
+fn class_name(type_name: &str) -> String {
+    type_name.split('.').map(upper).collect()
+}
+
+/// `value[x]` of an Observation is an `ObservationValue`.
+fn choice_name(class: &str, base: &str) -> String {
+    format!("{class}{}", upper(base))
+}
+
+fn upper(word: &str) -> String {
+    let (first, rest) = word.split_at(1);
+    first.to_uppercase() + rest
+}
+
+/// `birthDate` is `birth_date`, and `type` is `r#type`.
+fn method_name(name: &str) -> String {
+    let mut snake = String::new();
+    let mut is_after_lower = false;
+    for c in name.chars() {
+        if c.is_uppercase() && is_after_lower {
+            snake.push('_');
+        }
+        is_after_lower = !c.is_uppercase();
+        snake.extend(c.to_lowercase());
+    }
+    match snake.as_str() {
+        "abstract" | "for" | "ref" | "type" | "use" => format!("r#{snake}"),
+        _ => snake,
+    }
+}
