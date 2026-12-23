@@ -13,20 +13,26 @@
 //! assert_eq!(quantity.value().unwrap().text().unwrap(), "75.50");
 //! ```
 //!
+//! [`New`] creates a value or a resource, and [`Edit`] changes one.
+//!
 //! A class holds no data, only a reference to a [`Resource`](ironfly::Resource) or [`Element`](ironfly::Element),
 //! which `generic` gives. So both ways work on the same resource.
 
+mod edit;
 mod new;
 mod primitive;
 
 pub use classes::*;
+pub use edit::{Edit, Many};
 pub use new::{New, Primitive, ValueOf};
 pub use primitive::{Boolean, Date, Decimal, Integer, Text, TimeOfDay};
 
 /// Written by `build.rs`.
 #[allow(clippy::should_implement_trait)] // R4 has elements named `add` and `div`.
 mod classes {
-    use crate::{Boolean, Date, Decimal, Integer, New, Text, TimeOfDay, ValueOf, new::items};
+    use crate::{
+        Boolean, Date, Decimal, Edit, Integer, Many, New, Text, TimeOfDay, ValueOf, new::items,
+    };
     use ironfly::{Element, Error, Resource};
 
     include!(concat!(env!("OUT_DIR"), "/classes.rs"));
@@ -120,6 +126,48 @@ mod classes {
 /// ```compile_fail,E0599
 /// use ironfly_typed::*;
 /// let _ = HumanName::new().build();
+/// ```
+/// Edits compile if they fit:
+/// ```
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.active().set(true);
+/// let _ = patient.name().add(HumanName::new().text("Peter"));
+/// ```
+/// Another type:
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.active().set("yes");
+/// ```
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.name().add(Address::new().text("Peter"));
+/// ```
+/// An element that doesn't repeat:
+/// ```compile_fail,E0599
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.birth_date().add("1974");
+/// ```
+/// A repeating element without an index:
+/// ```compile_fail,E0599
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.name().text();
+/// ```
+/// A resource, which has no value of its own to set:
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.set(Patient::new());
 /// ```
 #[cfg(doctest)]
 struct Mistakes;

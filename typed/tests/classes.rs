@@ -50,7 +50,7 @@ fn names<'a>(code: &'a str, starts: &[&str]) -> Vec<&'a str> {
         let name = starts.iter().find_map(|start| code.strip_prefix(start))?;
         Some(name.split_once('"')?.0)
     };
-    code.match_indices("self.").filter_map(after).collect()
+    code.match_indices("self").filter_map(after).collect()
 }
 
 /// They are in the order of their names, so the file is the same each time.
@@ -63,6 +63,7 @@ fn each_type_has_a_class_with_every_element() {
         let read = names(class, &["self.0.get(\"", "self.0.all(\""]);
         assert_eq!(read, t.names, "{name}");
         assert_eq!(names(class, &["self.with(\""]), t.json_names, "{name}");
+        assert_eq!(names(class, &["self, \""]), t.json_names, "{name}");
     }
     assert_eq!(classes.next(), None);
 }

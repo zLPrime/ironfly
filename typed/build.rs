@@ -47,9 +47,16 @@ fn class(name: &str, t: &Type) -> String {
         enums += &choice(&class, types).unwrap_or_default();
     }
     let mut setters: String = t.elements.iter().map(setter).collect();
+    let children: String = t.elements.iter().map(child).collect();
     let mut fits = String::new();
     match t.is_resource {
         true => {
+            methods += &format!(
+                "/// To change it. `None` if it is another type.
+                pub fn edit<'e>(resource: impl Into<Edit<'e, Resource>>) -> Option<Edit<'e, Self>> {{
+                    resource.into().of_type(\"{name}\")
+                }}\n"
+            );
             setters += &format!(
                 "/// The resource, or every error in it.
                 pub fn build(self) -> Result<Resource, Vec<Error>> {{
@@ -64,7 +71,8 @@ fn class(name: &str, t: &Type) -> String {
         #[derive(Clone, Copy, Debug)]
         pub struct {class}<'a>(pub(crate) &'a {source});
         impl<'a> {class}<'a> {{\n{methods}}}
-        impl New<{class}<'_>> {{\n{setters}}}\n{fits}{enums}"
+        impl New<{class}<'_>> {{\n{setters}}}
+        impl Edit<'_, {class}<'_>> {{\n{children}}}\n{fits}{enums}"
     )
 }
 
@@ -156,7 +164,22 @@ fn setter(d: &Definition) -> String {
     )
 }
 
-/// What tells `New` which values fit an element.
+/// The method of `Edit` that leads to an element inside, such as `value_quantity`.
+fn child(d: &Definition) -> String {
+    let Definition {
+        json_name,
+        type_name,
+        ..
+    } = d;
+    let (method, tag) = (method_name(json_name), tag(d));
+    let handle = if d.repeats { "Many" } else { "Edit" };
+    format!(
+        "/// `{json_name}`: `{type_name}`
+        pub fn {method}(&mut self) -> {handle}<'_, {tag}> {{ {handle}::child(self, \"{json_name}\") }}\n"
+    )
+}
+
+/// What tells `New` and `Edit` which values fit an element.
 fn tag(d: &Definition) -> String {
     match class_of(d.type_name) {
         class if class == "Resource" => class,
