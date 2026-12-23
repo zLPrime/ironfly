@@ -2,7 +2,7 @@
 // Round-trips every official R4 JSON example, and Synthea's sample patients, through Ironfly and Firely:
 // `dotnet run tests/examples.cs`. Downloads them into target the first time, and checks their hash.
 // Prints UNSETTLED for a file that either rejects or changes, unless it is settled below.
-// For a file both read, also compares what each reads from every Observation in it, nested ones too.
+// For a file both read, also compares which required elements each misses, and what each reads from every Observation in it, nested ones too.
 
 #:package Hl7.Fhir.R4@6.10.0
 #:include check.cs
@@ -83,10 +83,18 @@ async Task<int> RoundTripAll(string url, string sha256, string name, string insi
     List<(string Key, string Text)> Findings(string file)
     {
         var found = new List<(string Key, string Text)>();
-        if (ironfly.TryGetValue(file, out var why)) found.Add(($"{file} Ironfly", why));
-        var firely = Firely.RoundTrip(File.ReadAllBytes(Path.Combine(folder, file)), out var resource);
+        var why = ironfly.GetValueOrDefault(file, "");
+        // Ironfly read a file that only lacks elements.
+        var missing = Firely.Missing(why);
+        if (why != "" && missing.Count == 0) found.Add(($"{file} Ironfly", why));
+        var json = File.ReadAllBytes(Path.Combine(folder, file));
+        var firely = Firely.RoundTrip(json, out var resource);
         if (firely != "ok") found.Add(($"{file} Firely", firely));
         if (found.Count > 0) return found;
+
+        var theirMissing = Firely.Missing(json);
+        if (!missing.SequenceEqual(theirMissing))
+            found.Add(($"{file} missing", $"Ironfly: {string.Join(", ", missing)}; Firely: {string.Join(", ", theirMissing)}"));
 
         var ours = values[file].Order(StringComparer.Ordinal).ToList();
         var theirs = Observations(resource!).Order(StringComparer.Ordinal).ToList();

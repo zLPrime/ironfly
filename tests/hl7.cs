@@ -90,13 +90,24 @@ List<(string Key, string Text)> Findings(string file, List<(string At, string Te
 {
     var found = new List<(string Key, string Text)>();
     var why = ironfly.GetValueOrDefault(file, "ok");
+    var json = File.ReadAllBytes(Path.Combine(folder, file));
+    // Ironfly read a file that only lacks elements.
+    if (Firely.Missing(why) is { Count: > 0 } missing)
+    {
+        why = "ok";
+        found.AddRange(missing.Where(path => !validator.Any(e => Check.IsAt(path, e.At, e.Text)))
+            .Select(path => ($"{file} MISSING_ELEMENT {path}", "not reported by the validator")));
+    }
+    else missing = [];
     var ours = Regex.Match(why, "^expected ok, got (.*?): ");
     if (why != "ok" && !ours.Success) found.Add(($"{file} Ironfly", why));
 
-    var firely = Firely.RoundTrip(File.ReadAllBytes(Path.Combine(folder, file)));
+    var firely = Firely.RoundTrip(json);
     if (firely.StartsWith("rejected") != ours.Success || firely.StartsWith("changed"))
         found.Add(($"{file} Firely", $"Ironfly: {why}; Firely: {firely}"));
 
+    if (!ours.Success && !missing.SequenceEqual(Firely.Missing(json)))
+        found.Add(($"{file} missing", $"Ironfly: {string.Join(", ", missing)}; Firely: {string.Join(", ", Firely.Missing(json))}"));
     if (!ours.Success)
         found.AddRange(validator.Where(e => Check.Structural.IsMatch(e.Text)).Select(e => ($"{file} Validator", $"{e.At}: {e.Text}")));
     foreach (var error in ours.Success ? ours.Groups[1].Value.Split(", ") : [])
