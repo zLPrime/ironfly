@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "status": "done",
+  "subject": {"reference": "Medication/1", "identifier": {"use": "primary", "value": "123"}},
+  "component": [{"code": {"text": "Weight"}, "valueQuantity": {"value": 75.50, "comparator": "about"}}]
+}

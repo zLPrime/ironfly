@@ -1,0 +1,5 @@
+{
+  "resourceType": "Condition",
+  "clinicalStatus": {"text": "active"},
+  "subject": {"reference": "Patient/1"}
+}

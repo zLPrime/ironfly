@@ -1,0 +1,5 @@
+{
+  "resourceType": "Condition",
+  "clinicalStatus": {"coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical"}], "text": "active"},
+  "subject": {"reference": "Patient/1"}
+}

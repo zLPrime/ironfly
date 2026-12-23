@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "maritalStatus": {"coding": [{"system": "http://example.org/marital-status", "code": "complicated"}]}
+}

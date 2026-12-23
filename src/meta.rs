@@ -2,6 +2,9 @@
 
 use std::{collections::HashMap, sync::LazyLock};
 
+/// Each type, then each value set, which starts with a `(`.
+const R4: &str = include_str!("../meta/r4.txt");
+
 #[derive(Default)]
 pub struct Type {
     /// Such as `HumanName`, or `BackboneElement` for a type nested in a resource.
@@ -26,7 +29,7 @@ pub struct Definition {
     /// Its minimum is 1.
     pub is_required: bool,
     pub type_name: &'static str,
-    /// Such as `Patient|Group` in `Reference(Patient|Group)`, or empty.
+    /// Such as `Patient|Group` in `Reference(Patient|Group)`, or a value set as in `code(administrative-gender)`. Or empty.
     pub allowed: &'static str,
 }
 
@@ -35,11 +38,31 @@ pub fn find(type_name: &str) -> Option<&'static Type> {
     TYPES.get(type_name)
 }
 
+/// The codes of a value set, such as `administrative-gender`, after the URL of each code system.
+pub fn code_systems(value_set: &str) -> &'static [Vec<&'static str>] {
+    static VALUE_SETS: LazyLock<HashMap<&str, Vec<Vec<&str>>>> = LazyLock::new(load_value_sets);
+    VALUE_SETS.get(value_set).map_or(&[], |systems| systems)
+}
+
+fn load_value_sets() -> HashMap<&'static str, Vec<Vec<&'static str>>> {
+    let mut value_sets: HashMap<&str, Vec<Vec<&str>>> = HashMap::new();
+    let mut current = "";
+    for line in R4.lines().skip_while(|l| !l.starts_with('(')) {
+        if line.starts_with(' ') {
+            let words = line.split_whitespace().collect();
+            value_sets.entry(current).or_default().push(words);
+        } else {
+            current = line.trim_matches(['(', ')']);
+        }
+    }
+    value_sets
+}
+
 /// `typed/build.rs` calls it too.
 pub fn load() -> HashMap<&'static str, Type> {
     let mut types: HashMap<&str, Type> = HashMap::new();
     let mut current = "";
-    let lines = include_str!("../meta/r4.txt").lines();
+    let lines = R4.lines().take_while(|l| !l.starts_with('('));
     for line in lines.filter(|l| !l.is_empty() && !l.starts_with('#')) {
         let mut words = line.split_whitespace();
         let mut next = || words.next().unwrap_or_default();

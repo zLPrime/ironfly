@@ -25,7 +25,7 @@ static class Check
             .ToList();
 
     /// Whether a file that `expect`s this parses: it is `ok`, or only `validate` reports its errors.
-    public static bool Parses(string expect) => Regex.IsMatch(expect, "^(ok$|MISSING_ELEMENT|INVALID_REFERENCE)");
+    public static bool Parses(string expect) => Regex.IsMatch(expect, "^(ok$|MISSING_ELEMENT|INVALID_REFERENCE|INVALID_CODE)");
 
     /// Prints a line for each file, or for each of its findings:
     /// `agrees` when the tool agrees with `cases.txt`, `settled` for a disagreement `settled` lists,

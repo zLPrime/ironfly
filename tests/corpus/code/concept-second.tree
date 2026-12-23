@@ -1,0 +1,11 @@
+Condition
+  clinicalStatus: CodeableConcept
+    coding: Coding
+      system: uri = http://example.org/status
+      code: code = A
+    coding: Coding
+      system: uri = http://terminology.hl7.org/CodeSystem/condition-clinical
+      code: code = active
+    text: string = Active
+  subject: Reference
+    reference: string = Patient/1

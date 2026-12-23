@@ -1,0 +1,6 @@
+Questionnaire
+  status: code = active
+  item: BackboneElement
+    linkId: string = 1
+    text: string = Weight
+    type: code = question

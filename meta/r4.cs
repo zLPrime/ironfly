@@ -37,6 +37,13 @@ var definitions = new[] { "profiles-types.json", "profiles-resources.json" }
     .Where(r => r.GetProperty("resourceType").GetString() == "StructureDefinition")
     .ToDictionary(Text("id"));
 
+// The value sets of R4 and their code systems, by URL.
+var terminology = new[] { "valuesets.json", "v3-codesystems.json" }
+    .SelectMany(Entries)
+    .ToDictionary(Text("url"));
+// The codes of each required value set, by its name, such as `administrative-gender`. Null if R4 doesn't list them.
+var valueSets = new SortedDictionary<string, (string Url, List<string>? Systems)>(StringComparer.Ordinal);
+
 // Such as xhtml, whose `xhtml.extension` is 0..0, so its elements can't have metadata.
 var noExtensions = definitions.Values
     .Where(d => Text("kind")(d) == "primitive-type")
@@ -49,6 +56,7 @@ var output = new StringBuilder("""
     # Each type and its base type, then its own elements: name, how many, type.
     # A choice, such as value[x], has several types.
     # A reference may point to the types in brackets, or to any without them.
+    # A code must be of the value set in brackets. Those are at the end, each with its code systems and their codes.
     # An element with @, such as @url, can't have metadata, such as _url.
     # A type with a dot, such as Patient.contact, is shown as its base type.
     # An abstract type, such as DomainResource, is only a base for others.
@@ -63,8 +71,11 @@ var types = definitions.Values
     .ToList();
 foreach (var type in types.OrderBy(t => Text("kind")(t) == "resource").ThenBy(Text("id"), StringComparer.Ordinal))
     Write(type);
+foreach (var (name, (_, systems)) in valueSets.Where(v => v.Value.Systems is not null))
+    output.Append($"({name})\n{string.Concat(systems!.Select(s => $"  {s}\n"))}\n");
 File.WriteAllText(Path.Combine(folder, "r4.txt"), output.ToString());
-Console.WriteLine($"Wrote meta/r4.txt: {written.Count} types");
+Console.WriteLine($"Wrote meta/r4.txt: {written.Count} types, {valueSets.Count(v => v.Value.Systems is not null)} value sets");
+Console.WriteLine($"R4 doesn't list the codes of {string.Join(", ", valueSets.Where(v => v.Value.Systems is null).Select(v => v.Key))}");
 return 0;
 
 // Writes a type after its base type, then the types of its backbone elements, such as `Patient.contact`.
@@ -100,7 +111,7 @@ void Write(JsonElement definition)
         blocks.Single(b => b.Name == owner).Lines.Add((
             (canHaveMetadata ? "" : "@") + path[(owner.Length + 1)..],
             $"{Text("min")(element)}..{Text("max")(element)}",
-            string.Join(' ', codes.Select(c => c.TrimStart('@') + (c == "Reference" ? Targets(element) : "")))));
+            string.Join(' ', codes.Select(c => c.TrimStart('@') + Allowed(c, element)))));
     }
 
     foreach (var (blockName, blockBase, lines) in blocks)
@@ -125,13 +136,63 @@ static string TypeName(string path, JsonElement type)
     return "@" + Text("valueUrl")(fhirType);
 }
 
-// Such as `(Patient|Group)`, or nothing if any resource will do.
-static string Targets(JsonElement element)
+// Such as `(Patient|Group)` for a reference, `(administrative-gender)` for a code, or nothing if anything will do.
+string Allowed(string type, JsonElement element)
 {
+    if (type is "code" or "CodeableConcept") return ValueSet(element) is { } name ? $"({name})" : "";
+    if (type != "Reference") return "";
     var reference = element.GetProperty("type").EnumerateArray().Single(t => Text("code")(t) == "Reference");
     if (!reference.TryGetProperty("targetProfile", out var profiles)) return "";
     var targets = profiles.EnumerateArray().Select(p => p.GetString()!.Split('/')[^1]).ToList();
     return targets is ["Resource"] ? "" : $"({string.Join('|', targets)})";
+}
+
+// The name of the value set its codes must be from, if R4 lists them.
+string? ValueSet(JsonElement element)
+{
+    if (!element.TryGetProperty("binding", out var binding) || Text("strength")(binding) != "required") return null;
+    var url = Text("valueSet")(binding).Split('|')[0];
+    var name = url.Split('/')[^1];
+    if (!valueSets.TryGetValue(name, out var known)) valueSets[name] = known = (url, Systems(url));
+    if (known.Url != url) throw new InvalidDataException($"Two value sets are called {name}: {url} and {known.Url}");
+    return known.Systems is null ? null : name;
+}
+
+// Such as `http://hl7.org/fhir/administrative-gender  male female other unknown` for each code system, or null if R4
+// doesn't have one, such as of MIME types.
+List<string>? Systems(string url)
+{
+    if (!terminology.TryGetValue(url, out var valueSet)) return null;
+    var systems = new List<string>();
+    var compose = valueSet.GetProperty("compose");
+    if (compose.TryGetProperty("exclude", out _)) throw new NotSupportedException($"{url} excludes codes");
+    foreach (var include in compose.GetProperty("include").EnumerateArray())
+    {
+        if (include.TryGetProperty("filter", out _) || include.TryGetProperty("valueSet", out _))
+            throw new NotSupportedException($"{url} includes codes by a rule");
+        var system = Text("system")(include);
+        // The codes it lists, or else all of the code system.
+        var source = include;
+        if (!include.TryGetProperty("concept", out _) && !terminology.TryGetValue(system, out source)) return null;
+        systems.Add($"{system}  {string.Join(' ', Codes(source))}");
+    }
+    return systems;
+}
+
+// Also those nested in others. An abstract one, such as `question`, only groups others, and R4's XML schema leaves it out:
+// https://hl7.org/fhir/R4/codesystem-concept-properties.html
+static IEnumerable<string> Codes(JsonElement parent)
+{
+    if (!parent.TryGetProperty("concept", out var concepts)) yield break;
+    foreach (var concept in concepts.EnumerateArray())
+    {
+        var isAbstract = concept.TryGetProperty("property", out var properties) && properties.EnumerateArray()
+            .Any(p => Text("code")(p) == "notSelectable" && p.GetProperty("valueBoolean").GetBoolean());
+        var code = Text("code")(concept);
+        if (code.Contains(' ')) throw new NotSupportedException($"The code '{code}' has a space");
+        if (!isAbstract) yield return code;
+        foreach (var nested in Codes(concept)) yield return nested;
+    }
 }
 
 IEnumerable<JsonElement> Entries(string file)

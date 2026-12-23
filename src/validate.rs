@@ -17,7 +17,8 @@ impl Resource {
     /// assert_eq!(errors[0].path, "Observation.code");
     /// ```
     ///
-    /// Returns every error: missing required elements, and references to a type that isn't allowed.
+    /// Returns every error: missing required elements, references to a type that isn't allowed,
+    /// and codes outside a required value set.
     pub fn validate(&self) -> Result<(), Vec<Error>> {
         let mut errors = Vec::new();
         check(self.type_name, &self.elements, self.type_name, &mut errors);
@@ -49,6 +50,10 @@ fn check(type_name: &str, elements: &[Element], path: &str, errors: &mut Vec<Err
             };
             if let Err(why) = check_reference(item) {
                 errors.push(error("INVALID_REFERENCE", &path, &why));
+            }
+            if !has_allowed_code(item) {
+                let why = format!("not in the value set {}", definition.allowed);
+                errors.push(error("INVALID_CODE", &path, &why));
             }
             let halves = [
                 (definition.type_name, &item.value),
@@ -103,4 +108,28 @@ fn type_in(reference: &str) -> Option<&str> {
     };
     let is_server = matches!(base, [] | ["http:" | "https:", "", _, ..]);
     (is_server && find_resource(name, "").is_ok()).then_some(name)
+}
+
+/// Whether its code is in its value set, if it has one that R4 lists.
+/// Of a CodeableConcept, "one of the Coding values SHALL be from the specified value set":
+/// https://hl7.org/fhir/R4/terminologies.html#required
+fn has_allowed_code(item: &Element) -> bool {
+    let systems = meta::code_systems(item.definition.allowed);
+    let has = |words: &[&str], code: &str| words.iter().skip(1).any(|c| *c == code);
+    match item.type_name {
+        _ if systems.is_empty() => true,
+        // With only an extension, there is no code to check.
+        "code" => item
+            .text()
+            .is_none_or(|code| systems.iter().any(|s| has(s, &code))),
+        _ => item.all("coding").any(|coding| {
+            let text = |name| coding.get(name).and_then(Element::text);
+            let (Some(system), Some(code)) = (text("system"), text("code")) else {
+                return false;
+            };
+            systems
+                .iter()
+                .any(|s| s.first() == Some(&&*system) && has(s, &code))
+        }),
+    }
 }

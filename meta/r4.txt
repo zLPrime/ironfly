@@ -2,6 +2,7 @@
 # Each type and its base type, then its own elements: name, how many, type.
 # A choice, such as value[x], has several types.
 # A reference may point to the types in brackets, or to any without them.
+# A code must be of the value set in brackets. Those are at the end, each with its code systems and their codes.
 # An element with @, such as @url, can't have metadata, such as _url.
 # A type with a dot, such as Patient.contact, is shown as its base type.
 # An abstract type, such as DomainResource, is only a base for others.
@@ -12,8 +13,8 @@ Element  abstract
   extension  0..*  Extension
 
 Address  Element
-  use         0..1  code
-  type        0..1  code
+  use         0..1  code(address-use)
+  type        0..1  code(address-type)
   text        0..1  string
   line        0..*  string
   city        0..1  string
@@ -25,7 +26,7 @@ Address  Element
 
 Quantity  Element
   value       0..1  decimal
-  comparator  0..1  code
+  comparator  0..1  code(quantity-comparator)
   unit        0..1  string
   system      0..1  uri
   code        0..1  code
@@ -66,21 +67,21 @@ ContactDetail  Element
   telecom  0..*  ContactPoint
 
 ContactPoint  Element
-  system  0..1  code
+  system  0..1  code(contact-point-system)
   value   0..1  string
-  use     0..1  code
+  use     0..1  code(contact-point-use)
   rank    0..1  positiveInt
   period  0..1  Period
 
 Contributor  Element
-  type     1..1  code
+  type     1..1  code(contributor-type)
   name     1..1  string
   contact  0..*  ContactDetail
 
 Count  Quantity
 
 DataRequirement  Element
-  type         1..1  code
+  type         1..1  code(all-types)
   profile      0..*  canonical
   subject[x]   0..1  CodeableConcept Reference(Group)
   mustSupport  0..*  string
@@ -102,7 +103,7 @@ DataRequirement.dateFilter  Element
 
 DataRequirement.sort  Element
   path       1..1  string
-  direction  1..1  code
+  direction  1..1  code(sort-direction)
 
 Distance  Quantity
 
@@ -130,7 +131,7 @@ Duration  Quantity
 
 ElementDefinition  BackboneElement
   path                 1..1  string
-  representation       0..*  code
+  representation       0..*  code(property-representation)
   sliceName            0..1  string
   sliceIsConstraining  0..1  boolean
   label                0..1  string
@@ -168,10 +169,10 @@ ElementDefinition.slicing  Element
   discriminator  0..*  ElementDefinition.slicing.discriminator
   description    0..1  string
   ordered        0..1  boolean
-  rules          1..1  code
+  rules          1..1  code(resource-slicing-rules)
 
 ElementDefinition.slicing.discriminator  Element
-  type  1..1  code
+  type  1..1  code(discriminator-type)
   path  1..1  string
 
 ElementDefinition.base  Element
@@ -183,8 +184,8 @@ ElementDefinition.type  Element
   code           1..1  uri
   profile        0..*  canonical
   targetProfile  0..*  canonical
-  aggregation    0..*  code
-  versioning     0..1  code
+  aggregation    0..*  code(resource-aggregation-mode)
+  versioning     0..1  code(reference-version-rules)
 
 ElementDefinition.example  Element
   label     1..1  string
@@ -193,14 +194,14 @@ ElementDefinition.example  Element
 ElementDefinition.constraint  Element
   key           1..1  id
   requirements  0..1  string
-  severity      1..1  code
+  severity      1..1  code(constraint-severity)
   human         1..1  string
   expression    0..1  string
   xpath         0..1  string
   source        0..1  canonical
 
 ElementDefinition.binding  Element
-  strength     1..1  code
+  strength     1..1  code(binding-strength)
   description  0..1  string
   valueSet     0..1  canonical
 
@@ -222,7 +223,7 @@ Extension  Element
   value[x]  0..1  base64Binary boolean canonical code date dateTime decimal id instant integer markdown oid positiveInt string time unsignedInt uri url uuid Address Age Annotation Attachment CodeableConcept Coding ContactPoint Count Distance Duration HumanName Identifier Money Period Quantity Range Ratio Reference SampledData Signature Timing ContactDetail Contributor DataRequirement Expression ParameterDefinition RelatedArtifact TriggerDefinition UsageContext Dosage Meta
 
 HumanName  Element
-  use     0..1  code
+  use     0..1  code(name-use)
   text    0..1  string
   family  0..1  string
   given   0..*  string
@@ -231,7 +232,7 @@ HumanName  Element
   period  0..1  Period
 
 Identifier  Element
-  use       0..1  code
+  use       0..1  code(identifier-use)
   type      0..1  CodeableConcept
   system    0..1  uri
   value     0..1  string
@@ -258,16 +259,16 @@ Money  Element
   currency  0..1  code
 
 Narrative  Element
-  status  1..1  code
+  status  1..1  code(narrative-status)
   @div    1..1  xhtml
 
 ParameterDefinition  Element
   name           0..1  code
-  use            1..1  code
+  use            1..1  code(operation-parameter-use)
   min            0..1  integer
   max            0..1  string
   documentation  0..1  string
-  type           1..1  code
+  type           1..1  code(all-types)
   profile        0..1  canonical
 
 Period  Element
@@ -314,7 +315,7 @@ Reference  Element
   display     0..1  string
 
 RelatedArtifact  Element
-  type      1..1  code
+  type      1..1  code(related-artifact-type)
   label     0..1  string
   display   0..1  string
   citation  0..1  markdown
@@ -361,19 +362,19 @@ Timing.repeat  Element
   countMax      0..1  positiveInt
   duration      0..1  decimal
   durationMax   0..1  decimal
-  durationUnit  0..1  code
+  durationUnit  0..1  code(units-of-time)
   frequency     0..1  positiveInt
   frequencyMax  0..1  positiveInt
   period        0..1  decimal
   periodMax     0..1  decimal
-  periodUnit    0..1  code
-  dayOfWeek     0..*  code
+  periodUnit    0..1  code(units-of-time)
+  dayOfWeek     0..*  code(days-of-week)
   timeOfDay     0..*  time
-  when          0..*  code
+  when          0..*  code(event-timing)
   offset        0..1  unsignedInt
 
 TriggerDefinition  Element
-  type       1..1  code
+  type       1..1  code(trigger-type)
   name       0..1  string
   timing[x]  0..1  Timing Reference(Schedule) date dateTime
   data       0..*  DataRequirement
@@ -397,7 +398,7 @@ DomainResource  Resource  abstract
 
 Account  DomainResource
   identifier     0..*  Identifier
-  status         1..1  code
+  status         1..1  code(account-status)
   type           0..1  CodeableConcept
   name           0..1  string
   subject        0..*  Reference(Patient|Device|Practitioner|PractitionerRole|Location|HealthcareService|Organization)
@@ -424,7 +425,7 @@ ActivityDefinition  DomainResource
   name                          0..1  string
   title                         0..1  string
   subtitle                      0..1  string
-  status                        1..1  code
+  status                        1..1  code(publication-status)
   experimental                  0..1  boolean
   subject[x]                    0..1  CodeableConcept Reference(Group)
   date                          0..1  dateTime
@@ -446,11 +447,11 @@ ActivityDefinition  DomainResource
   endorser                      0..*  ContactDetail
   relatedArtifact               0..*  RelatedArtifact
   library                       0..*  canonical
-  kind                          0..1  code
+  kind                          0..1  code(request-resource-types)
   profile                       0..1  canonical
   code                          0..1  CodeableConcept
-  intent                        0..1  code
-  priority                      0..1  code
+  intent                        0..1  code(request-intent)
+  priority                      0..1  code(request-priority)
   doNotPerform                  0..1  boolean
   timing[x]                     0..1  Timing dateTime Age Period Range Duration
   location                      0..1  Reference(Location)
@@ -466,7 +467,7 @@ ActivityDefinition  DomainResource
   dynamicValue                  0..*  ActivityDefinition.dynamicValue
 
 ActivityDefinition.participant  BackboneElement
-  type  1..1  code
+  type  1..1  code(action-participant-type)
   role  0..1  CodeableConcept
 
 ActivityDefinition.dynamicValue  BackboneElement
@@ -475,7 +476,7 @@ ActivityDefinition.dynamicValue  BackboneElement
 
 AdverseEvent  DomainResource
   identifier             0..1  Identifier
-  actuality              1..1  code
+  actuality              1..1  code(adverse-event-actuality)
   category               0..*  CodeableConcept
   event                  0..1  CodeableConcept
   subject                1..1  Reference(Patient|Group|Practitioner|RelatedPerson)
@@ -486,8 +487,8 @@ AdverseEvent  DomainResource
   resultingCondition     0..*  Reference(Condition)
   location               0..1  Reference(Location)
   seriousness            0..1  CodeableConcept
-  severity               0..1  CodeableConcept
-  outcome                0..1  CodeableConcept
+  severity               0..1  CodeableConcept(adverse-event-severity)
+  outcome                0..1  CodeableConcept(adverse-event-outcome)
   recorder               0..1  Reference(Patient|Practitioner|PractitionerRole|RelatedPerson)
   contributor            0..*  Reference(Practitioner|PractitionerRole|Device)
   suspectEntity          0..*  AdverseEvent.suspectEntity
@@ -507,11 +508,11 @@ AdverseEvent.suspectEntity.causality  BackboneElement
 
 AllergyIntolerance  DomainResource
   identifier          0..*  Identifier
-  clinicalStatus      0..1  CodeableConcept
-  verificationStatus  0..1  CodeableConcept
-  type                0..1  code
-  category            0..*  code
-  criticality         0..1  code
+  clinicalStatus      0..1  CodeableConcept(allergyintolerance-clinical)
+  verificationStatus  0..1  CodeableConcept(allergyintolerance-verification)
+  type                0..1  code(allergy-intolerance-type)
+  category            0..*  code(allergy-intolerance-category)
+  criticality         0..1  code(allergy-intolerance-criticality)
   code                0..1  CodeableConcept
   patient             1..1  Reference(Patient)
   encounter           0..1  Reference(Encounter)
@@ -528,13 +529,13 @@ AllergyIntolerance.reaction  BackboneElement
   manifestation  1..*  CodeableConcept
   description    0..1  string
   onset          0..1  dateTime
-  severity       0..1  code
+  severity       0..1  code(reaction-event-severity)
   exposureRoute  0..1  CodeableConcept
   note           0..*  Annotation
 
 Appointment  DomainResource
   identifier             0..*  Identifier
-  status                 1..1  code
+  status                 1..1  code(appointmentstatus)
   cancelationReason      0..1  CodeableConcept
   serviceCategory        0..*  CodeableConcept
   serviceType            0..*  CodeableConcept
@@ -559,8 +560,8 @@ Appointment  DomainResource
 Appointment.participant  BackboneElement
   type      0..*  CodeableConcept
   actor     0..1  Reference(Patient|Practitioner|PractitionerRole|RelatedPerson|Device|HealthcareService|Location)
-  required  0..1  code
-  status    1..1  code
+  required  0..1  code(participantrequired)
+  status    1..1  code(participationstatus)
   period    0..1  Period
 
 AppointmentResponse  DomainResource
@@ -570,16 +571,16 @@ AppointmentResponse  DomainResource
   end                0..1  instant
   participantType    0..*  CodeableConcept
   actor              0..1  Reference(Patient|Practitioner|PractitionerRole|RelatedPerson|Device|HealthcareService|Location)
-  participantStatus  1..1  code
+  participantStatus  1..1  code(participationstatus)
   comment            0..1  string
 
 AuditEvent  DomainResource
   type            1..1  Coding
   subtype         0..*  Coding
-  action          0..1  code
+  action          0..1  code(audit-event-action)
   period          0..1  Period
   recorded        1..1  instant
-  outcome         0..1  code
+  outcome         0..1  code(audit-event-outcome)
   outcomeDesc     0..1  string
   purposeOfEvent  0..*  CodeableConcept
   agent           1..*  AuditEvent.agent
@@ -601,7 +602,7 @@ AuditEvent.agent  BackboneElement
 
 AuditEvent.agent.network  BackboneElement
   address  0..1  string
-  type     0..1  code
+  type     0..1  code(network-type)
 
 AuditEvent.source  BackboneElement
   site      0..1  string
@@ -637,9 +638,9 @@ Binary  Resource
 
 BiologicallyDerivedProduct  DomainResource
   identifier       0..*  Identifier
-  productCategory  0..1  code
+  productCategory  0..1  code(product-category)
   productCode      0..1  CodeableConcept
-  status           0..1  code
+  status           0..1  code(product-status)
   request          0..*  Reference(ServiceRequest)
   quantity         0..1  integer
   parent           0..*  Reference(BiologicallyDerivedProduct)
@@ -666,7 +667,7 @@ BiologicallyDerivedProduct.manipulation  BackboneElement
 BiologicallyDerivedProduct.storage  BackboneElement
   description  0..1  string
   temperature  0..1  decimal
-  scale        0..1  code
+  scale        0..1  code(product-storage-scale)
   duration     0..1  Period
 
 BodyStructure  DomainResource
@@ -681,7 +682,7 @@ BodyStructure  DomainResource
 
 Bundle  Resource
   identifier  0..1  Identifier
-  type        1..1  code
+  type        1..1  code(bundle-type)
   timestamp   0..1  instant
   total       0..1  unsignedInt
   link        0..*  Bundle.link
@@ -701,11 +702,11 @@ Bundle.entry  BackboneElement
   response  0..1  Bundle.entry.response
 
 Bundle.entry.search  BackboneElement
-  mode   0..1  code
+  mode   0..1  code(search-entry-mode)
   score  0..1  decimal
 
 Bundle.entry.request  BackboneElement
-  method           1..1  code
+  method           1..1  code(http-verb)
   url              1..1  uri
   ifNoneMatch      0..1  string
   ifModifiedSince  0..1  instant
@@ -724,7 +725,7 @@ CapabilityStatement  DomainResource
   version              0..1  string
   name                 0..1  string
   title                0..1  string
-  status               1..1  code
+  status               1..1  code(publication-status)
   experimental         0..1  boolean
   date                 1..1  dateTime
   publisher            0..1  string
@@ -734,12 +735,12 @@ CapabilityStatement  DomainResource
   jurisdiction         0..*  CodeableConcept
   purpose              0..1  markdown
   copyright            0..1  markdown
-  kind                 1..1  code
+  kind                 1..1  code(capability-statement-kind)
   instantiates         0..*  canonical
   imports              0..*  canonical
   software             0..1  CapabilityStatement.software
   implementation       0..1  CapabilityStatement.implementation
-  fhirVersion          1..1  code
+  fhirVersion          1..1  code(FHIR-version)
   format               1..*  code
   patchFormat          0..*  code
   implementationGuide  0..*  canonical
@@ -758,7 +759,7 @@ CapabilityStatement.implementation  BackboneElement
   custodian    0..1  Reference(Organization)
 
 CapabilityStatement.rest  BackboneElement
-  mode           1..1  code
+  mode           1..1  code(restful-capability-mode)
   documentation  0..1  markdown
   security       0..1  CapabilityStatement.rest.security
   resource       0..*  CapabilityStatement.rest.resource
@@ -773,32 +774,32 @@ CapabilityStatement.rest.security  BackboneElement
   description  0..1  markdown
 
 CapabilityStatement.rest.resource  BackboneElement
-  type               1..1  code
+  type               1..1  code(resource-types)
   profile            0..1  canonical
   supportedProfile   0..*  canonical
   documentation      0..1  markdown
   interaction        0..*  CapabilityStatement.rest.resource.interaction
-  versioning         0..1  code
+  versioning         0..1  code(versioning-policy)
   readHistory        0..1  boolean
   updateCreate       0..1  boolean
   conditionalCreate  0..1  boolean
-  conditionalRead    0..1  code
+  conditionalRead    0..1  code(conditional-read-status)
   conditionalUpdate  0..1  boolean
-  conditionalDelete  0..1  code
-  referencePolicy    0..*  code
+  conditionalDelete  0..1  code(conditional-delete-status)
+  referencePolicy    0..*  code(reference-handling-policy)
   searchInclude      0..*  string
   searchRevInclude   0..*  string
   searchParam        0..*  CapabilityStatement.rest.resource.searchParam
   operation          0..*  CapabilityStatement.rest.resource.operation
 
 CapabilityStatement.rest.resource.interaction  BackboneElement
-  code           1..1  code
+  code           1..1  code(type-restful-interaction)
   documentation  0..1  markdown
 
 CapabilityStatement.rest.resource.searchParam  BackboneElement
   name           1..1  string
   definition     0..1  canonical
-  type           1..1  code
+  type           1..1  code(search-param-type)
   documentation  0..1  markdown
 
 CapabilityStatement.rest.resource.operation  BackboneElement
@@ -807,7 +808,7 @@ CapabilityStatement.rest.resource.operation  BackboneElement
   documentation  0..1  markdown
 
 CapabilityStatement.rest.interaction  BackboneElement
-  code           1..1  code
+  code           1..1  code(system-restful-interaction)
   documentation  0..1  markdown
 
 CapabilityStatement.messaging  BackboneElement
@@ -821,11 +822,11 @@ CapabilityStatement.messaging.endpoint  BackboneElement
   address   1..1  url
 
 CapabilityStatement.messaging.supportedMessage  BackboneElement
-  mode        1..1  code
+  mode        1..1  code(event-capability-mode)
   definition  1..1  canonical
 
 CapabilityStatement.document  BackboneElement
-  mode           1..1  code
+  mode           1..1  code(document-mode)
   documentation  0..1  markdown
   profile        1..1  canonical
 
@@ -836,8 +837,8 @@ CarePlan  DomainResource
   basedOn                0..*  Reference(CarePlan)
   replaces               0..*  Reference(CarePlan)
   partOf                 0..*  Reference(CarePlan)
-  status                 1..1  code
-  intent                 1..1  code
+  status                 1..1  code(request-status)
+  intent                 1..1  code(care-plan-intent)
   category               0..*  CodeableConcept
   title                  0..1  string
   description            0..1  string
@@ -862,14 +863,14 @@ CarePlan.activity  BackboneElement
   detail                  0..1  CarePlan.activity.detail
 
 CarePlan.activity.detail  BackboneElement
-  kind                   0..1  code
+  kind                   0..1  code(care-plan-activity-kind)
   instantiatesCanonical  0..*  canonical
   instantiatesUri        0..*  uri
   code                   0..1  CodeableConcept
   reasonCode             0..*  CodeableConcept
   reasonReference        0..*  Reference(Condition|Observation|DiagnosticReport|DocumentReference)
   goal                   0..*  Reference(Goal)
-  status                 1..1  code
+  status                 1..1  code(care-plan-activity-status)
   statusReason           0..1  CodeableConcept
   doNotPerform           0..1  boolean
   scheduled[x]           0..1  Timing Period string
@@ -882,7 +883,7 @@ CarePlan.activity.detail  BackboneElement
 
 CareTeam  DomainResource
   identifier            0..*  Identifier
-  status                0..1  code
+  status                0..1  code(care-team-status)
   category              0..*  CodeableConcept
   name                  0..1  string
   subject               0..1  Reference(Patient|Group)
@@ -908,7 +909,7 @@ CatalogEntry  DomainResource
   referencedItem            1..1  Reference(Medication|Device|Organization|Practitioner|PractitionerRole|HealthcareService|ActivityDefinition|PlanDefinition|SpecimenDefinition|ObservationDefinition|Binary)
   additionalIdentifier      0..*  Identifier
   classification            0..*  CodeableConcept
-  status                    0..1  code
+  status                    0..1  code(publication-status)
   validityPeriod            0..1  Period
   validTo                   0..1  dateTime
   lastUpdated               0..1  dateTime
@@ -917,14 +918,14 @@ CatalogEntry  DomainResource
   relatedEntry              0..*  CatalogEntry.relatedEntry
 
 CatalogEntry.relatedEntry  BackboneElement
-  relationtype  1..1  code
+  relationtype  1..1  code(relation-type)
   item          1..1  Reference(CatalogEntry)
 
 ChargeItem  DomainResource
   identifier              0..*  Identifier
   definitionUri           0..*  uri
   definitionCanonical     0..*  canonical
-  status                  1..1  code
+  status                  1..1  code(chargeitem-status)
   partOf                  0..*  Reference(ChargeItem)
   code                    1..1  CodeableConcept
   subject                 1..1  Reference(Patient|Group)
@@ -960,7 +961,7 @@ ChargeItemDefinition  DomainResource
   derivedFromUri   0..*  uri
   partOf           0..*  canonical
   replaces         0..*  canonical
-  status           1..1  code
+  status           1..1  code(publication-status)
   experimental     0..1  boolean
   date             0..1  dateTime
   publisher        0..1  string
@@ -987,17 +988,17 @@ ChargeItemDefinition.propertyGroup  BackboneElement
   priceComponent  0..*  ChargeItemDefinition.propertyGroup.priceComponent
 
 ChargeItemDefinition.propertyGroup.priceComponent  BackboneElement
-  type    1..1  code
+  type    1..1  code(invoice-priceComponentType)
   code    0..1  CodeableConcept
   factor  0..1  decimal
   amount  0..1  Money
 
 Claim  DomainResource
   identifier            0..*  Identifier
-  status                1..1  code
+  status                1..1  code(fm-status)
   type                  1..1  CodeableConcept
   subType               0..1  CodeableConcept
-  use                   1..1  code
+  use                   1..1  code(claim-use)
   patient               1..1  Reference(Patient)
   billablePeriod        0..1  Period
   created               1..1  dateTime
@@ -1125,16 +1126,16 @@ Claim.item.detail.subDetail  BackboneElement
 
 ClaimResponse  DomainResource
   identifier            0..*  Identifier
-  status                1..1  code
+  status                1..1  code(fm-status)
   type                  1..1  CodeableConcept
   subType               0..1  CodeableConcept
-  use                   1..1  code
+  use                   1..1  code(claim-use)
   patient               1..1  Reference(Patient)
   created               1..1  dateTime
   insurer               1..1  Reference(Organization)
   requestor             0..1  Reference(Practitioner|PractitionerRole|Organization)
   request               0..1  Reference(Claim)
-  outcome               1..1  code
+  outcome               1..1  code(remittance-outcome)
   disposition           0..1  string
   preAuthRef            0..1  string
   preAuthPeriod         0..1  Period
@@ -1230,7 +1231,7 @@ ClaimResponse.payment  BackboneElement
 
 ClaimResponse.processNote  BackboneElement
   number    0..1  positiveInt
-  type      0..1  code
+  type      0..1  code(note-type)
   text      1..1  string
   language  0..1  CodeableConcept
 
@@ -1249,7 +1250,7 @@ ClaimResponse.error  BackboneElement
 
 ClinicalImpression  DomainResource
   identifier                0..*  Identifier
-  status                    1..1  code
+  status                    1..1  code(clinicalimpression-status)
   statusReason              0..1  CodeableConcept
   code                      0..1  CodeableConcept
   description               0..1  string
@@ -1284,7 +1285,7 @@ CodeSystem  DomainResource
   version           0..1  string
   name              0..1  string
   title             0..1  string
-  status            1..1  code
+  status            1..1  code(publication-status)
   experimental      0..1  boolean
   date              0..1  dateTime
   publisher         0..1  string
@@ -1296,10 +1297,10 @@ CodeSystem  DomainResource
   copyright         0..1  markdown
   caseSensitive     0..1  boolean
   valueSet          0..1  canonical
-  hierarchyMeaning  0..1  code
+  hierarchyMeaning  0..1  code(codesystem-hierarchy-meaning)
   compositional     0..1  boolean
   versionNeeded     0..1  boolean
-  content           1..1  code
+  content           1..1  code(codesystem-content-mode)
   supplements       0..1  canonical
   count             0..1  unsignedInt
   filter            0..*  CodeSystem.filter
@@ -1309,14 +1310,14 @@ CodeSystem  DomainResource
 CodeSystem.filter  BackboneElement
   code         1..1  code
   description  0..1  string
-  operator     1..*  code
+  operator     1..*  code(filter-operator)
   value        1..1  string
 
 CodeSystem.property  BackboneElement
   code         1..1  code
   uri          0..1  uri
   description  0..1  string
-  type         1..1  code
+  type         1..1  code(concept-property-type)
 
 CodeSystem.concept  BackboneElement
   code         1..1  code
@@ -1342,10 +1343,10 @@ Communication  DomainResource
   basedOn                0..*  Reference
   partOf                 0..*  Reference
   inResponseTo           0..*  Reference(Communication)
-  status                 1..1  code
+  status                 1..1  code(event-status)
   statusReason           0..1  CodeableConcept
   category               0..*  CodeableConcept
-  priority               0..1  code
+  priority               0..1  code(request-priority)
   medium                 0..*  CodeableConcept
   subject                0..1  Reference(Patient|Group)
   topic                  0..1  CodeableConcept
@@ -1368,10 +1369,10 @@ CommunicationRequest  DomainResource
   basedOn          0..*  Reference
   replaces         0..*  Reference(CommunicationRequest)
   groupIdentifier  0..1  Identifier
-  status           1..1  code
+  status           1..1  code(request-status)
   statusReason     0..1  CodeableConcept
   category         0..*  CodeableConcept
-  priority         0..1  code
+  priority         0..1  code(request-priority)
   doNotPerform     0..1  boolean
   medium           0..*  CodeableConcept
   subject          0..1  Reference(Patient|Group)
@@ -1394,7 +1395,7 @@ CompartmentDefinition  DomainResource
   url           1..1  uri
   version       0..1  string
   name          1..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -1402,18 +1403,18 @@ CompartmentDefinition  DomainResource
   description   0..1  markdown
   useContext    0..*  UsageContext
   purpose       0..1  markdown
-  code          1..1  code
+  code          1..1  code(compartment-type)
   search        1..1  boolean
   resource      0..*  CompartmentDefinition.resource
 
 CompartmentDefinition.resource  BackboneElement
-  code           1..1  code
+  code           1..1  code(resource-types)
   param          0..*  string
   documentation  0..1  string
 
 Composition  DomainResource
   identifier       0..1  Identifier
-  status           1..1  code
+  status           1..1  code(composition-status)
   type             1..1  CodeableConcept
   category         0..*  CodeableConcept
   subject          0..1  Reference
@@ -1421,7 +1422,7 @@ Composition  DomainResource
   date             1..1  dateTime
   author           1..*  Reference(Practitioner|PractitionerRole|Device|Patient|RelatedPerson|Organization)
   title            1..1  string
-  confidentiality  0..1  code
+  confidentiality  0..1  code(v3-ConfidentialityClassification)
   attester         0..*  Composition.attester
   custodian        0..1  Reference(Organization)
   relatesTo        0..*  Composition.relatesTo
@@ -1429,12 +1430,12 @@ Composition  DomainResource
   section          0..*  Composition.section
 
 Composition.attester  BackboneElement
-  mode   1..1  code
+  mode   1..1  code(composition-attestation-mode)
   time   0..1  dateTime
   party  0..1  Reference(Patient|RelatedPerson|Practitioner|PractitionerRole|Organization)
 
 Composition.relatesTo  BackboneElement
-  code       1..1  code
+  code       1..1  code(document-relationship-type)
   target[x]  1..1  Identifier Reference(Composition)
 
 Composition.event  BackboneElement
@@ -1448,7 +1449,7 @@ Composition.section  BackboneElement
   author       0..*  Reference(Practitioner|PractitionerRole|Device|Patient|RelatedPerson|Organization)
   focus        0..1  Reference
   text         0..1  Narrative
-  mode         0..1  code
+  mode         0..1  code(list-mode)
   orderedBy    0..1  CodeableConcept
   entry        0..*  Reference
   emptyReason  0..1  CodeableConcept
@@ -1460,7 +1461,7 @@ ConceptMap  DomainResource
   version       0..1  string
   name          0..1  string
   title         0..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -1490,7 +1491,7 @@ ConceptMap.group.element  BackboneElement
 ConceptMap.group.element.target  BackboneElement
   code         0..1  code
   display      0..1  string
-  equivalence  1..1  code
+  equivalence  1..1  code(concept-map-equivalence)
   comment      0..1  string
   dependsOn    0..*  ConceptMap.group.element.target.dependsOn
   product      0..*  ConceptMap.group.element.target.dependsOn
@@ -1502,15 +1503,15 @@ ConceptMap.group.element.target.dependsOn  BackboneElement
   display   0..1  string
 
 ConceptMap.group.unmapped  BackboneElement
-  mode     1..1  code
+  mode     1..1  code(conceptmap-unmapped-mode)
   code     0..1  code
   display  0..1  string
   url      0..1  canonical
 
 Condition  DomainResource
   identifier          0..*  Identifier
-  clinicalStatus      0..1  CodeableConcept
-  verificationStatus  0..1  CodeableConcept
+  clinicalStatus      0..1  CodeableConcept(condition-clinical)
+  verificationStatus  0..1  CodeableConcept(condition-ver-status)
   category            0..*  CodeableConcept
   severity            0..1  CodeableConcept
   code                0..1  CodeableConcept
@@ -1537,7 +1538,7 @@ Condition.evidence  BackboneElement
 
 Consent  DomainResource
   identifier    0..*  Identifier
-  status        1..1  code
+  status        1..1  code(consent-state-codes)
   scope         1..1  CodeableConcept
   category      1..*  CodeableConcept
   patient       0..1  Reference(Patient)
@@ -1560,7 +1561,7 @@ Consent.verification  BackboneElement
   verificationDate  0..1  dateTime
 
 Consent.provision  BackboneElement
-  type           0..1  code
+  type           0..1  code(consent-provision-type)
   period         0..1  Period
   actor          0..*  Consent.provision.actor
   action         0..*  CodeableConcept
@@ -1577,14 +1578,14 @@ Consent.provision.actor  BackboneElement
   reference  1..1  Reference(Device|Group|CareTeam|Organization|Patient|Practitioner|RelatedPerson|PractitionerRole)
 
 Consent.provision.data  BackboneElement
-  meaning    1..1  code
+  meaning    1..1  code(consent-data-meaning)
   reference  1..1  Reference
 
 Contract  DomainResource
   identifier             0..*  Identifier
   url                    0..1  uri
   version                0..1  string
-  status                 0..1  code
+  status                 0..1  code(contract-status)
   legalState             0..1  CodeableConcept
   instantiatesCanonical  0..1  Reference(Contract)
   instantiatesUri        0..1  uri
@@ -1620,7 +1621,7 @@ Contract.contentDefinition  BackboneElement
   subType            0..1  CodeableConcept
   publisher          0..1  Reference(Practitioner|PractitionerRole|Organization)
   publicationDate    0..1  dateTime
-  publicationStatus  1..1  code
+  publicationStatus  1..1  code(contract-publicationstatus)
   copyright          0..1  markdown
 
 Contract.term  BackboneElement
@@ -1743,7 +1744,7 @@ Contract.rule  BackboneElement
 
 Coverage  DomainResource
   identifier         0..*  Identifier
-  status             1..1  code
+  status             1..1  code(fm-status)
   type               0..1  CodeableConcept
   policyHolder       0..1  Reference(Patient|RelatedPerson|Organization)
   subscriber         0..1  Reference(Patient|RelatedPerson)
@@ -1776,9 +1777,9 @@ Coverage.costToBeneficiary.exception  BackboneElement
 
 CoverageEligibilityRequest  DomainResource
   identifier      0..*  Identifier
-  status          1..1  code
+  status          1..1  code(fm-status)
   priority        0..1  CodeableConcept
-  purpose         1..*  code
+  purpose         1..*  code(eligibilityrequest-purpose)
   patient         1..1  Reference(Patient)
   serviced[x]     0..1  date Period
   created         1..1  dateTime
@@ -1817,14 +1818,14 @@ CoverageEligibilityRequest.item.diagnosis  BackboneElement
 
 CoverageEligibilityResponse  DomainResource
   identifier   0..*  Identifier
-  status       1..1  code
-  purpose      1..*  code
+  status       1..1  code(fm-status)
+  purpose      1..*  code(eligibilityresponse-purpose)
   patient      1..1  Reference(Patient)
   serviced[x]  0..1  date Period
   created      1..1  dateTime
   requestor    0..1  Reference(Practitioner|PractitionerRole|Organization)
   request      1..1  Reference(CoverageEligibilityRequest)
-  outcome      1..1  code
+  outcome      1..1  code(remittance-outcome)
   disposition  0..1  string
   insurer      1..1  Reference(Organization)
   insurance    0..*  CoverageEligibilityResponse.insurance
@@ -1864,9 +1865,9 @@ CoverageEligibilityResponse.error  BackboneElement
 
 DetectedIssue  DomainResource
   identifier     0..*  Identifier
-  status         1..1  code
+  status         1..1  code(observation-status)
   code           0..1  CodeableConcept
-  severity       0..1  code
+  severity       0..1  code(detectedissue-severity)
   patient        0..1  Reference(Patient)
   identified[x]  0..1  dateTime Period
   author         0..1  Reference(Practitioner|PractitionerRole|Device)
@@ -1889,7 +1890,7 @@ Device  DomainResource
   identifier          0..*  Identifier
   definition          0..1  Reference(DeviceDefinition)
   udiCarrier          0..*  Device.udiCarrier
-  status              0..1  code
+  status              0..1  code(device-status)
   statusReason        0..*  CodeableConcept
   distinctIdentifier  0..1  string
   manufacturer        0..1  string
@@ -1919,11 +1920,11 @@ Device.udiCarrier  BackboneElement
   jurisdiction      0..1  uri
   carrierAIDC       0..1  base64Binary
   carrierHRF        0..1  string
-  entryType         0..1  code
+  entryType         0..1  code(udi-entry-type)
 
 Device.deviceName  BackboneElement
   name  1..1  string
-  type  1..1  code
+  type  1..1  code(device-nametype)
 
 Device.specialization  BackboneElement
   systemType  1..1  CodeableConcept
@@ -1970,7 +1971,7 @@ DeviceDefinition.udiDeviceIdentifier  BackboneElement
 
 DeviceDefinition.deviceName  BackboneElement
   name  1..1  string
-  type  1..1  code
+  type  1..1  code(device-nametype)
 
 DeviceDefinition.specialization  BackboneElement
   systemType  1..1  string
@@ -1996,15 +1997,15 @@ DeviceMetric  DomainResource
   unit               0..1  CodeableConcept
   source             0..1  Reference(Device)
   parent             0..1  Reference(Device)
-  operationalStatus  0..1  code
-  color              0..1  code
-  category           1..1  code
+  operationalStatus  0..1  code(metric-operational-status)
+  color              0..1  code(metric-color)
+  category           1..1  code(metric-category)
   measurementPeriod  0..1  Timing
   calibration        0..*  DeviceMetric.calibration
 
 DeviceMetric.calibration  BackboneElement
-  type   0..1  code
-  state  0..1  code
+  type   0..1  code(metric-calibration-type)
+  state  0..1  code(metric-calibration-state)
   time   0..1  instant
 
 DeviceRequest  DomainResource
@@ -2014,9 +2015,9 @@ DeviceRequest  DomainResource
   basedOn                0..*  Reference
   priorRequest           0..*  Reference
   groupIdentifier        0..1  Identifier
-  status                 0..1  code
-  intent                 1..1  code
-  priority               0..1  code
+  status                 0..1  code(request-status)
+  intent                 1..1  code(request-intent)
+  priority               0..1  code(request-priority)
   code[x]                1..1  Reference(Device) CodeableConcept
   parameter              0..*  DeviceRequest.parameter
   subject                1..1  Reference(Patient|Group|Location|Device)
@@ -2040,7 +2041,7 @@ DeviceRequest.parameter  BackboneElement
 DeviceUseStatement  DomainResource
   identifier       0..*  Identifier
   basedOn          0..*  Reference(ServiceRequest)
-  status           1..1  code
+  status           1..1  code(device-statement-status)
   subject          1..1  Reference(Patient|Group)
   derivedFrom      0..*  Reference(ServiceRequest|Procedure|Claim|Observation|QuestionnaireResponse|DocumentReference)
   timing[x]        0..1  Timing Period dateTime
@@ -2055,7 +2056,7 @@ DeviceUseStatement  DomainResource
 DiagnosticReport  DomainResource
   identifier          0..*  Identifier
   basedOn             0..*  Reference(CarePlan|ImmunizationRecommendation|MedicationRequest|NutritionOrder|ServiceRequest)
-  status              1..1  code
+  status              1..1  code(diagnostic-report-status)
   category            0..*  CodeableConcept
   code                1..1  CodeableConcept
   subject             0..1  Reference(Patient|Group|Device|Location)
@@ -2079,7 +2080,7 @@ DiagnosticReport.media  BackboneElement
 DocumentManifest  DomainResource
   masterIdentifier  0..1  Identifier
   identifier        0..*  Identifier
-  status            1..1  code
+  status            1..1  code(document-reference-status)
   type              0..1  CodeableConcept
   subject           0..1  Reference(Patient|Practitioner|Group|Device)
   created           0..1  dateTime
@@ -2097,8 +2098,8 @@ DocumentManifest.related  BackboneElement
 DocumentReference  DomainResource
   masterIdentifier  0..1  Identifier
   identifier        0..*  Identifier
-  status            1..1  code
-  docStatus         0..1  code
+  status            1..1  code(document-reference-status)
+  docStatus         0..1  code(composition-status)
   type              0..1  CodeableConcept
   category          0..*  CodeableConcept
   subject           0..1  Reference(Patient|Practitioner|Group|Device)
@@ -2113,7 +2114,7 @@ DocumentReference  DomainResource
   context           0..1  DocumentReference.context
 
 DocumentReference.relatesTo  BackboneElement
-  code    1..1  code
+  code    1..1  code(document-relationship-type)
   target  1..1  Reference(DocumentReference)
 
 DocumentReference.content  BackboneElement
@@ -2135,7 +2136,7 @@ EffectEvidenceSynthesis  DomainResource
   version              0..1  string
   name                 0..1  string
   title                0..1  string
-  status               1..1  code
+  status               1..1  code(publication-status)
   date                 0..1  dateTime
   publisher            0..1  string
   contact              0..*  ContactDetail
@@ -2171,7 +2172,7 @@ EffectEvidenceSynthesis.sampleSize  BackboneElement
 
 EffectEvidenceSynthesis.resultsByExposure  BackboneElement
   description            0..1  string
-  exposureState          0..1  code
+  exposureState          0..1  code(exposure-state)
   variantState           0..1  CodeableConcept
   riskEvidenceSynthesis  1..1  Reference(RiskEvidenceSynthesis)
 
@@ -2201,7 +2202,7 @@ EffectEvidenceSynthesis.certainty.certaintySubcomponent  BackboneElement
 
 Encounter  DomainResource
   identifier       0..*  Identifier
-  status           1..1  code
+  status           1..1  code(encounter-status)
   statusHistory    0..*  Encounter.statusHistory
   class            1..1  Coding
   classHistory     0..*  Encounter.classHistory
@@ -2225,7 +2226,7 @@ Encounter  DomainResource
   partOf           0..1  Reference(Encounter)
 
 Encounter.statusHistory  BackboneElement
-  status  1..1  code
+  status  1..1  code(encounter-status)
   period  1..1  Period
 
 Encounter.classHistory  BackboneElement
@@ -2255,13 +2256,13 @@ Encounter.hospitalization  BackboneElement
 
 Encounter.location  BackboneElement
   location      1..1  Reference(Location)
-  status        0..1  code
+  status        0..1  code(encounter-location-status)
   physicalType  0..1  CodeableConcept
   period        0..1  Period
 
 Endpoint  DomainResource
   identifier            0..*  Identifier
-  status                1..1  code
+  status                1..1  code(endpoint-status)
   connectionType        1..1  Coding
   name                  0..1  string
   managingOrganization  0..1  Reference(Organization)
@@ -2274,7 +2275,7 @@ Endpoint  DomainResource
 
 EnrollmentRequest  DomainResource
   identifier  0..*  Identifier
-  status      0..1  code
+  status      0..1  code(fm-status)
   created     0..1  dateTime
   insurer     0..1  Reference(Organization)
   provider    0..1  Reference(Practitioner|PractitionerRole|Organization)
@@ -2283,9 +2284,9 @@ EnrollmentRequest  DomainResource
 
 EnrollmentResponse  DomainResource
   identifier       0..*  Identifier
-  status           0..1  code
+  status           0..1  code(fm-status)
   request          0..1  Reference(EnrollmentRequest)
-  outcome          0..1  code
+  outcome          0..1  code(remittance-outcome)
   disposition      0..1  string
   created          0..1  dateTime
   organization     0..1  Reference(Organization)
@@ -2293,7 +2294,7 @@ EnrollmentResponse  DomainResource
 
 EpisodeOfCare  DomainResource
   identifier            0..*  Identifier
-  status                1..1  code
+  status                1..1  code(episode-of-care-status)
   statusHistory         0..*  EpisodeOfCare.statusHistory
   type                  0..*  CodeableConcept
   diagnosis             0..*  EpisodeOfCare.diagnosis
@@ -2306,7 +2307,7 @@ EpisodeOfCare  DomainResource
   account               0..*  Reference(Account)
 
 EpisodeOfCare.statusHistory  BackboneElement
-  status  1..1  code
+  status  1..1  code(episode-of-care-status)
   period  1..1  Period
 
 EpisodeOfCare.diagnosis  BackboneElement
@@ -2321,7 +2322,7 @@ EventDefinition  DomainResource
   name             0..1  string
   title            0..1  string
   subtitle         0..1  string
-  status           1..1  code
+  status           1..1  code(publication-status)
   experimental     0..1  boolean
   subject[x]       0..1  CodeableConcept Reference(Group)
   date             0..1  dateTime
@@ -2352,7 +2353,7 @@ Evidence  DomainResource
   title               0..1  string
   shortTitle          0..1  string
   subtitle            0..1  string
-  status              1..1  code
+  status              1..1  code(publication-status)
   date                0..1  dateTime
   publisher           0..1  string
   contact             0..*  ContactDetail
@@ -2382,7 +2383,7 @@ EvidenceVariable  DomainResource
   title            0..1  string
   shortTitle       0..1  string
   subtitle         0..1  string
-  status           1..1  code
+  status           1..1  code(publication-status)
   date             0..1  dateTime
   publisher        0..1  string
   contact          0..*  ContactDetail
@@ -2400,7 +2401,7 @@ EvidenceVariable  DomainResource
   reviewer         0..*  ContactDetail
   endorser         0..*  ContactDetail
   relatedArtifact  0..*  RelatedArtifact
-  type             0..1  code
+  type             0..1  code(variable-type)
   characteristic   1..*  EvidenceVariable.characteristic
 
 EvidenceVariable.characteristic  BackboneElement
@@ -2410,14 +2411,14 @@ EvidenceVariable.characteristic  BackboneElement
   exclude                  0..1  boolean
   participantEffective[x]  0..1  dateTime Period Duration Timing
   timeFromStart            0..1  Duration
-  groupMeasure             0..1  code
+  groupMeasure             0..1  code(group-measure)
 
 ExampleScenario  DomainResource
   url           0..1  uri
   identifier    0..*  Identifier
   version       0..1  string
   name          0..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -2433,13 +2434,13 @@ ExampleScenario  DomainResource
 
 ExampleScenario.actor  BackboneElement
   actorId      1..1  string
-  type         1..1  code
+  type         1..1  code(examplescenario-actor-type)
   name         0..1  string
   description  0..1  markdown
 
 ExampleScenario.instance  BackboneElement
   resourceId         1..1  string
-  resourceType       1..1  code
+  resourceType       1..1  code(resource-types)
   name               0..1  string
   description        0..1  markdown
   version            0..*  ExampleScenario.instance.version
@@ -2485,10 +2486,10 @@ ExampleScenario.process.step.alternative  BackboneElement
 
 ExplanationOfBenefit  DomainResource
   identifier             0..*  Identifier
-  status                 1..1  code
+  status                 1..1  code(explanationofbenefit-status)
   type                   1..1  CodeableConcept
   subType                0..1  CodeableConcept
-  use                    1..1  code
+  use                    1..1  code(claim-use)
   patient                1..1  Reference(Patient)
   billablePeriod         0..1  Period
   created                1..1  dateTime
@@ -2506,7 +2507,7 @@ ExplanationOfBenefit  DomainResource
   facility               0..1  Reference(Location)
   claim                  0..1  Reference(Claim)
   claimResponse          0..1  Reference(ClaimResponse)
-  outcome                1..1  code
+  outcome                1..1  code(remittance-outcome)
   disposition            0..1  string
   preAuthRef             0..*  string
   preAuthRefPeriod       0..*  Period
@@ -2693,7 +2694,7 @@ ExplanationOfBenefit.payment  BackboneElement
 
 ExplanationOfBenefit.processNote  BackboneElement
   number    0..1  positiveInt
-  type      0..1  code
+  type      0..1  code(note-type)
   text      0..1  string
   language  0..1  CodeableConcept
 
@@ -2716,7 +2717,7 @@ FamilyMemberHistory  DomainResource
   identifier             0..*  Identifier
   instantiatesCanonical  0..*  canonical
   instantiatesUri        0..*  uri
-  status                 1..1  code
+  status                 1..1  code(history-status)
   dataAbsentReason       0..1  CodeableConcept
   patient                1..1  Reference(Patient)
   date                   0..1  dateTime
@@ -2741,7 +2742,7 @@ FamilyMemberHistory.condition  BackboneElement
 
 Flag  DomainResource
   identifier  0..*  Identifier
-  status      1..1  code
+  status      1..1  code(flag-status)
   category    0..*  CodeableConcept
   code        1..1  CodeableConcept
   subject     1..1  Reference(Patient|Location|Group|Organization|Practitioner|PlanDefinition|Medication|Procedure)
@@ -2751,7 +2752,7 @@ Flag  DomainResource
 
 Goal  DomainResource
   identifier         0..*  Identifier
-  lifecycleStatus    1..1  code
+  lifecycleStatus    1..1  code(goal-status)
   achievementStatus  0..1  CodeableConcept
   category           0..*  CodeableConcept
   priority           0..1  CodeableConcept
@@ -2776,7 +2777,7 @@ GraphDefinition  DomainResource
   url           0..1  uri
   version       0..1  string
   name          1..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -2785,7 +2786,7 @@ GraphDefinition  DomainResource
   useContext    0..*  UsageContext
   jurisdiction  0..*  CodeableConcept
   purpose       0..1  markdown
-  start         1..1  code
+  start         1..1  code(resource-types)
   profile       0..1  canonical
   link          0..*  GraphDefinition.link
 
@@ -2798,23 +2799,23 @@ GraphDefinition.link  BackboneElement
   target       0..*  GraphDefinition.link.target
 
 GraphDefinition.link.target  BackboneElement
-  type         1..1  code
+  type         1..1  code(resource-types)
   params       0..1  string
   profile      0..1  canonical
   compartment  0..*  GraphDefinition.link.target.compartment
   link         0..*  GraphDefinition.link
 
 GraphDefinition.link.target.compartment  BackboneElement
-  use          1..1  code
-  code         1..1  code
-  rule         1..1  code
+  use          1..1  code(graph-compartment-use)
+  code         1..1  code(compartment-type)
+  rule         1..1  code(graph-compartment-rule)
   expression   0..1  string
   description  0..1  string
 
 Group  DomainResource
   identifier      0..*  Identifier
   active          0..1  boolean
-  type            1..1  code
+  type            1..1  code(group-type)
   actual          1..1  boolean
   code            0..1  CodeableConcept
   name            0..1  string
@@ -2838,7 +2839,7 @@ GuidanceResponse  DomainResource
   requestIdentifier   0..1  Identifier
   identifier          0..*  Identifier
   module[x]           1..1  uri canonical CodeableConcept
-  status              1..1  code
+  status              1..1  code(guidance-response-status)
   subject             0..1  Reference(Patient|Group)
   encounter           0..1  Reference(Encounter)
   occurrenceDateTime  0..1  dateTime
@@ -2882,7 +2883,7 @@ HealthcareService.eligibility  BackboneElement
   comment  0..1  markdown
 
 HealthcareService.availableTime  BackboneElement
-  daysOfWeek          0..*  code
+  daysOfWeek          0..*  code(days-of-week)
   allDay              0..1  boolean
   availableStartTime  0..1  time
   availableEndTime    0..1  time
@@ -2893,7 +2894,7 @@ HealthcareService.notAvailable  BackboneElement
 
 ImagingStudy  DomainResource
   identifier          0..*  Identifier
-  status              1..1  code
+  status              1..1  code(imagingstudy-status)
   modality            0..*  Coding
   subject             1..1  Reference(Patient|Device|Group)
   encounter           0..1  Reference(Encounter)
@@ -2939,7 +2940,7 @@ ImagingStudy.series.instance  BackboneElement
 
 Immunization  DomainResource
   identifier          0..*  Identifier
-  status              1..1  code
+  status              1..1  code(immunization-status)
   statusReason        0..1  CodeableConcept
   vaccineCode         1..1  CodeableConcept
   patient             1..1  Reference(Patient)
@@ -2991,7 +2992,7 @@ Immunization.protocolApplied  BackboneElement
 
 ImmunizationEvaluation  DomainResource
   identifier         0..*  Identifier
-  status             1..1  code
+  status             1..1  code(immunization-evaluation-status)
   patient            1..1  Reference(Patient)
   date               0..1  dateTime
   authority          0..1  Reference(Organization)
@@ -3034,7 +3035,7 @@ ImplementationGuide  DomainResource
   version       0..1  string
   name          1..1  string
   title         0..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -3044,8 +3045,8 @@ ImplementationGuide  DomainResource
   jurisdiction  0..*  CodeableConcept
   copyright     0..1  markdown
   packageId     1..1  id
-  license       0..1  code
-  fhirVersion   1..*  code
+  license       0..1  code(spdx-license)
+  fhirVersion   1..*  code(FHIR-version)
   dependsOn     0..*  ImplementationGuide.dependsOn
   global        0..*  ImplementationGuide.global
   definition    0..1  ImplementationGuide.definition
@@ -3057,7 +3058,7 @@ ImplementationGuide.dependsOn  BackboneElement
   version    0..1  string
 
 ImplementationGuide.global  BackboneElement
-  type     1..1  code
+  type     1..1  code(resource-types)
   profile  1..1  canonical
 
 ImplementationGuide.definition  BackboneElement
@@ -3073,7 +3074,7 @@ ImplementationGuide.definition.grouping  BackboneElement
 
 ImplementationGuide.definition.resource  BackboneElement
   reference    1..1  Reference
-  fhirVersion  0..*  code
+  fhirVersion  0..*  code(FHIR-version)
   name         0..1  string
   description  0..1  string
   example[x]   0..1  boolean canonical
@@ -3082,11 +3083,11 @@ ImplementationGuide.definition.resource  BackboneElement
 ImplementationGuide.definition.page  BackboneElement
   name[x]     1..1  url Reference(Binary)
   title       1..1  string
-  generation  1..1  code
+  generation  1..1  code(guide-page-generation)
   page        0..*  ImplementationGuide.definition.page
 
 ImplementationGuide.definition.parameter  BackboneElement
-  code   1..1  code
+  code   1..1  code(guide-parameter-code)
   value  1..1  string
 
 ImplementationGuide.definition.template  BackboneElement
@@ -3113,7 +3114,7 @@ ImplementationGuide.manifest.page  BackboneElement
 
 InsurancePlan  DomainResource
   identifier      0..*  Identifier
-  status          0..1  code
+  status          0..1  code(publication-status)
   type            0..*  CodeableConcept
   name            0..1  string
   alias           0..*  string
@@ -3171,13 +3172,13 @@ InsurancePlan.plan.specificCost.benefit  BackboneElement
 
 InsurancePlan.plan.specificCost.benefit.cost  BackboneElement
   type           1..1  CodeableConcept
-  applicability  0..1  CodeableConcept
+  applicability  0..1  CodeableConcept(insuranceplan-applicability)
   qualifiers     0..*  CodeableConcept
   value          0..1  Quantity
 
 Invoice  DomainResource
   identifier           0..*  Identifier
-  status               1..1  code
+  status               1..1  code(invoice-status)
   cancelledReason      0..1  string
   type                 0..1  CodeableConcept
   subject              0..1  Reference(Patient|Group)
@@ -3203,7 +3204,7 @@ Invoice.lineItem  BackboneElement
   priceComponent  0..*  Invoice.lineItem.priceComponent
 
 Invoice.lineItem.priceComponent  BackboneElement
-  type    1..1  code
+  type    1..1  code(invoice-priceComponentType)
   code    0..1  CodeableConcept
   factor  0..1  decimal
   amount  0..1  Money
@@ -3215,7 +3216,7 @@ Library  DomainResource
   name             0..1  string
   title            0..1  string
   subtitle         0..1  string
-  status           1..1  code
+  status           1..1  code(publication-status)
   experimental     0..1  boolean
   type             1..1  CodeableConcept
   subject[x]       0..1  CodeableConcept Reference(Group)
@@ -3247,13 +3248,13 @@ Linkage  DomainResource
   item    1..*  Linkage.item
 
 Linkage.item  BackboneElement
-  type      1..1  code
+  type      1..1  code(linkage-type)
   resource  1..1  Reference
 
 List  DomainResource
   identifier   0..*  Identifier
-  status       1..1  code
-  mode         1..1  code
+  status       1..1  code(list-status)
+  mode         1..1  code(list-mode)
   title        0..1  string
   code         0..1  CodeableConcept
   subject      0..1  Reference(Patient|Group|Device|Location)
@@ -3273,12 +3274,12 @@ List.entry  BackboneElement
 
 Location  DomainResource
   identifier              0..*  Identifier
-  status                  0..1  code
+  status                  0..1  code(location-status)
   operationalStatus       0..1  Coding
   name                    0..1  string
   alias                   0..*  string
   description             0..1  string
-  mode                    0..1  code
+  mode                    0..1  code(location-mode)
   type                    0..*  CodeableConcept
   telecom                 0..*  ContactPoint
   address                 0..1  Address
@@ -3296,7 +3297,7 @@ Location.position  BackboneElement
   altitude   0..1  decimal
 
 Location.hoursOfOperation  BackboneElement
-  daysOfWeek   0..*  code
+  daysOfWeek   0..*  code(days-of-week)
   allDay       0..1  boolean
   openingTime  0..1  time
   closingTime  0..1  time
@@ -3308,7 +3309,7 @@ Measure  DomainResource
   name                             0..1  string
   title                            0..1  string
   subtitle                         0..1  string
-  status                           1..1  code
+  status                           1..1  code(publication-status)
   experimental                     0..1  boolean
   subject[x]                       0..1  CodeableConcept Reference(Group)
   date                             0..1  dateTime
@@ -3338,7 +3339,7 @@ Measure  DomainResource
   rateAggregation                  0..1  string
   rationale                        0..1  markdown
   clinicalRecommendationStatement  0..1  markdown
-  improvementNotation              0..1  CodeableConcept
+  improvementNotation              0..1  CodeableConcept(measure-improvement-notation)
   definition                       0..*  markdown
   guidance                         0..1  markdown
   group                            0..*  Measure.group
@@ -3374,14 +3375,14 @@ Measure.supplementalData  BackboneElement
 
 MeasureReport  DomainResource
   identifier           0..*  Identifier
-  status               1..1  code
-  type                 1..1  code
+  status               1..1  code(measure-report-status)
+  type                 1..1  code(measure-report-type)
   measure              1..1  canonical
   subject              0..1  Reference(Patient|Practitioner|PractitionerRole|Location|Device|RelatedPerson|Group)
   date                 0..1  dateTime
   reporter             0..1  Reference(Practitioner|PractitionerRole|Location|Organization)
   period               1..1  Period
-  improvementNotation  0..1  CodeableConcept
+  improvementNotation  0..1  CodeableConcept(measure-improvement-notation)
   group                0..*  MeasureReport.group
   evaluatedResource    0..*  Reference
 
@@ -3419,7 +3420,7 @@ Media  DomainResource
   identifier  0..*  Identifier
   basedOn     0..*  Reference(ServiceRequest|CarePlan)
   partOf      0..*  Reference
-  status      1..1  code
+  status      1..1  code(event-status)
   type        0..1  CodeableConcept
   modality    0..1  CodeableConcept
   view        0..1  CodeableConcept
@@ -3442,7 +3443,7 @@ Media  DomainResource
 Medication  DomainResource
   identifier    0..*  Identifier
   code          0..1  CodeableConcept
-  status        0..1  code
+  status        0..1  code(medication-status)
   manufacturer  0..1  Reference(Organization)
   form          0..1  CodeableConcept
   amount        0..1  Ratio
@@ -3462,7 +3463,7 @@ MedicationAdministration  DomainResource
   identifier             0..*  Identifier
   instantiates           0..*  uri
   partOf                 0..*  Reference(MedicationAdministration|Procedure)
-  status                 1..1  code
+  status                 1..1  code(medication-admin-status)
   statusReason           0..*  CodeableConcept
   category               0..1  CodeableConcept
   medication[x]          1..1  CodeableConcept Reference(Medication)
@@ -3494,7 +3495,7 @@ MedicationAdministration.dosage  BackboneElement
 MedicationDispense  DomainResource
   identifier               0..*  Identifier
   partOf                   0..*  Reference(Procedure)
-  status                   1..1  code
+  status                   1..1  code(medicationdispense-status)
   statusReason[x]          0..1  CodeableConcept Reference(DetectedIssue)
   category                 0..1  CodeableConcept
   medication[x]            1..1  CodeableConcept Reference(Medication)
@@ -3529,7 +3530,7 @@ MedicationDispense.substitution  BackboneElement
 
 MedicationKnowledge  DomainResource
   code                        0..1  CodeableConcept
-  status                      0..1  code
+  status                      0..1  code(medicationknowledge-status)
   manufacturer                0..1  Reference(Organization)
   doseForm                    0..1  CodeableConcept
   amount                      0..1  Quantity
@@ -3622,11 +3623,11 @@ MedicationKnowledge.kinetics  BackboneElement
 
 MedicationRequest  DomainResource
   identifier             0..*  Identifier
-  status                 1..1  code
+  status                 1..1  code(medicationrequest-status)
   statusReason           0..1  CodeableConcept
-  intent                 1..1  code
+  intent                 1..1  code(medicationrequest-intent)
   category               0..*  CodeableConcept
-  priority               0..1  code
+  priority               0..1  code(request-priority)
   doNotPerform           0..1  boolean
   reported[x]            0..1  boolean Reference(Patient|Practitioner|PractitionerRole|RelatedPerson|Organization)
   medication[x]          1..1  CodeableConcept Reference(Medication)
@@ -3675,7 +3676,7 @@ MedicationStatement  DomainResource
   identifier         0..*  Identifier
   basedOn            0..*  Reference(MedicationRequest|CarePlan|ServiceRequest)
   partOf             0..*  Reference(MedicationAdministration|MedicationDispense|MedicationStatement|Procedure|Observation)
-  status             1..1  code
+  status             1..1  code(medication-statement-status)
   statusReason       0..*  CodeableConcept
   category           0..1  CodeableConcept
   medication[x]      1..1  CodeableConcept Reference(Medication)
@@ -3931,7 +3932,7 @@ MessageDefinition  DomainResource
   name              0..1  string
   title             0..1  string
   replaces          0..*  canonical
-  status            1..1  code
+  status            1..1  code(publication-status)
   experimental      0..1  boolean
   date              1..1  dateTime
   publisher         0..1  string
@@ -3944,14 +3945,14 @@ MessageDefinition  DomainResource
   base              0..1  canonical
   parent            0..*  canonical
   event[x]          1..1  Coding uri
-  category          0..1  code
+  category          0..1  code(message-significance-category)
   focus             0..*  MessageDefinition.focus
-  responseRequired  0..1  code
+  responseRequired  0..1  code(messageheader-response-request)
   allowedResponse   0..*  MessageDefinition.allowedResponse
   graph             0..*  canonical
 
 MessageDefinition.focus  BackboneElement
-  code     1..1  code
+  code     1..1  code(resource-types)
   profile  0..1  canonical
   min      1..1  unsignedInt
   max      0..1  string
@@ -3988,12 +3989,12 @@ MessageHeader.source  BackboneElement
 
 MessageHeader.response  BackboneElement
   identifier  1..1  id
-  code        1..1  code
+  code        1..1  code(response-code)
   details     0..1  Reference(OperationOutcome)
 
 MolecularSequence  DomainResource
   identifier        0..*  Identifier
-  type              0..1  code
+  type              0..1  code(sequence-type)
   coordinateSystem  1..1  integer
   patient           0..1  Reference(Patient)
   specimen          0..1  Reference(Specimen)
@@ -4012,11 +4013,11 @@ MolecularSequence  DomainResource
 MolecularSequence.referenceSeq  BackboneElement
   chromosome           0..1  CodeableConcept
   genomeBuild          0..1  string
-  orientation          0..1  code
+  orientation          0..1  code(orientation-type)
   referenceSeqId       0..1  CodeableConcept
   referenceSeqPointer  0..1  Reference(MolecularSequence)
   referenceSeqString   0..1  string
-  strand               0..1  code
+  strand               0..1  code(strand-type)
   windowStart          0..1  integer
   windowEnd            0..1  integer
 
@@ -4029,7 +4030,7 @@ MolecularSequence.variant  BackboneElement
   variantPointer   0..1  Reference(Observation)
 
 MolecularSequence.quality  BackboneElement
-  type              1..1  code
+  type              1..1  code(quality-type)
   standardSequence  0..1  CodeableConcept
   start             0..1  integer
   end               0..1  integer
@@ -4055,7 +4056,7 @@ MolecularSequence.quality.roc  BackboneElement
   fMeasure     0..*  decimal
 
 MolecularSequence.repository  BackboneElement
-  type          1..1  code
+  type          1..1  code(repository-type)
   url           0..1  uri
   name          0..1  string
   datasetId     0..1  string
@@ -4079,8 +4080,8 @@ MolecularSequence.structureVariant.inner  BackboneElement
 
 NamingSystem  DomainResource
   name          1..1  string
-  status        1..1  code
-  kind          1..1  code
+  status        1..1  code(publication-status)
+  kind          1..1  code(namingsystem-type)
   date          1..1  dateTime
   publisher     0..1  string
   contact       0..*  ContactDetail
@@ -4093,7 +4094,7 @@ NamingSystem  DomainResource
   uniqueId      1..*  NamingSystem.uniqueId
 
 NamingSystem.uniqueId  BackboneElement
-  type       1..1  code
+  type       1..1  code(namingsystem-identifier-type)
   value      1..1  string
   preferred  0..1  boolean
   comment    0..1  string
@@ -4104,8 +4105,8 @@ NutritionOrder  DomainResource
   instantiatesCanonical   0..*  canonical
   instantiatesUri         0..*  uri
   instantiates            0..*  uri
-  status                  1..1  code
-  intent                  1..1  code
+  status                  1..1  code(request-status)
+  intent                  1..1  code(request-intent)
   patient                 1..1  Reference(Patient)
   encounter               0..1  Reference(Encounter)
   dateTime                1..1  dateTime
@@ -4161,7 +4162,7 @@ Observation  DomainResource
   identifier        0..*  Identifier
   basedOn           0..*  Reference(CarePlan|DeviceRequest|ImmunizationRecommendation|MedicationRequest|NutritionOrder|ServiceRequest)
   partOf            0..*  Reference(MedicationAdministration|MedicationDispense|MedicationStatement|Procedure|Immunization|ImagingStudy)
-  status            1..1  code
+  status            1..1  code(observation-status)
   category          0..*  CodeableConcept
   code              1..1  CodeableConcept
   subject           0..1  Reference(Patient|Group|Device|Location)
@@ -4202,7 +4203,7 @@ ObservationDefinition  DomainResource
   category                0..*  CodeableConcept
   code                    1..1  CodeableConcept
   identifier              0..*  Identifier
-  permittedDataType       0..*  code
+  permittedDataType       0..*  code(permitted-data-type)
   multipleResultsAllowed  0..1  boolean
   method                  0..1  CodeableConcept
   preferredReportName     0..1  string
@@ -4220,11 +4221,11 @@ ObservationDefinition.quantitativeDetails  BackboneElement
   decimalPrecision  0..1  integer
 
 ObservationDefinition.qualifiedInterval  BackboneElement
-  category        0..1  code
+  category        0..1  code(observation-range-category)
   range           0..1  Range
   context         0..1  CodeableConcept
   appliesTo       0..*  CodeableConcept
-  gender          0..1  code
+  gender          0..1  code(administrative-gender)
   age             0..1  Range
   gestationalAge  0..1  Range
   condition       0..1  string
@@ -4234,8 +4235,8 @@ OperationDefinition  DomainResource
   version        0..1  string
   name           1..1  string
   title          0..1  string
-  status         1..1  code
-  kind           1..1  code
+  status         1..1  code(publication-status)
+  kind           1..1  code(operation-kind)
   experimental   0..1  boolean
   date           0..1  dateTime
   publisher      0..1  string
@@ -4248,7 +4249,7 @@ OperationDefinition  DomainResource
   code           1..1  code
   comment        0..1  markdown
   base           0..1  canonical
-  resource       0..*  code
+  resource       0..*  code(resource-types)
   system         1..1  boolean
   type           1..1  boolean
   instance       1..1  boolean
@@ -4259,19 +4260,19 @@ OperationDefinition  DomainResource
 
 OperationDefinition.parameter  BackboneElement
   name            1..1  code
-  use             1..1  code
+  use             1..1  code(operation-parameter-use)
   min             1..1  integer
   max             1..1  string
   documentation   0..1  string
-  type            0..1  code
+  type            0..1  code(all-types)
   targetProfile   0..*  canonical
-  searchType      0..1  code
+  searchType      0..1  code(search-param-type)
   binding         0..1  OperationDefinition.parameter.binding
   referencedFrom  0..*  OperationDefinition.parameter.referencedFrom
   part            0..*  OperationDefinition.parameter
 
 OperationDefinition.parameter.binding  BackboneElement
-  strength  1..1  code
+  strength  1..1  code(binding-strength)
   valueSet  1..1  canonical
 
 OperationDefinition.parameter.referencedFrom  BackboneElement
@@ -4286,8 +4287,8 @@ OperationOutcome  DomainResource
   issue  1..*  OperationOutcome.issue
 
 OperationOutcome.issue  BackboneElement
-  severity     1..1  code
-  code         1..1  code
+  severity     1..1  code(issue-severity)
+  code         1..1  code(issue-type)
   details      0..1  CodeableConcept
   diagnostics  0..1  string
   location     0..*  string
@@ -4339,7 +4340,7 @@ Patient  DomainResource
   active                0..1  boolean
   name                  0..*  HumanName
   telecom               0..*  ContactPoint
-  gender                0..1  code
+  gender                0..1  code(administrative-gender)
   birthDate             0..1  date
   deceased[x]           0..1  boolean dateTime
   address               0..*  Address
@@ -4357,7 +4358,7 @@ Patient.contact  BackboneElement
   name          0..1  HumanName
   telecom       0..*  ContactPoint
   address       0..1  Address
-  gender        0..1  code
+  gender        0..1  code(administrative-gender)
   organization  0..1  Reference(Organization)
   period        0..1  Period
 
@@ -4367,11 +4368,11 @@ Patient.communication  BackboneElement
 
 Patient.link  BackboneElement
   other  1..1  Reference(Patient|RelatedPerson)
-  type   1..1  code
+  type   1..1  code(link-type)
 
 PaymentNotice  DomainResource
   identifier     0..*  Identifier
-  status         1..1  code
+  status         1..1  code(fm-status)
   request        0..1  Reference
   response       0..1  Reference
   created        1..1  dateTime
@@ -4385,13 +4386,13 @@ PaymentNotice  DomainResource
 
 PaymentReconciliation  DomainResource
   identifier         0..*  Identifier
-  status             1..1  code
+  status             1..1  code(fm-status)
   period             0..1  Period
   created            1..1  dateTime
   paymentIssuer      0..1  Reference(Organization)
   request            0..1  Reference(Task)
   requestor          0..1  Reference(Practitioner|PractitionerRole|Organization)
-  outcome            0..1  code
+  outcome            0..1  code(remittance-outcome)
   disposition        0..1  string
   paymentDate        1..1  date
   paymentAmount      1..1  Money
@@ -4413,14 +4414,14 @@ PaymentReconciliation.detail  BackboneElement
   amount       0..1  Money
 
 PaymentReconciliation.processNote  BackboneElement
-  type  0..1  code
+  type  0..1  code(note-type)
   text  0..1  string
 
 Person  DomainResource
   identifier            0..*  Identifier
   name                  0..*  HumanName
   telecom               0..*  ContactPoint
-  gender                0..1  code
+  gender                0..1  code(administrative-gender)
   birthDate             0..1  date
   address               0..*  Address
   photo                 0..1  Attachment
@@ -4430,7 +4431,7 @@ Person  DomainResource
 
 Person.link  BackboneElement
   target     1..1  Reference(Patient|Practitioner|RelatedPerson|Person)
-  assurance  0..1  code
+  assurance  0..1  code(identity-assuranceLevel)
 
 PlanDefinition  DomainResource
   url              0..1  uri
@@ -4440,7 +4441,7 @@ PlanDefinition  DomainResource
   title            0..1  string
   subtitle         0..1  string
   type             0..1  CodeableConcept
-  status           1..1  code
+  status           1..1  code(publication-status)
   experimental     0..1  boolean
   subject[x]       0..1  CodeableConcept Reference(Group)
   date             0..1  dateTime
@@ -4484,7 +4485,7 @@ PlanDefinition.action  BackboneElement
   title                0..1  string
   description          0..1  string
   textEquivalent       0..1  string
-  priority             0..1  code
+  priority             0..1  code(request-priority)
   code                 0..*  CodeableConcept
   reason               0..*  CodeableConcept
   documentation        0..*  RelatedArtifact
@@ -4498,27 +4499,27 @@ PlanDefinition.action  BackboneElement
   timing[x]            0..1  dateTime Age Period Duration Range Timing
   participant          0..*  PlanDefinition.action.participant
   type                 0..1  CodeableConcept
-  groupingBehavior     0..1  code
-  selectionBehavior    0..1  code
-  requiredBehavior     0..1  code
-  precheckBehavior     0..1  code
-  cardinalityBehavior  0..1  code
+  groupingBehavior     0..1  code(action-grouping-behavior)
+  selectionBehavior    0..1  code(action-selection-behavior)
+  requiredBehavior     0..1  code(action-required-behavior)
+  precheckBehavior     0..1  code(action-precheck-behavior)
+  cardinalityBehavior  0..1  code(action-cardinality-behavior)
   definition[x]        0..1  canonical uri
   transform            0..1  canonical
   dynamicValue         0..*  PlanDefinition.action.dynamicValue
   action               0..*  PlanDefinition.action
 
 PlanDefinition.action.condition  BackboneElement
-  kind        1..1  code
+  kind        1..1  code(action-condition-kind)
   expression  0..1  Expression
 
 PlanDefinition.action.relatedAction  BackboneElement
   actionId      1..1  id
-  relationship  1..1  code
+  relationship  1..1  code(action-relationship-type)
   offset[x]     0..1  Duration Range
 
 PlanDefinition.action.participant  BackboneElement
-  type  1..1  code
+  type  1..1  code(action-participant-type)
   role  0..1  CodeableConcept
 
 PlanDefinition.action.dynamicValue  BackboneElement
@@ -4531,7 +4532,7 @@ Practitioner  DomainResource
   name           0..*  HumanName
   telecom        0..*  ContactPoint
   address        0..*  Address
-  gender         0..1  code
+  gender         0..1  code(administrative-gender)
   birthDate      0..1  date
   photo          0..*  Attachment
   qualification  0..*  Practitioner.qualification
@@ -4560,7 +4561,7 @@ PractitionerRole  DomainResource
   endpoint                0..*  Reference(Endpoint)
 
 PractitionerRole.availableTime  BackboneElement
-  daysOfWeek          0..*  code
+  daysOfWeek          0..*  code(days-of-week)
   allDay              0..1  boolean
   availableStartTime  0..1  time
   availableEndTime    0..1  time
@@ -4575,7 +4576,7 @@ Procedure  DomainResource
   instantiatesUri        0..*  uri
   basedOn                0..*  Reference(CarePlan|ServiceRequest)
   partOf                 0..*  Reference(Procedure|Observation|MedicationAdministration)
-  status                 1..1  code
+  status                 1..1  code(event-status)
   statusReason           0..1  CodeableConcept
   category               0..1  CodeableConcept
   code                   0..1  CodeableConcept
@@ -4627,7 +4628,7 @@ Provenance.agent  BackboneElement
   onBehalfOf  0..1  Reference(Practitioner|PractitionerRole|RelatedPerson|Patient|Device|Organization)
 
 Provenance.entity  BackboneElement
-  role   1..1  code
+  role   1..1  code(provenance-entity-role)
   what   1..1  Reference
   agent  0..*  Provenance.agent
 
@@ -4638,9 +4639,9 @@ Questionnaire  DomainResource
   name             0..1  string
   title            0..1  string
   derivedFrom      0..*  canonical
-  status           1..1  code
+  status           1..1  code(publication-status)
   experimental     0..1  boolean
-  subjectType      0..*  code
+  subjectType      0..*  code(resource-types)
   date             0..1  dateTime
   publisher        0..1  string
   contact          0..*  ContactDetail
@@ -4661,9 +4662,9 @@ Questionnaire.item  BackboneElement
   code            0..*  Coding
   prefix          0..1  string
   text            0..1  string
-  type            1..1  code
+  type            1..1  code(item-type)
   enableWhen      0..*  Questionnaire.item.enableWhen
-  enableBehavior  0..1  code
+  enableBehavior  0..1  code(questionnaire-enable-behavior)
   required        0..1  boolean
   repeats         0..1  boolean
   readOnly        0..1  boolean
@@ -4675,7 +4676,7 @@ Questionnaire.item  BackboneElement
 
 Questionnaire.item.enableWhen  BackboneElement
   question   1..1  string
-  operator   1..1  code
+  operator   1..1  code(questionnaire-enable-operator)
   answer[x]  1..1  boolean decimal integer date dateTime time string Coding Quantity Reference
 
 Questionnaire.item.answerOption  BackboneElement
@@ -4690,7 +4691,7 @@ QuestionnaireResponse  DomainResource
   basedOn        0..*  Reference(CarePlan|ServiceRequest)
   partOf         0..*  Reference(Observation|Procedure)
   questionnaire  0..1  canonical
-  status         1..1  code
+  status         1..1  code(questionnaire-answers-status)
   subject        0..1  Reference
   encounter      0..1  Reference(Encounter)
   authored       0..1  dateTime
@@ -4716,7 +4717,7 @@ RelatedPerson  DomainResource
   relationship   0..*  CodeableConcept
   name           0..*  HumanName
   telecom        0..*  ContactPoint
-  gender         0..1  code
+  gender         0..1  code(administrative-gender)
   birthDate      0..1  date
   address        0..*  Address
   photo          0..*  Attachment
@@ -4734,9 +4735,9 @@ RequestGroup  DomainResource
   basedOn                0..*  Reference
   replaces               0..*  Reference
   groupIdentifier        0..1  Identifier
-  status                 1..1  code
-  intent                 1..1  code
-  priority               0..1  code
+  status                 1..1  code(request-status)
+  intent                 1..1  code(request-intent)
+  priority               0..1  code(request-priority)
   code                   0..1  CodeableConcept
   subject                0..1  Reference(Patient|Group)
   encounter              0..1  Reference(Encounter)
@@ -4752,7 +4753,7 @@ RequestGroup.action  BackboneElement
   title                0..1  string
   description          0..1  string
   textEquivalent       0..1  string
-  priority             0..1  code
+  priority             0..1  code(request-priority)
   code                 0..*  CodeableConcept
   documentation        0..*  RelatedArtifact
   condition            0..*  RequestGroup.action.condition
@@ -4760,21 +4761,21 @@ RequestGroup.action  BackboneElement
   timing[x]            0..1  dateTime Age Period Duration Range Timing
   participant          0..*  Reference(Patient|Practitioner|PractitionerRole|RelatedPerson|Device)
   type                 0..1  CodeableConcept
-  groupingBehavior     0..1  code
-  selectionBehavior    0..1  code
-  requiredBehavior     0..1  code
-  precheckBehavior     0..1  code
-  cardinalityBehavior  0..1  code
+  groupingBehavior     0..1  code(action-grouping-behavior)
+  selectionBehavior    0..1  code(action-selection-behavior)
+  requiredBehavior     0..1  code(action-required-behavior)
+  precheckBehavior     0..1  code(action-precheck-behavior)
+  cardinalityBehavior  0..1  code(action-cardinality-behavior)
   resource             0..1  Reference
   action               0..*  RequestGroup.action
 
 RequestGroup.action.condition  BackboneElement
-  kind        1..1  code
+  kind        1..1  code(action-condition-kind)
   expression  0..1  Expression
 
 RequestGroup.action.relatedAction  BackboneElement
   actionId      1..1  id
-  relationship  1..1  code
+  relationship  1..1  code(action-relationship-type)
   offset[x]     0..1  Duration Range
 
 ResearchDefinition  DomainResource
@@ -4785,7 +4786,7 @@ ResearchDefinition  DomainResource
   title                0..1  string
   shortTitle           0..1  string
   subtitle             0..1  string
-  status               1..1  code
+  status               1..1  code(publication-status)
   experimental         0..1  boolean
   subject[x]           0..1  CodeableConcept Reference(Group)
   date                 0..1  dateTime
@@ -4821,7 +4822,7 @@ ResearchElementDefinition  DomainResource
   title            0..1  string
   shortTitle       0..1  string
   subtitle         0..1  string
-  status           1..1  code
+  status           1..1  code(publication-status)
   experimental     0..1  boolean
   subject[x]       0..1  CodeableConcept Reference(Group)
   date             0..1  dateTime
@@ -4844,8 +4845,8 @@ ResearchElementDefinition  DomainResource
   endorser         0..*  ContactDetail
   relatedArtifact  0..*  RelatedArtifact
   library          0..*  canonical
-  type             1..1  code
-  variableType     0..1  code
+  type             1..1  code(research-element-type)
+  variableType     0..1  code(variable-type)
   characteristic   1..*  ResearchElementDefinition.characteristic
 
 ResearchElementDefinition.characteristic  BackboneElement
@@ -4856,18 +4857,18 @@ ResearchElementDefinition.characteristic  BackboneElement
   studyEffectiveDescription          0..1  string
   studyEffective[x]                  0..1  dateTime Period Duration Timing
   studyEffectiveTimeFromStart        0..1  Duration
-  studyEffectiveGroupMeasure         0..1  code
+  studyEffectiveGroupMeasure         0..1  code(group-measure)
   participantEffectiveDescription    0..1  string
   participantEffective[x]            0..1  dateTime Period Duration Timing
   participantEffectiveTimeFromStart  0..1  Duration
-  participantEffectiveGroupMeasure   0..1  code
+  participantEffectiveGroupMeasure   0..1  code(group-measure)
 
 ResearchStudy  DomainResource
   identifier             0..*  Identifier
   title                  0..1  string
   protocol               0..*  Reference(PlanDefinition)
   partOf                 0..*  Reference(ResearchStudy)
-  status                 1..1  code
+  status                 1..1  code(research-study-status)
   primaryPurposeType     0..1  CodeableConcept
   phase                  0..1  CodeableConcept
   category               0..*  CodeableConcept
@@ -4899,7 +4900,7 @@ ResearchStudy.objective  BackboneElement
 
 ResearchSubject  DomainResource
   identifier   0..*  Identifier
-  status       1..1  code
+  status       1..1  code(research-subject-status)
   period       0..1  Period
   study        1..1  Reference(ResearchStudy)
   individual   1..1  Reference(Patient)
@@ -4911,7 +4912,7 @@ RiskAssessment  DomainResource
   identifier       0..*  Identifier
   basedOn          0..1  Reference
   parent           0..1  Reference
-  status           1..1  code
+  status           1..1  code(observation-status)
   method           0..1  CodeableConcept
   code             0..1  CodeableConcept
   subject          1..1  Reference(Patient|Group)
@@ -4940,7 +4941,7 @@ RiskEvidenceSynthesis  DomainResource
   version          0..1  string
   name             0..1  string
   title            0..1  string
-  status           1..1  code
+  status           1..1  code(publication-status)
   date             0..1  dateTime
   publisher        0..1  string
   contact          0..*  ContactDetail
@@ -5012,7 +5013,7 @@ SearchParameter  DomainResource
   version       0..1  string
   name          1..1  string
   derivedFrom   0..1  canonical
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -5022,16 +5023,16 @@ SearchParameter  DomainResource
   jurisdiction  0..*  CodeableConcept
   purpose       0..1  markdown
   code          1..1  code
-  base          1..*  code
-  type          1..1  code
+  base          1..*  code(resource-types)
+  type          1..1  code(search-param-type)
   expression    0..1  string
   xpath         0..1  string
-  xpathUsage    0..1  code
-  target        0..*  code
+  xpathUsage    0..1  code(search-xpath-usage)
+  target        0..*  code(resource-types)
   multipleOr    0..1  boolean
   multipleAnd   0..1  boolean
-  comparator    0..*  code
-  modifier      0..*  code
+  comparator    0..*  code(search-comparator)
+  modifier      0..*  code(search-modifier-code)
   chain         0..*  string
   component     0..*  SearchParameter.component
 
@@ -5046,10 +5047,10 @@ ServiceRequest  DomainResource
   basedOn                0..*  Reference(CarePlan|ServiceRequest|MedicationRequest)
   replaces               0..*  Reference(ServiceRequest)
   requisition            0..1  Identifier
-  status                 1..1  code
-  intent                 1..1  code
+  status                 1..1  code(request-status)
+  intent                 1..1  code(request-intent)
   category               0..*  CodeableConcept
-  priority               0..1  code
+  priority               0..1  code(request-priority)
   doNotPerform           0..1  boolean
   code                   0..1  CodeableConcept
   orderDetail            0..*  CodeableConcept
@@ -5081,7 +5082,7 @@ Slot  DomainResource
   specialty        0..*  CodeableConcept
   appointmentType  0..1  CodeableConcept
   schedule         1..1  Reference(Schedule)
-  status           1..1  code
+  status           1..1  code(slotstatus)
   start            1..1  instant
   end              1..1  instant
   overbooked       0..1  boolean
@@ -5090,7 +5091,7 @@ Slot  DomainResource
 Specimen  DomainResource
   identifier           0..*  Identifier
   accessionIdentifier  0..1  Identifier
-  status               0..1  code
+  status               0..1  code(specimen-status)
   type                 0..1  CodeableConcept
   subject              0..1  Reference(Patient|Group|Device|Substance|Location)
   receivedTime         0..1  dateTime
@@ -5136,7 +5137,7 @@ SpecimenDefinition  DomainResource
 SpecimenDefinition.typeTested  BackboneElement
   isDerived           0..1  boolean
   type                0..1  CodeableConcept
-  preference          1..1  code
+  preference          1..1  code(specimen-contained-preference)
   container           0..1  SpecimenDefinition.typeTested.container
   requirement         0..1  string
   retentionTime       0..1  Duration
@@ -5168,7 +5169,7 @@ StructureDefinition  DomainResource
   version           0..1  string
   name              1..1  string
   title             0..1  string
-  status            1..1  code
+  status            1..1  code(publication-status)
   experimental      0..1  boolean
   date              0..1  dateTime
   publisher         0..1  string
@@ -5179,15 +5180,15 @@ StructureDefinition  DomainResource
   purpose           0..1  markdown
   copyright         0..1  markdown
   keyword           0..*  Coding
-  fhirVersion       0..1  code
+  fhirVersion       0..1  code(FHIR-version)
   mapping           0..*  StructureDefinition.mapping
-  kind              1..1  code
+  kind              1..1  code(structure-definition-kind)
   abstract          1..1  boolean
   context           0..*  StructureDefinition.context
   contextInvariant  0..*  string
   type              1..1  uri
   baseDefinition    0..1  canonical
-  derivation        0..1  code
+  derivation        0..1  code(type-derivation-rule)
   snapshot          0..1  StructureDefinition.snapshot
   differential      0..1  StructureDefinition.differential
 
@@ -5198,7 +5199,7 @@ StructureDefinition.mapping  BackboneElement
   comment   0..1  string
 
 StructureDefinition.context  BackboneElement
-  type        1..1  code
+  type        1..1  code(extension-context-type)
   expression  1..1  string
 
 StructureDefinition.snapshot  BackboneElement
@@ -5213,7 +5214,7 @@ StructureMap  DomainResource
   version       0..1  string
   name          1..1  string
   title         0..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -5229,14 +5230,14 @@ StructureMap  DomainResource
 
 StructureMap.structure  BackboneElement
   url            1..1  canonical
-  mode           1..1  code
+  mode           1..1  code(map-model-mode)
   alias          0..1  string
   documentation  0..1  string
 
 StructureMap.group  BackboneElement
   name           1..1  id
   extends        0..1  id
-  typeMode       1..1  code
+  typeMode       1..1  code(map-group-type-mode)
   documentation  0..1  string
   input          1..*  StructureMap.group.input
   rule           1..*  StructureMap.group.rule
@@ -5244,7 +5245,7 @@ StructureMap.group  BackboneElement
 StructureMap.group.input  BackboneElement
   name           1..1  id
   type           0..1  string
-  mode           1..1  code
+  mode           1..1  code(map-input-mode)
   documentation  0..1  string
 
 StructureMap.group.rule  BackboneElement
@@ -5262,7 +5263,7 @@ StructureMap.group.rule.source  BackboneElement
   type             0..1  string
   defaultValue[x]  0..1  base64Binary boolean canonical code date dateTime decimal id instant integer markdown oid positiveInt string time unsignedInt uri url uuid Address Age Annotation Attachment CodeableConcept Coding ContactPoint Count Distance Duration HumanName Identifier Money Period Quantity Range Ratio Reference SampledData Signature Timing ContactDetail Contributor DataRequirement Expression ParameterDefinition RelatedArtifact TriggerDefinition UsageContext Dosage Meta
   element          0..1  string
-  listMode         0..1  code
+  listMode         0..1  code(map-source-list-mode)
   variable         0..1  id
   condition        0..1  string
   check            0..1  string
@@ -5270,12 +5271,12 @@ StructureMap.group.rule.source  BackboneElement
 
 StructureMap.group.rule.target  BackboneElement
   context      0..1  id
-  contextType  0..1  code
+  contextType  0..1  code(map-context-type)
   element      0..1  string
   variable     0..1  id
-  listMode     0..*  code
+  listMode     0..*  code(map-target-list-mode)
   listRuleId   0..1  id
-  transform    0..1  code
+  transform    0..1  code(map-transform)
   parameter    0..*  StructureMap.group.rule.target.parameter
 
 StructureMap.group.rule.target.parameter  BackboneElement
@@ -5286,7 +5287,7 @@ StructureMap.group.rule.dependent  BackboneElement
   variable  1..*  string
 
 Subscription  DomainResource
-  status    1..1  code
+  status    1..1  code(subscription-status)
   contact   0..*  ContactPoint
   end       0..1  instant
   reason    1..1  string
@@ -5295,14 +5296,14 @@ Subscription  DomainResource
   channel   1..1  Subscription.channel
 
 Subscription.channel  BackboneElement
-  type      1..1  code
+  type      1..1  code(subscription-channel-type)
   endpoint  0..1  url
   payload   0..1  code
   header    0..*  string
 
 Substance  DomainResource
   identifier   0..*  Identifier
-  status       0..1  code
+  status       0..1  code(substance-status)
   category     0..*  CodeableConcept
   code         1..1  CodeableConcept
   description  0..1  string
@@ -5587,9 +5588,9 @@ SupplyDelivery  DomainResource
   identifier     0..*  Identifier
   basedOn        0..*  Reference(SupplyRequest)
   partOf         0..*  Reference(SupplyDelivery|Contract)
-  status         0..1  code
+  status         0..1  code(supplydelivery-status)
   patient        0..1  Reference(Patient)
-  type           0..1  CodeableConcept
+  type           0..1  CodeableConcept(supplydelivery-type)
   suppliedItem   0..1  SupplyDelivery.suppliedItem
   occurrence[x]  0..1  dateTime Period Timing
   supplier       0..1  Reference(Practitioner|PractitionerRole|Organization)
@@ -5602,9 +5603,9 @@ SupplyDelivery.suppliedItem  BackboneElement
 
 SupplyRequest  DomainResource
   identifier       0..*  Identifier
-  status           0..1  code
+  status           0..1  code(supplyrequest-status)
   category         0..1  CodeableConcept
-  priority         0..1  code
+  priority         0..1  code(request-priority)
   item[x]          1..1  CodeableConcept Reference(Medication|Substance|Device)
   quantity         1..1  Quantity
   parameter        0..*  SupplyRequest.parameter
@@ -5628,11 +5629,11 @@ Task  DomainResource
   basedOn                0..*  Reference
   groupIdentifier        0..1  Identifier
   partOf                 0..*  Reference(Task)
-  status                 1..1  code
+  status                 1..1  code(task-status)
   statusReason           0..1  CodeableConcept
   businessStatus         0..1  CodeableConcept
-  intent                 1..1  code
-  priority               0..1  code
+  intent                 1..1  code(task-intent)
+  priority               0..1  code(request-priority)
   code                   0..1  CodeableConcept
   description            0..1  string
   focus                  0..1  Reference
@@ -5672,7 +5673,7 @@ TerminologyCapabilities  DomainResource
   version         0..1  string
   name            0..1  string
   title           0..1  string
-  status          1..1  code
+  status          1..1  code(publication-status)
   experimental    0..1  boolean
   date            1..1  dateTime
   publisher       0..1  string
@@ -5682,13 +5683,13 @@ TerminologyCapabilities  DomainResource
   jurisdiction    0..*  CodeableConcept
   purpose         0..1  markdown
   copyright       0..1  markdown
-  kind            1..1  code
+  kind            1..1  code(capability-statement-kind)
   software        0..1  TerminologyCapabilities.software
   implementation  0..1  TerminologyCapabilities.implementation
   lockedDate      0..1  boolean
   codeSystem      0..*  TerminologyCapabilities.codeSystem
   expansion       0..1  TerminologyCapabilities.expansion
-  codeSearch      0..1  code
+  codeSearch      0..1  code(code-search-support)
   validateCode    0..1  TerminologyCapabilities.validateCode
   translation     0..1  TerminologyCapabilities.translation
   closure         0..1  TerminologyCapabilities.closure
@@ -5741,9 +5742,9 @@ TerminologyCapabilities.closure  BackboneElement
 TestReport  DomainResource
   identifier   0..1  Identifier
   name         0..1  string
-  status       1..1  code
+  status       1..1  code(report-status-codes)
   testScript   1..1  Reference(TestScript)
-  result       1..1  code
+  result       1..1  code(report-result-codes)
   score        0..1  decimal
   tester       0..1  string
   issued       0..1  dateTime
@@ -5753,7 +5754,7 @@ TestReport  DomainResource
   teardown     0..1  TestReport.teardown
 
 TestReport.participant  BackboneElement
-  type     1..1  code
+  type     1..1  code(report-participant-type)
   uri      1..1  uri
   display  0..1  string
 
@@ -5765,12 +5766,12 @@ TestReport.setup.action  BackboneElement
   assert     0..1  TestReport.setup.action.assert
 
 TestReport.setup.action.operation  BackboneElement
-  result   1..1  code
+  result   1..1  code(report-action-result-codes)
   message  0..1  markdown
   detail   0..1  uri
 
 TestReport.setup.action.assert  BackboneElement
-  result   1..1  code
+  result   1..1  code(report-action-result-codes)
   message  0..1  markdown
   detail   0..1  string
 
@@ -5795,7 +5796,7 @@ TestScript  DomainResource
   version       0..1  string
   name          1..1  string
   title         0..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -5864,14 +5865,14 @@ TestScript.setup.action  BackboneElement
 
 TestScript.setup.action.operation  BackboneElement
   type              0..1  Coding
-  resource          0..1  code
+  resource          0..1  code(defined-types)
   label             0..1  string
   description       0..1  string
   accept            0..1  code
   contentType       0..1  code
   destination       0..1  integer
   encodeRequestUrl  1..1  boolean
-  method            0..1  code
+  method            0..1  code(http-operations)
   origin            0..1  integer
   params            0..1  string
   requestHeader     0..*  TestScript.setup.action.operation.requestHeader
@@ -5888,7 +5889,7 @@ TestScript.setup.action.operation.requestHeader  BackboneElement
 TestScript.setup.action.assert  BackboneElement
   label                      0..1  string
   description                0..1  string
-  direction                  0..1  code
+  direction                  0..1  code(assert-direction-codes)
   compareToSourceId          0..1  string
   compareToSourceExpression  0..1  string
   compareToSourcePath        0..1  string
@@ -5897,12 +5898,12 @@ TestScript.setup.action.assert  BackboneElement
   headerField                0..1  string
   minimumId                  0..1  string
   navigationLinks            0..1  boolean
-  operator                   0..1  code
+  operator                   0..1  code(assert-operator-codes)
   path                       0..1  string
-  requestMethod              0..1  code
+  requestMethod              0..1  code(http-operations)
   requestURL                 0..1  string
-  resource                   0..1  code
-  response                   0..1  code
+  resource                   0..1  code(defined-types)
+  response                   0..1  code(assert-response-code-types)
   responseCode               0..1  string
   sourceId                   0..1  id
   validateProfileId          0..1  id
@@ -5930,7 +5931,7 @@ ValueSet  DomainResource
   version       0..1  string
   name          0..1  string
   title         0..1  string
-  status        1..1  code
+  status        1..1  code(publication-status)
   experimental  0..1  boolean
   date          0..1  dateTime
   publisher     0..1  string
@@ -5969,7 +5970,7 @@ ValueSet.compose.include.concept.designation  BackboneElement
 
 ValueSet.compose.include.filter  BackboneElement
   property  1..1  code
-  op        1..1  code
+  op        1..1  code(filter-operator)
   value     1..1  string
 
 ValueSet.expansion  BackboneElement
@@ -5998,7 +5999,7 @@ VerificationResult  DomainResource
   target             0..*  Reference
   targetLocation     0..*  string
   need               0..1  CodeableConcept
-  status             1..1  code
+  status             1..1  code(verificationresult-status)
   statusDate         0..1  dateTime
   validationType     0..1  CodeableConcept
   validationProcess  0..*  CodeableConcept
@@ -6036,7 +6037,7 @@ VerificationResult.validator  BackboneElement
 
 VisionPrescription  DomainResource
   identifier         0..*  Identifier
-  status             1..1  code
+  status             1..1  code(fm-status)
   created            1..1  dateTime
   patient            1..1  Reference(Patient)
   encounter          0..1  Reference(Encounter)
@@ -6046,7 +6047,7 @@ VisionPrescription  DomainResource
 
 VisionPrescription.lensSpecification  BackboneElement
   product    1..1  CodeableConcept
-  eye        1..1  code
+  eye        1..1  code(vision-eye-codes)
   sphere     0..1  decimal
   cylinder   0..1  decimal
   axis       0..1  integer
@@ -6062,5 +6063,670 @@ VisionPrescription.lensSpecification  BackboneElement
 
 VisionPrescription.lensSpecification.prism  BackboneElement
   amount  1..1  decimal
-  base    1..1  code
+  base    1..1  code(vision-base-codes)
+
+(FHIR-version)
+  http://hl7.org/fhir/FHIR-version  0.01 0.05 0.06 0.11 0.0.80 0.0.81 0.0.82 0.4.0 0.5.0 1.0.0 1.0.1 1.0.2 1.1.0 1.4.0 1.6.0 1.8.0 3.0.0 3.0.1 3.3.0 3.5.0 4.0.0 4.0.1
+
+(account-status)
+  http://hl7.org/fhir/account-status  active inactive entered-in-error on-hold unknown
+
+(action-cardinality-behavior)
+  http://hl7.org/fhir/action-cardinality-behavior  single multiple
+
+(action-condition-kind)
+  http://hl7.org/fhir/action-condition-kind  applicability start stop
+
+(action-grouping-behavior)
+  http://hl7.org/fhir/action-grouping-behavior  visual-group logical-group sentence-group
+
+(action-participant-type)
+  http://hl7.org/fhir/action-participant-type  patient practitioner related-person device
+
+(action-precheck-behavior)
+  http://hl7.org/fhir/action-precheck-behavior  yes no
+
+(action-relationship-type)
+  http://hl7.org/fhir/action-relationship-type  before-start before before-end concurrent-with-start concurrent concurrent-with-end after-start after after-end
+
+(action-required-behavior)
+  http://hl7.org/fhir/action-required-behavior  must could must-unless-documented
+
+(action-selection-behavior)
+  http://hl7.org/fhir/action-selection-behavior  any all all-or-none exactly-one at-most-one one-or-more
+
+(address-type)
+  http://hl7.org/fhir/address-type  postal physical both
+
+(address-use)
+  http://hl7.org/fhir/address-use  home work temp old billing
+
+(administrative-gender)
+  http://hl7.org/fhir/administrative-gender  male female other unknown
+
+(adverse-event-actuality)
+  http://hl7.org/fhir/adverse-event-actuality  actual potential
+
+(adverse-event-outcome)
+  http://terminology.hl7.org/CodeSystem/adverse-event-outcome  resolved recovering ongoing resolvedWithSequelae fatal unknown
+
+(adverse-event-severity)
+  http://terminology.hl7.org/CodeSystem/adverse-event-severity  mild moderate severe
+
+(all-types)
+  http://hl7.org/fhir/data-types  Address Age Annotation Attachment BackboneElement CodeableConcept Coding ContactDetail ContactPoint Contributor Count DataRequirement Distance Dosage Duration Element ElementDefinition Expression Extension HumanName Identifier MarketingStatus Meta Money MoneyQuantity Narrative ParameterDefinition Period Population ProdCharacteristic ProductShelfLife Quantity Range Ratio Reference RelatedArtifact SampledData Signature SimpleQuantity SubstanceAmount Timing TriggerDefinition UsageContext base64Binary boolean canonical code date dateTime decimal id instant integer markdown oid positiveInt string time unsignedInt uri url uuid xhtml
+  http://hl7.org/fhir/resource-types  Account ActivityDefinition AdverseEvent AllergyIntolerance Appointment AppointmentResponse AuditEvent Basic Binary BiologicallyDerivedProduct BodyStructure Bundle CapabilityStatement CarePlan CareTeam CatalogEntry ChargeItem ChargeItemDefinition Claim ClaimResponse ClinicalImpression CodeSystem Communication CommunicationRequest CompartmentDefinition Composition ConceptMap Condition Consent Contract Coverage CoverageEligibilityRequest CoverageEligibilityResponse DetectedIssue Device DeviceDefinition DeviceMetric DeviceRequest DeviceUseStatement DiagnosticReport DocumentManifest DocumentReference DomainResource EffectEvidenceSynthesis Encounter Endpoint EnrollmentRequest EnrollmentResponse EpisodeOfCare EventDefinition Evidence EvidenceVariable ExampleScenario ExplanationOfBenefit FamilyMemberHistory Flag Goal GraphDefinition Group GuidanceResponse HealthcareService ImagingStudy Immunization ImmunizationEvaluation ImmunizationRecommendation ImplementationGuide InsurancePlan Invoice Library Linkage List Location Measure MeasureReport Media Medication MedicationAdministration MedicationDispense MedicationKnowledge MedicationRequest MedicationStatement MedicinalProduct MedicinalProductAuthorization MedicinalProductContraindication MedicinalProductIndication MedicinalProductIngredient MedicinalProductInteraction MedicinalProductManufactured MedicinalProductPackaged MedicinalProductPharmaceutical MedicinalProductUndesirableEffect MessageDefinition MessageHeader MolecularSequence NamingSystem NutritionOrder Observation ObservationDefinition OperationDefinition OperationOutcome Organization OrganizationAffiliation Parameters Patient PaymentNotice PaymentReconciliation Person PlanDefinition Practitioner PractitionerRole Procedure Provenance Questionnaire QuestionnaireResponse RelatedPerson RequestGroup ResearchDefinition ResearchElementDefinition ResearchStudy ResearchSubject Resource RiskAssessment RiskEvidenceSynthesis Schedule SearchParameter ServiceRequest Slot Specimen SpecimenDefinition StructureDefinition StructureMap Subscription Substance SubstanceNucleicAcid SubstancePolymer SubstanceProtein SubstanceReferenceInformation SubstanceSourceMaterial SubstanceSpecification SupplyDelivery SupplyRequest Task TerminologyCapabilities TestReport TestScript ValueSet VerificationResult VisionPrescription
+  http://hl7.org/fhir/abstract-types  Type Any
+
+(allergy-intolerance-category)
+  http://hl7.org/fhir/allergy-intolerance-category  food medication environment biologic
+
+(allergy-intolerance-criticality)
+  http://hl7.org/fhir/allergy-intolerance-criticality  low high unable-to-assess
+
+(allergy-intolerance-type)
+  http://hl7.org/fhir/allergy-intolerance-type  allergy intolerance
+
+(allergyintolerance-clinical)
+  http://terminology.hl7.org/CodeSystem/allergyintolerance-clinical  active inactive resolved
+
+(allergyintolerance-verification)
+  http://terminology.hl7.org/CodeSystem/allergyintolerance-verification  unconfirmed confirmed refuted entered-in-error
+
+(appointmentstatus)
+  http://hl7.org/fhir/appointmentstatus  proposed pending booked arrived fulfilled cancelled noshow entered-in-error checked-in waitlist
+
+(assert-direction-codes)
+  http://hl7.org/fhir/assert-direction-codes  response request
+
+(assert-operator-codes)
+  http://hl7.org/fhir/assert-operator-codes  equals notEquals in notIn greaterThan lessThan empty notEmpty contains notContains eval
+
+(assert-response-code-types)
+  http://hl7.org/fhir/assert-response-code-types  okay created noContent notModified bad forbidden notFound methodNotAllowed conflict gone preconditionFailed unprocessable
+
+(audit-event-action)
+  http://hl7.org/fhir/audit-event-action  C R U D E
+
+(audit-event-outcome)
+  http://hl7.org/fhir/audit-event-outcome  0 4 8 12
+
+(binding-strength)
+  http://hl7.org/fhir/binding-strength  required extensible preferred example
+
+(bundle-type)
+  http://hl7.org/fhir/bundle-type  document message transaction transaction-response batch batch-response history searchset collection
+
+(capability-statement-kind)
+  http://hl7.org/fhir/capability-statement-kind  instance capability requirements
+
+(care-plan-activity-kind)
+  http://hl7.org/fhir/resource-types  Appointment CommunicationRequest DeviceRequest MedicationRequest NutritionOrder Task ServiceRequest VisionPrescription
+
+(care-plan-activity-status)
+  http://hl7.org/fhir/care-plan-activity-status  not-started scheduled in-progress on-hold completed cancelled stopped unknown entered-in-error
+
+(care-plan-intent)
+  http://hl7.org/fhir/request-intent  proposal plan order option
+
+(care-team-status)
+  http://hl7.org/fhir/care-team-status  proposed active suspended inactive entered-in-error
+
+(chargeitem-status)
+  http://hl7.org/fhir/chargeitem-status  planned billable not-billable aborted billed entered-in-error unknown
+
+(claim-use)
+  http://hl7.org/fhir/claim-use  claim preauthorization predetermination
+
+(clinicalimpression-status)
+  http://hl7.org/fhir/event-status  in-progress completed entered-in-error
+
+(code-search-support)
+  http://hl7.org/fhir/code-search-support  explicit all
+
+(codesystem-content-mode)
+  http://hl7.org/fhir/codesystem-content-mode  not-present example fragment complete supplement
+
+(codesystem-hierarchy-meaning)
+  http://hl7.org/fhir/codesystem-hierarchy-meaning  grouped-by is-a part-of classified-with
+
+(compartment-type)
+  http://hl7.org/fhir/compartment-type  Patient Encounter RelatedPerson Practitioner Device
+
+(composition-attestation-mode)
+  http://hl7.org/fhir/composition-attestation-mode  personal professional legal official
+
+(composition-status)
+  http://hl7.org/fhir/composition-status  preliminary final amended entered-in-error
+
+(concept-map-equivalence)
+  http://hl7.org/fhir/concept-map-equivalence  relatedto equivalent equal wider subsumes narrower specializes inexact unmatched disjoint
+
+(concept-property-type)
+  http://hl7.org/fhir/concept-property-type  code Coding string integer boolean dateTime decimal
+
+(conceptmap-unmapped-mode)
+  http://hl7.org/fhir/conceptmap-unmapped-mode  provided fixed other-map
+
+(condition-clinical)
+  http://terminology.hl7.org/CodeSystem/condition-clinical  active recurrence relapse inactive remission resolved
+
+(condition-ver-status)
+  http://terminology.hl7.org/CodeSystem/condition-ver-status  unconfirmed provisional differential confirmed refuted entered-in-error
+
+(conditional-delete-status)
+  http://hl7.org/fhir/conditional-delete-status  not-supported single multiple
+
+(conditional-read-status)
+  http://hl7.org/fhir/conditional-read-status  not-supported modified-since not-match full-support
+
+(consent-data-meaning)
+  http://hl7.org/fhir/consent-data-meaning  instance related dependents authoredby
+
+(consent-provision-type)
+  http://hl7.org/fhir/consent-provision-type  deny permit
+
+(consent-state-codes)
+  http://hl7.org/fhir/consent-state-codes  draft proposed active rejected inactive entered-in-error
+
+(constraint-severity)
+  http://hl7.org/fhir/constraint-severity  error warning
+
+(contact-point-system)
+  http://hl7.org/fhir/contact-point-system  phone fax email pager url sms other
+
+(contact-point-use)
+  http://hl7.org/fhir/contact-point-use  home work temp old mobile
+
+(contract-publicationstatus)
+  http://hl7.org/fhir/contract-publicationstatus  amended appended cancelled disputed entered-in-error executable executed negotiable offered policy rejected renewed revoked resolved terminated
+
+(contract-status)
+  http://hl7.org/fhir/contract-status  amended appended cancelled disputed entered-in-error executable executed negotiable offered policy rejected renewed revoked resolved terminated
+
+(contributor-type)
+  http://hl7.org/fhir/contributor-type  author editor reviewer endorser
+
+(days-of-week)
+  http://hl7.org/fhir/days-of-week  mon tue wed thu fri sat sun
+
+(defined-types)
+  http://hl7.org/fhir/data-types  Address Age Annotation Attachment BackboneElement CodeableConcept Coding ContactDetail ContactPoint Contributor Count DataRequirement Distance Dosage Duration Element ElementDefinition Expression Extension HumanName Identifier MarketingStatus Meta Money MoneyQuantity Narrative ParameterDefinition Period Population ProdCharacteristic ProductShelfLife Quantity Range Ratio Reference RelatedArtifact SampledData Signature SimpleQuantity SubstanceAmount Timing TriggerDefinition UsageContext base64Binary boolean canonical code date dateTime decimal id instant integer markdown oid positiveInt string time unsignedInt uri url uuid xhtml
+  http://hl7.org/fhir/resource-types  Account ActivityDefinition AdverseEvent AllergyIntolerance Appointment AppointmentResponse AuditEvent Basic Binary BiologicallyDerivedProduct BodyStructure Bundle CapabilityStatement CarePlan CareTeam CatalogEntry ChargeItem ChargeItemDefinition Claim ClaimResponse ClinicalImpression CodeSystem Communication CommunicationRequest CompartmentDefinition Composition ConceptMap Condition Consent Contract Coverage CoverageEligibilityRequest CoverageEligibilityResponse DetectedIssue Device DeviceDefinition DeviceMetric DeviceRequest DeviceUseStatement DiagnosticReport DocumentManifest DocumentReference DomainResource EffectEvidenceSynthesis Encounter Endpoint EnrollmentRequest EnrollmentResponse EpisodeOfCare EventDefinition Evidence EvidenceVariable ExampleScenario ExplanationOfBenefit FamilyMemberHistory Flag Goal GraphDefinition Group GuidanceResponse HealthcareService ImagingStudy Immunization ImmunizationEvaluation ImmunizationRecommendation ImplementationGuide InsurancePlan Invoice Library Linkage List Location Measure MeasureReport Media Medication MedicationAdministration MedicationDispense MedicationKnowledge MedicationRequest MedicationStatement MedicinalProduct MedicinalProductAuthorization MedicinalProductContraindication MedicinalProductIndication MedicinalProductIngredient MedicinalProductInteraction MedicinalProductManufactured MedicinalProductPackaged MedicinalProductPharmaceutical MedicinalProductUndesirableEffect MessageDefinition MessageHeader MolecularSequence NamingSystem NutritionOrder Observation ObservationDefinition OperationDefinition OperationOutcome Organization OrganizationAffiliation Parameters Patient PaymentNotice PaymentReconciliation Person PlanDefinition Practitioner PractitionerRole Procedure Provenance Questionnaire QuestionnaireResponse RelatedPerson RequestGroup ResearchDefinition ResearchElementDefinition ResearchStudy ResearchSubject Resource RiskAssessment RiskEvidenceSynthesis Schedule SearchParameter ServiceRequest Slot Specimen SpecimenDefinition StructureDefinition StructureMap Subscription Substance SubstanceNucleicAcid SubstancePolymer SubstanceProtein SubstanceReferenceInformation SubstanceSourceMaterial SubstanceSpecification SupplyDelivery SupplyRequest Task TerminologyCapabilities TestReport TestScript ValueSet VerificationResult VisionPrescription
+
+(detectedissue-severity)
+  http://hl7.org/fhir/detectedissue-severity  high moderate low
+
+(device-nametype)
+  http://hl7.org/fhir/device-nametype  udi-label-name user-friendly-name patient-reported-name manufacturer-name model-name other
+
+(device-statement-status)
+  http://hl7.org/fhir/device-statement-status  active completed entered-in-error intended stopped on-hold
+
+(device-status)
+  http://hl7.org/fhir/device-status  active inactive entered-in-error unknown
+
+(diagnostic-report-status)
+  http://hl7.org/fhir/diagnostic-report-status  registered partial preliminary final amended corrected appended cancelled entered-in-error unknown
+
+(discriminator-type)
+  http://hl7.org/fhir/discriminator-type  value exists pattern type profile
+
+(document-mode)
+  http://hl7.org/fhir/document-mode  producer consumer
+
+(document-reference-status)
+  http://hl7.org/fhir/document-reference-status  current superseded entered-in-error
+
+(document-relationship-type)
+  http://hl7.org/fhir/document-relationship-type  replaces transforms signs appends
+
+(eligibilityrequest-purpose)
+  http://hl7.org/fhir/eligibilityrequest-purpose  auth-requirements benefits discovery validation
+
+(eligibilityresponse-purpose)
+  http://hl7.org/fhir/eligibilityresponse-purpose  auth-requirements benefits discovery validation
+
+(encounter-location-status)
+  http://hl7.org/fhir/encounter-location-status  planned active reserved completed
+
+(encounter-status)
+  http://hl7.org/fhir/encounter-status  planned arrived triaged in-progress onleave finished cancelled entered-in-error unknown
+
+(endpoint-status)
+  http://hl7.org/fhir/endpoint-status  active suspended error off entered-in-error test
+
+(episode-of-care-status)
+  http://hl7.org/fhir/episode-of-care-status  planned waitlist active onhold finished cancelled entered-in-error
+
+(event-capability-mode)
+  http://hl7.org/fhir/event-capability-mode  sender receiver
+
+(event-status)
+  http://hl7.org/fhir/event-status  preparation in-progress not-done on-hold stopped completed entered-in-error unknown
+
+(event-timing)
+  http://hl7.org/fhir/event-timing  MORN MORN.early MORN.late NOON AFT AFT.early AFT.late EVE EVE.early EVE.late NIGHT PHS
+  http://terminology.hl7.org/CodeSystem/v3-TimingEvent  HS WAKE C CM CD CV AC ACM ACD ACV PC PCM PCD PCV
+
+(examplescenario-actor-type)
+  http://hl7.org/fhir/examplescenario-actor-type  person entity
+
+(explanationofbenefit-status)
+  http://hl7.org/fhir/explanationofbenefit-status  active cancelled draft entered-in-error
+
+(exposure-state)
+  http://hl7.org/fhir/exposure-state  exposure exposure-alternative
+
+(extension-context-type)
+  http://hl7.org/fhir/extension-context-type  fhirpath element extension
+
+(filter-operator)
+  http://hl7.org/fhir/filter-operator  = is-a descendent-of is-not-a regex in not-in generalizes exists
+
+(flag-status)
+  http://hl7.org/fhir/flag-status  active inactive entered-in-error
+
+(fm-status)
+  http://hl7.org/fhir/fm-status  active cancelled draft entered-in-error
+
+(goal-status)
+  http://hl7.org/fhir/goal-status  proposed planned accepted active on-hold completed cancelled entered-in-error rejected
+
+(graph-compartment-rule)
+  http://hl7.org/fhir/graph-compartment-rule  identical matching different custom
+
+(graph-compartment-use)
+  http://hl7.org/fhir/graph-compartment-use  condition requirement
+
+(group-measure)
+  http://hl7.org/fhir/group-measure  mean median mean-of-mean mean-of-median median-of-mean median-of-median
+
+(group-type)
+  http://hl7.org/fhir/group-type  person animal practitioner device medication substance
+
+(guidance-response-status)
+  http://hl7.org/fhir/guidance-response-status  success data-requested data-required in-progress failure entered-in-error
+
+(guide-page-generation)
+  http://hl7.org/fhir/guide-page-generation  html markdown xml generated
+
+(guide-parameter-code)
+  http://hl7.org/fhir/guide-parameter-code  apply path-resource path-pages path-tx-cache expansion-parameter rule-broken-links generate-xml generate-json generate-turtle html-template
+
+(history-status)
+  http://hl7.org/fhir/history-status  partial completed entered-in-error health-unknown
+
+(http-operations)
+  http://hl7.org/fhir/http-operations  delete get options patch post put head
+
+(http-verb)
+  http://hl7.org/fhir/http-verb  GET HEAD POST PUT DELETE PATCH
+
+(identifier-use)
+  http://hl7.org/fhir/identifier-use  usual official temp secondary old
+
+(identity-assuranceLevel)
+  http://hl7.org/fhir/identity-assuranceLevel  level1 level2 level3 level4
+
+(imagingstudy-status)
+  http://hl7.org/fhir/imagingstudy-status  registered available cancelled entered-in-error unknown
+
+(immunization-evaluation-status)
+  http://terminology.hl7.org/CodeSystem/medication-admin-status  completed entered-in-error
+
+(immunization-status)
+  http://hl7.org/fhir/event-status  completed entered-in-error not-done
+
+(insuranceplan-applicability)
+  http://terminology.hl7.org/CodeSystem/applicability  in-network out-of-network other
+
+(invoice-priceComponentType)
+  http://hl7.org/fhir/invoice-priceComponentType  base surcharge deduction discount tax informational
+
+(invoice-status)
+  http://hl7.org/fhir/invoice-status  draft issued balanced cancelled entered-in-error
+
+(issue-severity)
+  http://hl7.org/fhir/issue-severity  fatal error warning information
+
+(issue-type)
+  http://hl7.org/fhir/issue-type  invalid structure required value invariant security login unknown expired forbidden suppressed processing not-supported duplicate multiple-matches not-found deleted too-long code-invalid extension too-costly business-rule conflict transient lock-error no-store exception timeout incomplete throttled informational
+
+(item-type)
+  http://hl7.org/fhir/item-type  group display boolean decimal integer date dateTime time string text url choice open-choice attachment reference quantity
+
+(link-type)
+  http://hl7.org/fhir/link-type  replaced-by replaces refer seealso
+
+(linkage-type)
+  http://hl7.org/fhir/linkage-type  source alternate historical
+
+(list-mode)
+  http://hl7.org/fhir/list-mode  working snapshot changes
+
+(list-status)
+  http://hl7.org/fhir/list-status  current retired entered-in-error
+
+(location-mode)
+  http://hl7.org/fhir/location-mode  instance kind
+
+(location-status)
+  http://hl7.org/fhir/location-status  active suspended inactive
+
+(map-context-type)
+  http://hl7.org/fhir/map-context-type  type variable
+
+(map-group-type-mode)
+  http://hl7.org/fhir/map-group-type-mode  none types type-and-types
+
+(map-input-mode)
+  http://hl7.org/fhir/map-input-mode  source target
+
+(map-model-mode)
+  http://hl7.org/fhir/map-model-mode  source queried target produced
+
+(map-source-list-mode)
+  http://hl7.org/fhir/map-source-list-mode  first not_first last not_last only_one
+
+(map-target-list-mode)
+  http://hl7.org/fhir/map-target-list-mode  first share last collate
+
+(map-transform)
+  http://hl7.org/fhir/map-transform  create copy truncate escape cast append translate reference dateOp uuid pointer evaluate cc c qty id cp
+
+(measure-improvement-notation)
+  http://terminology.hl7.org/CodeSystem/measure-improvement-notation  increase decrease
+
+(measure-report-status)
+  http://hl7.org/fhir/measure-report-status  complete pending error
+
+(measure-report-type)
+  http://hl7.org/fhir/measure-report-type  individual subject-list summary data-collection
+
+(medication-admin-status)
+  http://terminology.hl7.org/CodeSystem/medication-admin-status  in-progress not-done on-hold completed entered-in-error stopped unknown
+
+(medication-statement-status)
+  http://hl7.org/fhir/CodeSystem/medication-statement-status  active completed entered-in-error intended stopped on-hold unknown not-taken
+
+(medication-status)
+  http://hl7.org/fhir/CodeSystem/medication-status  active inactive entered-in-error
+
+(medicationdispense-status)
+  http://terminology.hl7.org/CodeSystem/medicationdispense-status  preparation in-progress cancelled on-hold completed entered-in-error stopped declined unknown
+
+(medicationknowledge-status)
+  http://terminology.hl7.org/CodeSystem/medicationknowledge-status  active inactive entered-in-error
+
+(medicationrequest-intent)
+  http://hl7.org/fhir/CodeSystem/medicationrequest-intent  proposal plan order original-order reflex-order filler-order instance-order option
+
+(medicationrequest-status)
+  http://hl7.org/fhir/CodeSystem/medicationrequest-status  active on-hold cancelled completed entered-in-error stopped draft unknown
+
+(message-significance-category)
+  http://hl7.org/fhir/message-significance-category  consequence currency notification
+
+(messageheader-response-request)
+  http://hl7.org/fhir/messageheader-response-request  always on-error never on-success
+
+(metric-calibration-state)
+  http://hl7.org/fhir/metric-calibration-state  not-calibrated calibration-required calibrated unspecified
+
+(metric-calibration-type)
+  http://hl7.org/fhir/metric-calibration-type  unspecified offset gain two-point
+
+(metric-category)
+  http://hl7.org/fhir/metric-category  measurement setting calculation unspecified
+
+(metric-color)
+  http://hl7.org/fhir/metric-color  black red green yellow blue magenta cyan white
+
+(metric-operational-status)
+  http://hl7.org/fhir/metric-operational-status  on off standby entered-in-error
+
+(name-use)
+  http://hl7.org/fhir/name-use  usual official temp nickname anonymous old maiden
+
+(namingsystem-identifier-type)
+  http://hl7.org/fhir/namingsystem-identifier-type  oid uuid uri other
+
+(namingsystem-type)
+  http://hl7.org/fhir/namingsystem-type  codesystem identifier root
+
+(narrative-status)
+  http://hl7.org/fhir/narrative-status  generated extensions additional empty
+
+(network-type)
+  http://hl7.org/fhir/network-type  1 2 3 4 5
+
+(note-type)
+  http://hl7.org/fhir/note-type  display print printoper
+
+(observation-range-category)
+  http://hl7.org/fhir/observation-range-category  reference critical absolute
+
+(observation-status)
+  http://hl7.org/fhir/observation-status  registered preliminary final amended corrected cancelled entered-in-error unknown
+
+(operation-kind)
+  http://hl7.org/fhir/operation-kind  operation query
+
+(operation-parameter-use)
+  http://hl7.org/fhir/operation-parameter-use  in out
+
+(orientation-type)
+  http://hl7.org/fhir/orientation-type  sense antisense
+
+(participantrequired)
+  http://hl7.org/fhir/participantrequired  required optional information-only
+
+(participationstatus)
+  http://hl7.org/fhir/participationstatus  accepted declined tentative needs-action
+
+(permitted-data-type)
+  http://hl7.org/fhir/permitted-data-type  Quantity CodeableConcept string boolean integer Range Ratio SampledData time dateTime Period
+
+(product-category)
+  http://hl7.org/fhir/product-category  organ tissue fluid cells biologicalAgent
+
+(product-status)
+  http://hl7.org/fhir/product-status  available unavailable
+
+(product-storage-scale)
+  http://hl7.org/fhir/product-storage-scale  farenheit celsius kelvin
+
+(property-representation)
+  http://hl7.org/fhir/property-representation  xmlAttr xmlText typeAttr cdaText xhtml
+
+(provenance-entity-role)
+  http://hl7.org/fhir/provenance-entity-role  derivation revision quotation source removal
+
+(publication-status)
+  http://hl7.org/fhir/publication-status  draft active retired unknown
+
+(quality-type)
+  http://hl7.org/fhir/quality-type  indel snp unknown
+
+(quantity-comparator)
+  http://hl7.org/fhir/quantity-comparator  < <= >= >
+
+(questionnaire-answers-status)
+  http://hl7.org/fhir/questionnaire-answers-status  in-progress completed amended entered-in-error stopped
+
+(questionnaire-enable-behavior)
+  http://hl7.org/fhir/questionnaire-enable-behavior  all any
+
+(questionnaire-enable-operator)
+  http://hl7.org/fhir/questionnaire-enable-operator  exists = != > < >= <=
+
+(reaction-event-severity)
+  http://hl7.org/fhir/reaction-event-severity  mild moderate severe
+
+(reference-handling-policy)
+  http://hl7.org/fhir/reference-handling-policy  literal logical resolves enforced local
+
+(reference-version-rules)
+  http://hl7.org/fhir/reference-version-rules  either independent specific
+
+(related-artifact-type)
+  http://hl7.org/fhir/related-artifact-type  documentation justification citation predecessor successor derived-from depends-on composed-of
+
+(relation-type)
+  http://hl7.org/fhir/relation-type  triggers is-replaced-by
+
+(remittance-outcome)
+  http://hl7.org/fhir/remittance-outcome  queued complete error partial
+
+(report-action-result-codes)
+  http://hl7.org/fhir/report-action-result-codes  pass skip fail warning error
+
+(report-participant-type)
+  http://hl7.org/fhir/report-participant-type  test-engine client server
+
+(report-result-codes)
+  http://hl7.org/fhir/report-result-codes  pass fail pending
+
+(report-status-codes)
+  http://hl7.org/fhir/report-status-codes  completed in-progress waiting stopped entered-in-error
+
+(repository-type)
+  http://hl7.org/fhir/repository-type  directlink openapi login oauth other
+
+(request-intent)
+  http://hl7.org/fhir/request-intent  proposal plan directive order original-order reflex-order filler-order instance-order option
+
+(request-priority)
+  http://hl7.org/fhir/request-priority  routine urgent asap stat
+
+(request-resource-types)
+  http://hl7.org/fhir/request-resource-types  Appointment AppointmentResponse CarePlan Claim CommunicationRequest Contract DeviceRequest EnrollmentRequest ImmunizationRecommendation MedicationRequest NutritionOrder ServiceRequest SupplyRequest Task VisionPrescription
+
+(request-status)
+  http://hl7.org/fhir/request-status  draft active on-hold revoked completed entered-in-error unknown
+
+(research-element-type)
+  http://hl7.org/fhir/research-element-type  population exposure outcome
+
+(research-study-status)
+  http://hl7.org/fhir/research-study-status  active administratively-completed approved closed-to-accrual closed-to-accrual-and-intervention completed disapproved in-review temporarily-closed-to-accrual temporarily-closed-to-accrual-and-intervention withdrawn
+
+(research-subject-status)
+  http://hl7.org/fhir/research-subject-status  candidate eligible follow-up ineligible not-registered off-study on-study on-study-intervention on-study-observation pending-on-study potential-candidate screening withdrawn
+
+(resource-aggregation-mode)
+  http://hl7.org/fhir/resource-aggregation-mode  contained referenced bundled
+
+(resource-slicing-rules)
+  http://hl7.org/fhir/resource-slicing-rules  closed open openAtEnd
+
+(resource-types)
+  http://hl7.org/fhir/resource-types  Account ActivityDefinition AdverseEvent AllergyIntolerance Appointment AppointmentResponse AuditEvent Basic Binary BiologicallyDerivedProduct BodyStructure Bundle CapabilityStatement CarePlan CareTeam CatalogEntry ChargeItem ChargeItemDefinition Claim ClaimResponse ClinicalImpression CodeSystem Communication CommunicationRequest CompartmentDefinition Composition ConceptMap Condition Consent Contract Coverage CoverageEligibilityRequest CoverageEligibilityResponse DetectedIssue Device DeviceDefinition DeviceMetric DeviceRequest DeviceUseStatement DiagnosticReport DocumentManifest DocumentReference DomainResource EffectEvidenceSynthesis Encounter Endpoint EnrollmentRequest EnrollmentResponse EpisodeOfCare EventDefinition Evidence EvidenceVariable ExampleScenario ExplanationOfBenefit FamilyMemberHistory Flag Goal GraphDefinition Group GuidanceResponse HealthcareService ImagingStudy Immunization ImmunizationEvaluation ImmunizationRecommendation ImplementationGuide InsurancePlan Invoice Library Linkage List Location Measure MeasureReport Media Medication MedicationAdministration MedicationDispense MedicationKnowledge MedicationRequest MedicationStatement MedicinalProduct MedicinalProductAuthorization MedicinalProductContraindication MedicinalProductIndication MedicinalProductIngredient MedicinalProductInteraction MedicinalProductManufactured MedicinalProductPackaged MedicinalProductPharmaceutical MedicinalProductUndesirableEffect MessageDefinition MessageHeader MolecularSequence NamingSystem NutritionOrder Observation ObservationDefinition OperationDefinition OperationOutcome Organization OrganizationAffiliation Parameters Patient PaymentNotice PaymentReconciliation Person PlanDefinition Practitioner PractitionerRole Procedure Provenance Questionnaire QuestionnaireResponse RelatedPerson RequestGroup ResearchDefinition ResearchElementDefinition ResearchStudy ResearchSubject Resource RiskAssessment RiskEvidenceSynthesis Schedule SearchParameter ServiceRequest Slot Specimen SpecimenDefinition StructureDefinition StructureMap Subscription Substance SubstanceNucleicAcid SubstancePolymer SubstanceProtein SubstanceReferenceInformation SubstanceSourceMaterial SubstanceSpecification SupplyDelivery SupplyRequest Task TerminologyCapabilities TestReport TestScript ValueSet VerificationResult VisionPrescription
+
+(response-code)
+  http://hl7.org/fhir/response-code  ok transient-error fatal-error
+
+(restful-capability-mode)
+  http://hl7.org/fhir/restful-capability-mode  client server
+
+(search-comparator)
+  http://hl7.org/fhir/search-comparator  eq ne gt lt ge le sa eb ap
+
+(search-entry-mode)
+  http://hl7.org/fhir/search-entry-mode  match include outcome
+
+(search-modifier-code)
+  http://hl7.org/fhir/search-modifier-code  missing exact contains not text in not-in below above type identifier ofType
+
+(search-param-type)
+  http://hl7.org/fhir/search-param-type  number date string token reference composite quantity uri special
+
+(search-xpath-usage)
+  http://hl7.org/fhir/search-xpath-usage  normal phonetic nearby distance other
+
+(sequence-type)
+  http://hl7.org/fhir/sequence-type  aa dna rna
+
+(slotstatus)
+  http://hl7.org/fhir/slotstatus  busy free busy-unavailable busy-tentative entered-in-error
+
+(sort-direction)
+  http://hl7.org/fhir/sort-direction  ascending descending
+
+(spdx-license)
+  http://hl7.org/fhir/spdx-license  not-open-source 0BSD AAL Abstyles Adobe-2006 Adobe-Glyph ADSL AFL-1.1 AFL-1.2 AFL-2.0 AFL-2.1 AFL-3.0 Afmparse AGPL-1.0-only AGPL-1.0-or-later AGPL-3.0-only AGPL-3.0-or-later Aladdin AMDPLPA AML AMPAS ANTLR-PD Apache-1.0 Apache-1.1 Apache-2.0 APAFML APL-1.0 APSL-1.0 APSL-1.1 APSL-1.2 APSL-2.0 Artistic-1.0-cl8 Artistic-1.0-Perl Artistic-1.0 Artistic-2.0 Bahyph Barr Beerware BitTorrent-1.0 BitTorrent-1.1 Borceux BSD-1-Clause BSD-2-Clause-FreeBSD BSD-2-Clause-NetBSD BSD-2-Clause-Patent BSD-2-Clause BSD-3-Clause-Attribution BSD-3-Clause-Clear BSD-3-Clause-LBNL BSD-3-Clause-No-Nuclear-License-2014 BSD-3-Clause-No-Nuclear-License BSD-3-Clause-No-Nuclear-Warranty BSD-3-Clause BSD-4-Clause-UC BSD-4-Clause BSD-Protection BSD-Source-Code BSL-1.0 bzip2-1.0.5 bzip2-1.0.6 Caldera CATOSL-1.1 CC-BY-1.0 CC-BY-2.0 CC-BY-2.5 CC-BY-3.0 CC-BY-4.0 CC-BY-NC-1.0 CC-BY-NC-2.0 CC-BY-NC-2.5 CC-BY-NC-3.0 CC-BY-NC-4.0 CC-BY-NC-ND-1.0 CC-BY-NC-ND-2.0 CC-BY-NC-ND-2.5 CC-BY-NC-ND-3.0 CC-BY-NC-ND-4.0 CC-BY-NC-SA-1.0 CC-BY-NC-SA-2.0 CC-BY-NC-SA-2.5 CC-BY-NC-SA-3.0 CC-BY-NC-SA-4.0 CC-BY-ND-1.0 CC-BY-ND-2.0 CC-BY-ND-2.5 CC-BY-ND-3.0 CC-BY-ND-4.0 CC-BY-SA-1.0 CC-BY-SA-2.0 CC-BY-SA-2.5 CC-BY-SA-3.0 CC-BY-SA-4.0 CC0-1.0 CDDL-1.0 CDDL-1.1 CDLA-Permissive-1.0 CDLA-Sharing-1.0 CECILL-1.0 CECILL-1.1 CECILL-2.0 CECILL-2.1 CECILL-B CECILL-C ClArtistic CNRI-Jython CNRI-Python-GPL-Compatible CNRI-Python Condor-1.1 CPAL-1.0 CPL-1.0 CPOL-1.02 Crossword CrystalStacker CUA-OPL-1.0 Cube curl D-FSL-1.0 diffmark DOC Dotseqn DSDP dvipdfm ECL-1.0 ECL-2.0 EFL-1.0 EFL-2.0 eGenix Entessa EPL-1.0 EPL-2.0 ErlPL-1.1 EUDatagrid EUPL-1.0 EUPL-1.1 EUPL-1.2 Eurosym Fair Frameworx-1.0 FreeImage FSFAP FSFUL FSFULLR FTL GFDL-1.1-only GFDL-1.1-or-later GFDL-1.2-only GFDL-1.2-or-later GFDL-1.3-only GFDL-1.3-or-later Giftware GL2PS Glide Glulxe gnuplot GPL-1.0-only GPL-1.0-or-later GPL-2.0-only GPL-2.0-or-later GPL-3.0-only GPL-3.0-or-later gSOAP-1.3b HaskellReport HPND IBM-pibs ICU IJG ImageMagick iMatix Imlib2 Info-ZIP Intel-ACPI Intel Interbase-1.0 IPA IPL-1.0 ISC JasPer-2.0 JSON LAL-1.2 LAL-1.3 Latex2e Leptonica LGPL-2.0-only LGPL-2.0-or-later LGPL-2.1-only LGPL-2.1-or-later LGPL-3.0-only LGPL-3.0-or-later LGPLLR Libpng libtiff LiLiQ-P-1.1 LiLiQ-R-1.1 LiLiQ-Rplus-1.1 Linux-OpenIB LPL-1.0 LPL-1.02 LPPL-1.0 LPPL-1.1 LPPL-1.2 LPPL-1.3a LPPL-1.3c MakeIndex MirOS MIT-0 MIT-advertising MIT-CMU MIT-enna MIT-feh MIT MITNFA Motosoto mpich2 MPL-1.0 MPL-1.1 MPL-2.0-no-copyleft-exception MPL-2.0 MS-PL MS-RL MTLL Multics Mup NASA-1.3 Naumen NBPL-1.0 NCSA Net-SNMP NetCDF Newsletr NGPL NLOD-1.0 NLPL Nokia NOSL Noweb NPL-1.0 NPL-1.1 NPOSL-3.0 NRL NTP OCCT-PL OCLC-2.0 ODbL-1.0 OFL-1.0 OFL-1.1 OGTSL OLDAP-1.1 OLDAP-1.2 OLDAP-1.3 OLDAP-1.4 OLDAP-2.0.1 OLDAP-2.0 OLDAP-2.1 OLDAP-2.2.1 OLDAP-2.2.2 OLDAP-2.2 OLDAP-2.3 OLDAP-2.4 OLDAP-2.5 OLDAP-2.6 OLDAP-2.7 OLDAP-2.8 OML OpenSSL OPL-1.0 OSET-PL-2.1 OSL-1.0 OSL-1.1 OSL-2.0 OSL-2.1 OSL-3.0 PDDL-1.0 PHP-3.0 PHP-3.01 Plexus PostgreSQL psfrag psutils Python-2.0 Qhull QPL-1.0 Rdisc RHeCos-1.1 RPL-1.1 RPL-1.5 RPSL-1.0 RSA-MD RSCPL Ruby SAX-PD Saxpath SCEA Sendmail SGI-B-1.0 SGI-B-1.1 SGI-B-2.0 SimPL-2.0 SISSL-1.2 SISSL Sleepycat SMLNJ SMPPL SNIA Spencer-86 Spencer-94 Spencer-99 SPL-1.0 SugarCRM-1.1.3 SWL TCL TCP-wrappers TMate TORQUE-1.1 TOSL Unicode-DFS-2015 Unicode-DFS-2016 Unicode-TOU Unlicense UPL-1.0 Vim VOSTROM VSL-1.0 W3C-19980720 W3C-20150513 W3C Watcom-1.0 Wsuipa WTFPL X11 Xerox XFree86-1.1 xinetd Xnet xpp XSkat YPL-1.0 YPL-1.1 Zed Zend-2.0 Zimbra-1.3 Zimbra-1.4 zlib-acknowledgement Zlib ZPL-1.1 ZPL-2.0 ZPL-2.1
+
+(specimen-contained-preference)
+  http://hl7.org/fhir/specimen-contained-preference  preferred alternate
+
+(specimen-status)
+  http://hl7.org/fhir/specimen-status  available unavailable unsatisfactory entered-in-error
+
+(strand-type)
+  http://hl7.org/fhir/strand-type  watson crick
+
+(structure-definition-kind)
+  http://hl7.org/fhir/structure-definition-kind  primitive-type complex-type resource logical
+
+(subscription-channel-type)
+  http://hl7.org/fhir/subscription-channel-type  rest-hook websocket email sms message
+
+(subscription-status)
+  http://hl7.org/fhir/subscription-status  requested active error off
+
+(substance-status)
+  http://hl7.org/fhir/substance-status  active inactive entered-in-error
+
+(supplydelivery-status)
+  http://hl7.org/fhir/supplydelivery-status  in-progress completed abandoned entered-in-error
+
+(supplydelivery-type)
+  http://terminology.hl7.org/CodeSystem/supply-item-type  medication device
+
+(supplyrequest-status)
+  http://hl7.org/fhir/supplyrequest-status  draft active suspended cancelled completed entered-in-error unknown
+
+(system-restful-interaction)
+  http://hl7.org/fhir/restful-interaction  transaction batch search-system history-system
+
+(task-intent)
+  http://hl7.org/fhir/task-intent  unknown
+  http://hl7.org/fhir/request-intent  proposal plan order original-order reflex-order filler-order instance-order option
+
+(task-status)
+  http://hl7.org/fhir/task-status  draft requested received accepted rejected ready cancelled in-progress on-hold failed completed entered-in-error
+
+(trigger-type)
+  http://hl7.org/fhir/trigger-type  named-event periodic data-changed data-added data-modified data-removed data-accessed data-access-ended
+
+(type-derivation-rule)
+  http://hl7.org/fhir/type-derivation-rule  specialization constraint
+
+(type-restful-interaction)
+  http://hl7.org/fhir/restful-interaction  read vread update patch delete history-instance history-type create search-type
+
+(udi-entry-type)
+  http://hl7.org/fhir/udi-entry-type  barcode rfid manual card self-reported unknown
+
+(units-of-time)
+  http://unitsofmeasure.org  s min h d wk mo a
+
+(v3-ConfidentialityClassification)
+  http://terminology.hl7.org/CodeSystem/v3-Confidentiality  U L M N R V
+
+(variable-type)
+  http://hl7.org/fhir/variable-type  dichotomous continuous descriptive
+
+(verificationresult-status)
+  http://hl7.org/fhir/CodeSystem/status  attested validated in-process req-revalid val-fail reval-fail
+
+(versioning-policy)
+  http://hl7.org/fhir/versioning-policy  no-version versioned versioned-update
+
+(vision-base-codes)
+  http://hl7.org/fhir/vision-base-codes  up down in out
+
+(vision-eye-codes)
+  http://hl7.org/fhir/vision-eye-codes  right left
 

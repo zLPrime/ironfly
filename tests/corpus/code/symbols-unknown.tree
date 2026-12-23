@@ -1,0 +1,8 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  value[x]: Quantity
+    value: decimal = 75.50
+    comparator: code = =<
+    unit: string = kg

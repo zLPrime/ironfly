@@ -1,0 +1,16 @@
+Questionnaire
+  status: code = active
+  item: BackboneElement
+    linkId: string = 1
+    text: string = Weight
+    type: code = quantity
+  item: BackboneElement
+    linkId: string = 2
+    text: string = Diet
+    type: code = string
+    enableWhen: BackboneElement
+      question: string = 1
+      operator: code = >=
+      answer[x]: Quantity
+        value: decimal = 100
+        comparator: code = <=

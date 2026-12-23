@@ -1,0 +1,5 @@
+{
+  "resourceType": "Patient",
+  "gender": "M",
+  "_gender": {"extension": [{"url": "http://example.org/original", "valueCode": "m"}]}
+}

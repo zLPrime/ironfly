@@ -53,21 +53,23 @@ static class Firely
         }
     }
 
-    /// Each missing required element, such as `Observation.code`, once and in order. `validate` reports these, not `parse`.
-    /// An extension's url isn't among them, as `parse` needs it.
-    public static List<string> Missing(byte[] json)
+    /// Each error that `validate` reports, not `parse`, such as `MISSING_ELEMENT Observation.code`, once and in order.
+    /// An extension's missing url isn't among them, as `parse` needs it.
+    public static List<string> Invalid(byte[] json)
     {
         var reader = Reader(json);
         FhirJsonDeserializer.STRICT.TryDeserializeResource(ref reader, out var resource, out var issues);
-        return [.. issues.Where(IsMissing)
+        return [.. issues.Where(IsValidation)
             // At the root, it can write `$this.code`.
-            .Select(i => ((ExtendedCodedException)i).InstancePath!.Replace("$this", resource!.TypeName))
+            .Select(i => $"{(i.ErrorCode == WrongCode ? "INVALID_CODE" : "MISSING_ELEMENT")} "
+                + ((ExtendedCodedException)i).InstancePath!.Replace("$this", resource!.TypeName))
             .Distinct().Order(StringComparer.Ordinal)];
     }
 
-    /// The missing elements in what Ironfly reports, as Firely writes them: without `[x]`.
-    public static List<string> Missing(string errors) =>
-        [.. Regex.Matches(errors, @"MISSING_ELEMENT ([^\s,:]+)").Select(m => m.Groups[1].Value.Replace("[x]", ""))
+    /// The same in what Ironfly reports, as Firely writes them: without `[x]`.
+    /// Not `INVALID_REFERENCE`, as Firely doesn't check what a reference points to.
+    public static List<string> Invalid(string errors) =>
+        [.. Regex.Matches(errors, @"(MISSING_ELEMENT|INVALID_CODE) [^\s,:]+").Select(m => m.Value.Replace("[x]", ""))
             .Order(StringComparer.Ordinal)];
 
     // Our nesting limit; the default is 64.
@@ -76,11 +78,13 @@ static class Firely
     static List<CodedException> Errors(ref Utf8JsonReader reader, out Resource? resource)
     {
         FhirJsonDeserializer.STRICT.TryDeserializeResource(ref reader, out resource, out var issues);
-        return issues.Where(i => !IsMissing(i)).ToList();
+        return issues.Where(i => !IsValidation(i)).ToList();
     }
 
-    static bool IsMissing(CodedException issue) =>
-        issue.ErrorCode == "PVAL105" && !Regex.IsMatch(issue.Message, @"xtension\[\d+\]\.url'");
+    const string WrongCode = "PVAL116";
+
+    static bool IsValidation(CodedException issue) =>
+        issue.ErrorCode == WrongCode || issue.ErrorCode == "PVAL105" && !Regex.IsMatch(issue.Message, @"xtension\[\d+\]\.url'");
 
     // Ignores property order and whitespace, but not number text.
     static bool Same(JsonElement a, JsonElement b) =>

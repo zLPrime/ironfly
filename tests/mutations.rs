@@ -1,11 +1,13 @@
 //! Breaks each valid file of `tests/corpus` in known ways, one at a time, and expects exactly the matching error.
 //! For example `{"active": true}` becomes `{"active": null}`, which must be `INVALID_TYPE Patient.active`.
 //! Without an element, a file is either still valid, or `validate` misses exactly that one. `tests/mutations.cs` checks which.
+//! Also puts a wrong type in each reference of R4, and a wrong code in each element with a required value set.
 //! Given a folder, also writes the broken files and a `cases.txt` there, for `tests/mutations.cs`.
 
 #![allow(clippy::indexing_slicing, clippy::string_slice, clippy::unwrap_used)]
 
 use ironfly::Element;
+use meta::{Definition, Type};
 use serde_json::{from_str, value::RawValue};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -14,7 +16,12 @@ use std::{
     process::ExitCode,
 };
 
+#[allow(dead_code)] // Only the parser uses the rest.
+#[path = "../src/meta.rs"]
+mod meta;
+
 const REMOVED: &str = "removed";
+const R4: &str = "meta/r4.txt";
 
 struct Mutant {
     /// Such as `null`.
@@ -35,19 +42,21 @@ fn main() -> ExitCode {
     let mut failed = 0;
     let mut seen = HashSet::new();
     let mut cases = String::new();
-    for line in fs::read_to_string(corpus.join("cases.txt"))
-        .unwrap()
-        .lines()
-    {
+    let list = fs::read_to_string(corpus.join("cases.txt")).unwrap();
+    let valid = list.lines().filter_map(|line| {
         let fields: Vec<_> = line.split('|').map(str::trim).collect();
-        let [file, "ok", ..] = fields[..] else {
-            continue;
-        };
-        if file.starts_with("limit/") {
-            continue; // Another array would go over the limit.
+        match fields[..] {
+            // Another array would go over the limit.
+            [file, "ok", ..] if !file.starts_with("limit/") => Some(file),
+            _ => None,
         }
+    });
+    let mutants = valid.map(|file| {
         let json = fs::read_to_string(corpus.join(file)).unwrap();
-        for mutant in mutate(&json) {
+        (file, mutate(&json))
+    });
+    for (file, mutants) in mutants.chain([(R4, definitions())]) {
+        for mutant in mutants {
             // The same mistake at the same place, in another file or item, tells nothing new.
             let place = mutant.place.replace(|c: char| c.is_ascii_digit(), "");
             if !seen.insert((mutant.kind, place)) {
@@ -57,11 +66,19 @@ fn main() -> ExitCode {
             let got = match result {
                 Ok(()) => "ok".into(),
                 Err(errors) => {
-                    let errors = errors.iter().map(|e| format!("{} {}", e.category, e.path));
+                    // Those of `definitions` lack every other element.
+                    let errors = errors
+                        .iter()
+                        .filter(|e| file != R4 || e.category != "MISSING_ELEMENT");
+                    let errors = errors.map(|e| format!("{} {}", e.category, e.path));
                     errors.collect::<Vec<_>>().join(", ")
                 }
             };
-            let is_optional = mutant.kind == REMOVED && got == "ok";
+            let got = if got.is_empty() { "ok".into() } else { got };
+            // Without its coding, a CodeableConcept has no code of its value set.
+            let concept = mutant.place.split(".coding").next().unwrap();
+            let is_optional =
+                mutant.kind == REMOVED && (got == "ok" || got == format!("INVALID_CODE {concept}"));
             if got != mutant.expect && !is_optional {
                 failed += 1;
                 println!(
@@ -82,6 +99,96 @@ fn main() -> ExitCode {
     }
     println!("\n{} passed, {failed} failed", seen.len() - failed);
     ExitCode::from(u8::from(failed > 0))
+}
+
+/// Each reference and code in `meta/r4.txt`, in the smallest resource that has it, with a value it doesn't allow.
+/// And each value that one allows, all in one Bundle.
+fn definitions() -> Vec<Mutant> {
+    let types: BTreeMap<&str, Type> = meta::load().into_iter().collect();
+    let is_resource = |t: &Type| t.is_resource && !t.is_abstract;
+    let names: Vec<_> = types.iter().filter(|(_, t)| is_resource(t)).collect();
+    // Where each type is: the elements that lead to it from a resource. An extension would need a url.
+    let mut places: Vec<_> = names.iter().map(|(n, _)| (**n, vec![], **n)).collect();
+    let mut seen = HashSet::from(["Extension"]);
+    let mut mutants = Vec::new();
+    let (mut codes, mut targets) = (Vec::new(), Vec::new());
+    let mut i = 0;
+    while let Some((resource, path, type_name)) = places.get(i).cloned() {
+        i += 1;
+        for definition in &types[type_name].elements {
+            let path = [path.as_slice(), &[definition]].concat();
+            let name = definition.type_name;
+            let systems = meta::code_systems(definition.allowed);
+            if name == "Reference" && !definition.allowed.is_empty() {
+                let allowed: Vec<_> = definition.allowed.split('|').collect();
+                let (wrong, _) = names.iter().find(|(n, _)| !allowed.contains(n)).unwrap();
+                let reference = |name: &str| format!(r#"{{"reference":"{name}/1"}}"#);
+                let right = allowed.iter().map(|name| reference(name));
+                targets.extend(right.map(|r| holding(resource, &path, &r)));
+                let wrong = reference(wrong);
+                mutants.push(wrong_value("wrong-target", resource, &path, &wrong));
+            } else if !systems.is_empty() {
+                let value = |system: &str, code: &str| match name {
+                    "code" => format!(r#""{code}""#),
+                    _ => format!(r#"{{"coding":[{{"system":"{system}","code":"{code}"}}]}}"#),
+                };
+                for system in systems {
+                    let right = system[1..].iter().map(|code| value(system[0], code));
+                    codes.extend(right.map(|r| holding(resource, &path, &r)));
+                }
+                let kind = if name == "code" {
+                    "wrong-code"
+                } else {
+                    "wrong-concept"
+                };
+                let wrong = value(systems[0][0], "ironfly");
+                mutants.push(wrong_value(kind, resource, &path, &wrong));
+            }
+            if types.get(name).is_some_and(|t| !t.is_resource) && seen.insert(name) {
+                places.push((resource, path, name));
+            }
+        }
+    }
+    for (kind, resources) in [("right-codes", codes), ("right-targets", targets)] {
+        let entries = resources.iter().map(|r| format!(r#"{{"resource":{r}}}"#));
+        let entries = entries.collect::<Vec<_>>().join(",");
+        mutants.push(Mutant {
+            kind,
+            json: format!(r#"{{"resourceType":"Bundle","type":"collection","entry":[{entries}]}}"#),
+            expect: "ok".into(),
+            place: String::new(),
+        });
+    }
+    mutants
+}
+
+fn wrong_value(kind: &'static str, resource: &str, path: &[&Definition], value: &str) -> Mutant {
+    let steps = path.iter().map(|d| match d.repeats {
+        true => format!(".{}[0]", d.name),
+        false => format!(".{}", d.name),
+    });
+    let at = format!("{resource}{}", steps.collect::<String>());
+    let category = match kind {
+        "wrong-target" => "INVALID_REFERENCE",
+        _ => "INVALID_CODE",
+    };
+    // By its name in JSON, as `valueCount.comparator` and `valueDistance.comparator` are both at `value[x].comparator`.
+    let names = path.iter().map(|d| format!(".{}", d.json_name));
+    Mutant {
+        kind,
+        json: holding(resource, path, value),
+        expect: format!("{category} {at}"),
+        place: format!("{resource}{}", names.collect::<String>()),
+    }
+}
+
+/// A resource with only `value`, at `path`.
+fn holding(resource: &str, path: &[&Definition], value: &str) -> String {
+    let inside = path.iter().rev().fold(value.to_string(), |json, d| {
+        let json = if d.repeats { format!("[{json}]") } else { json };
+        format!(r#"{{"{}":{json}}}"#, d.json_name)
+    });
+    format!(r#"{{"resourceType":"{resource}",{}"#, &inside[1..])
 }
 
 fn mutate(json: &str) -> Vec<Mutant> {

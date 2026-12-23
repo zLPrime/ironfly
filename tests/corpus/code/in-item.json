@@ -1,0 +1,4 @@
+{
+  "resourceType": "HealthcareService",
+  "availableTime": [{"daysOfWeek": ["mon", "Tuesday", "wed"]}]
+}

@@ -63,6 +63,29 @@ reference/several.json | MISSING_ELEMENT Observation.status, INVALID_REFERENCE O
 reference/allowed.json | ok | R4 References | each kind, right
 reference/not-followed.json | ok | Our spec | the type of a contained resource or of another entry isn't looked up
 
+# Codes outside a required value set that R4 lists in full, which only `validate` reports. The rest of each file is valid.
+# "To be conformant, codes in this element SHALL be from the specified value set": https://hl7.org/fhir/R4/terminologies.html#required
+code/unknown.json | INVALID_CODE Patient.gender | R4 Terminologies | a code
+code/upper-case.json | INVALID_CODE Patient.gender | R4 Terminologies | comparison is case sensitive
+code/with-extension.json | INVALID_CODE Patient.gender | R4 Terminologies | an extension doesn't excuse a wrong code
+code/in-item.json | INVALID_CODE HealthcareService.availableTime[0].daysOfWeek[1] | R4 Terminologies | the binding applies to every item
+code/symbols-unknown.json | INVALID_CODE Observation.value[x].comparator | R4 Datatypes | =< for <=, in a choice
+code/abstract.json | INVALID_CODE Questionnaire.item[0].type | R4 CodeSystem | question only groups other codes
+code/concept-unknown.json | INVALID_CODE Condition.clinicalStatus | R4 Terminologies | a CodeableConcept
+code/concept-other-system.json | INVALID_CODE Condition.clinicalStatus | R4 Terminologies | a code of another system
+code/concept-no-system.json | INVALID_CODE Condition.clinicalStatus | R4 Datatypes | without a system, a code has no known meaning
+code/concept-no-code.json | INVALID_CODE Condition.clinicalStatus | R4 Terminologies | a system without a code
+code/concept-text.json | INVALID_CODE Condition.clinicalStatus | R4 Terminologies | text is no substitute for the code
+code/concept-only-extension.json | INVALID_CODE Condition.clinicalStatus | R4 Terminologies | at least one coding is needed
+code/several.json | MISSING_ELEMENT Observation.code, INVALID_CODE Observation.status, INVALID_REFERENCE Observation.subject, INVALID_CODE Observation.subject.identifier.use, INVALID_CODE Observation.component[0].value[x].comparator | Our spec | each kind of error of validate, in order
+code/escaped.json | ok | RFC 8259 | male, written with an escape
+code/only-extension.json | ok | R4 Extensibility | no code, so none outside the value set
+code/symbols.json | ok | R4 Datatypes | codes that aren't words, such as >= and <=
+code/concept.json | ok | R4 Terminologies | a coding with its system
+code/concept-second.json | ok | R4 Terminologies | one coding of the value set is enough
+code/not-listed.json | ok | R4 Datatypes | MIME types: R4 doesn't list them
+code/not-required.json | ok | R4 Patient | an extensible binding
+
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
 primitive/boolean.json | ok | R4 Datatypes | both values

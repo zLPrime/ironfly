@@ -19,7 +19,10 @@ fn r4() -> BTreeMap<&'static str, Type> {
     let mut types: BTreeMap<&str, Type> = BTreeMap::new();
     let lines = include_str!("../../meta/r4.txt").lines();
     let mut current = "";
-    for line in lines.filter(|l| !l.is_empty() && !l.starts_with('#')) {
+    for line in lines
+        .take_while(|l| !l.starts_with('(')) // Value sets, which have no class.
+        .filter(|l| !l.is_empty() && !l.starts_with('#'))
+    {
         let words: Vec<_> = line.split_whitespace().collect();
         let name = words.first().unwrap().trim_start_matches('@');
         if line.starts_with(' ') {

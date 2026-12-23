@@ -1,0 +1,13 @@
+{
+  "resourceType": "Questionnaire",
+  "status": "active",
+  "item": [
+    {"linkId": "1", "text": "Weight", "type": "quantity"},
+    {
+      "linkId": "2",
+      "text": "Diet",
+      "type": "string",
+      "enableWhen": [{"question": "1", "operator": ">=", "answerQuantity": {"value": 100, "comparator": "<="}}]
+    }
+  ]
+}

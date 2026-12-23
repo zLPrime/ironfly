@@ -1,0 +1,6 @@
+Condition
+  clinicalStatus: CodeableConcept
+    coding: Coding
+      code: code = active
+  subject: Reference
+    reference: string = Patient/1

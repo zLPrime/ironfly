@@ -1,0 +1,7 @@
+Condition
+  clinicalStatus: CodeableConcept
+    coding: Coding
+      system: uri = http://terminology.hl7.org/CodeSystem/condition-clinical
+      code: code = going-on
+  subject: Reference
+    reference: string = Patient/1

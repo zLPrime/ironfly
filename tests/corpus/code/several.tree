@@ -1,0 +1,13 @@
+Observation
+  status: code = done
+  subject: Reference
+    reference: string = Medication/1
+    identifier: Identifier
+      use: code = primary
+      value: string = 123
+  component: BackboneElement
+    code: CodeableConcept
+      text: string = Weight
+    value[x]: Quantity
+      value: decimal = 75.50
+      comparator: code = about

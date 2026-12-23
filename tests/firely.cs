@@ -62,6 +62,15 @@ var settled = new HashSet<string>
     "invalid/extension-relative-url.json",
     "invalid/extension-urn.json",
 
+    // "one of the Coding values SHALL be from the specified value set", and text "is not an acceptable substitute":
+    // https://hl7.org/fhir/R4/terminologies.html#required. Firely checks only elements of type code.
+    "code/concept-unknown.json validate",
+    "code/concept-other-system.json validate",
+    "code/concept-no-system.json validate",
+    "code/concept-no-code.json validate",
+    "code/concept-text.json validate",
+    "code/concept-only-extension.json validate",
+
     // Where the errors are. A key ending in `paths` is a file where we or Firely find errors in several places.
     // resourceType tells the parser the type, so without a valid one, the elements can't be checked:
     // https://hl7.org/fhir/R4/json.html#resources. Firely checks them anyway, and gives a missing one no path.
@@ -130,13 +139,14 @@ static List<(string Key, string Text)> Disagreement(string file, string expect)
     var json = File.ReadAllBytes(Path.Combine(Check.Corpus, file));
     var got = Firely.RoundTrip(json);
     var parses = Check.Parses(expect);
-    var agrees = parses ? got == "ok" : got.StartsWith("rejected");
+    // It calls a code with a wrong space, such as " male", one outside its value set.
+    var agrees = parses ? got == "ok" : got.StartsWith("rejected") || Firely.Invalid(json).Any(e => e.StartsWith("INVALID_CODE"));
     if (!agrees) return [(file, $"expected {expect}, got {got}")];
     if (parses)
     {
-        var (missing, theirs) = (Firely.Missing(expect), Firely.Missing(json));
-        if (missing.SequenceEqual(theirs)) return [];
-        return [($"{file} missing", $"Ironfly: {string.Join(", ", missing)}; Firely: {string.Join(", ", theirs)}")];
+        var (invalid, theirs) = (Firely.Invalid(expect), Firely.Invalid(json));
+        if (invalid.SequenceEqual(theirs)) return [];
+        return [($"{file} validate", $"Ironfly: {string.Join(", ", invalid)}; Firely: {string.Join(", ", theirs)}")];
     }
 
     // Where either finds errors in several places, they should be the same places.

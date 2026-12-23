@@ -19,6 +19,12 @@ var settled = new HashSet<string>
     // "A minimum cardinality of 1 does not ensure that valid data will be present": an extension is enough.
     // https://hl7.org/fhir/R4/conformance-rules.html#cardinality
     "missing/metadata-instead.json Terminology_TX_Code_ValueSet_MISSING",
+    // "codes in this element SHALL be from the specified value set", and there is none:
+    // https://hl7.org/fhir/R4/terminologies.html#required
+    "code/only-extension.json Terminology_TX_Code_ValueSet_MISSING",
+    // `question` is abstract: "only intended to be used as a selector for other concepts". So Firely and R4's XML schema,
+    // where "the list of allowed codes will be fixed", leave it out: https://hl7.org/fhir/R4/codesystem-item-type.html
+    "code/abstract.json INVALID_CODE Questionnaire.item[0].type",
     // Seconds may have fractions: https://hl7.org/fhir/R4/datatypes.html#time
     "primitive/time.json Type_Specific_Checks_DT_Time_Valid",
     // `urn:oid:1.2.3` and `urn:oid:0.1` match R4's pattern: https://hl7.org/fhir/R4/datatypes.html#oid

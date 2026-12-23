@@ -1,0 +1,5 @@
+Patient
+  gender: code = M
+    extension: Extension
+      url: uri = http://example.org/original
+      value[x]: code = m

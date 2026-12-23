@@ -1,0 +1,5 @@
+HealthcareService
+  availableTime: BackboneElement
+    daysOfWeek: code = mon
+    daysOfWeek: code = Tuesday
+    daysOfWeek: code = wed

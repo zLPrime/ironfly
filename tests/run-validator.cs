@@ -13,19 +13,29 @@ record Issue(string Id, string At, string Text);
 
 static class Validator
 {
-    /// The id of an error about a missing required element.
-    public const string Minimum = "Validation_VAL_Profile_Minimum";
+    // The id of an error about a missing required element.
+    const string Minimum = "Validation_VAL_Profile_Minimum";
 
     /// The ids it gives each error of `validate`.
     static readonly Dictionary<string, string[]> Ids = new()
     {
         ["MISSING_ELEMENT"] = [Minimum],
         ["INVALID_REFERENCE"] = ["Reference_REF_WrongTarget", "Reference_REF_BadTargetType", "Reference_REF_BadTargetType2"],
+        // The last two are only its reason why a code isn't in the value set.
+        ["INVALID_CODE"] = ["Terminology_TX_NoValid_16", "Terminology_TX_NoValid_1_CC", "Terminology_TX_Code_ValueSet",
+            "UNABLE_TO_INFER_CODESYSTEM", "Unknown_Code_in_Version"],
     };
+
+    /// Whether `issue` is about something `validate` checks. Not if a profile asks for the element, such as
+    /// `StructureDefinition/bodytemp`: we only check R4's types, such as `Observation`.
+    public static bool IsOurs(Issue issue) =>
+        Ids.Values.Any(ids => ids.Contains(issue.Id))
+        && (issue.Id != Minimum || Regex.IsMatch(issue.Text, "from http://hl7.org/fhir/StructureDefinition/[A-Z]"));
 
     /// Whether `issue` is our `error` of `validate`, such as `MISSING_ELEMENT Observation.code`.
     public static bool Reports(Issue issue, string error) =>
-        error.Split(' ') is [var category, var path] && Ids[category].Contains(issue.Id) && Check.IsAt(path, issue.At, issue.Text);
+        error.Split(' ') is [var category, var path] && Ids[category].Contains(issue.Id)
+        && Check.IsAt(path, issue.At.Replace(".coding[0].code", ""), issue.Text);
 
     const string Url = "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/7.0.10/validator_cli.jar";
     const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37";

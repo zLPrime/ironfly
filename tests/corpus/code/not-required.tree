@@ -1,0 +1,5 @@
+Patient
+  maritalStatus: CodeableConcept
+    coding: Coding
+      system: uri = http://example.org/marital-status
+      code: code = complicated
