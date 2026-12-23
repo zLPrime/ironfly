@@ -59,7 +59,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Done when every R4 type that isn't abstract has a class, the usage tests for reading and editing also pass with classes, and none hides a primitive's extensions or skips a `null`.
   - [x] Proposal: the API in the spec's [Typed classes](spec.md#typed-classes) section.
   - [x] Review of the proposal.
-  - [ ] Usage tests.
+  - [x] Usage tests.
   - [ ] The crate, its generator, and reading, with a class for each kind of primitive.
   - [ ] `Resource::from_object`, and `New`.
   - [ ] `Edit` and `Many`.
