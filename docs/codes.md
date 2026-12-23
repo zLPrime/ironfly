@@ -295,6 +295,28 @@ AdministrativeGender::from_code("mael")                // None: for text that co
 | Copying `"M"` from one resource to another | `.gender("M")` | Only in 4 and 5, or with the generic `set("gender", "M")` |
 | Like the other classes | Yes: `.birth_date("yesterday")` compiles too | No |
 
+## Compile time
+
+A clean build of `ironfly-typed` in debug takes 12.0 s today, and 12.9 s with a closed enum for every value set.
+
+| | Debug | Release | Rebuild in debug |
+|---|---|---|---|
+| 1. Text | 12.0 s (11.8 to 12.3) | 24.5 s (24.3 to 25.4) | 3.4 s (3.3 to 4.3) |
+| 2. Constants | 13.1 s (12.3 to 13.4) | 25.2 s (24.9 to 25.6) | 3.6 s (3.3 to 4.5) |
+| 3. Enums apart | 12.8 s (12.7 to 12.8) | 25.0 s (25.0 to 25.8) | 3.9 s (3.6 to 4.7) |
+| 4. Wrapper | 14.2 s (14.0 to 14.6) | 26.0 s (25.8 to 27.2) | 4.0 s (3.8 to 4.1) |
+| 5. Enum with other text | 14.7 s (14.3 to 14.8) | 26.4 s (26.1 to 27.0) | 4.0 s (3.8 to 4.9) |
+| 6 and 7. Closed enum | 12.9 s (12.6 to 13.2) | 25.1 s (24.9 to 25.4) | 3.9 s (3.7 to 4.8) |
+
+- **Numbers:** the median, then the fastest and slowest: of 5 clean builds, or of 15 rebuilds, which vary more. The solutions took turns.
+- **Clean** means only this crate: `ironfly` and `serde_json` were built before. **Rebuild** is after a small change in `typed/src/edit.rs`.
+- **6 and 7** have the same generated file, so only 7 was measured.
+- **A program that uses the crate** isn't slower to rebuild: 0.5 to 0.6 s after a change in it, with every solution.
+- **Without the four long lists,** a debug build took 12.6 s instead of 13.0 s, in 5 runs of their own. A release build took the same.
+- **Machine:** a laptop with an i7-12700H (14 cores), 16 GB and an SSD, on mains power. Windows 11 with Defender on, Rust 1.100.1. An editor and a browser were open, but nothing else compiled.
+
+The generated file grows from 63,000 lines to 72,000 with a closed enum, and to 78,000 with other text.
+
 ## API draft
 
 For solution 7. With 6, only the result of `value()` differs.
