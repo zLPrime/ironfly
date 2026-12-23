@@ -1,0 +1,13 @@
+Bundle
+  type: code = transaction
+  entry: BackboneElement
+    fullUrl: uri = urn:uuid:c757873d-ec9a-4326-a141-556f43239520
+    resource: Observation
+      status: code = final
+      code: CodeableConcept
+        text: string = Weight
+      subject: Reference
+        reference: string = Medication?identifier=http://example.org/id|123
+    request: BackboneElement
+      method: code = POST
+      url: uri = Observation

@@ -1,0 +1,21 @@
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:c757873d-ec9a-4326-a141-556f43239520",
+      "resource": {"resourceType": "Medication", "status": "active"}
+    },
+    {
+      "fullUrl": "urn:uuid:c757873d-ec9a-4326-a141-556f43239521",
+      "resource": {
+        "resourceType": "Observation",
+        "contained": [{"resourceType": "Medication", "id": "m1"}],
+        "status": "final",
+        "code": {"text": "Weight"},
+        "subject": {"reference": "#m1"},
+        "encounter": {"reference": "urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}
+      }
+    }
+  ]
+}

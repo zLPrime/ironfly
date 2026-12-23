@@ -1,0 +1,7 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "Weight"},
+  "identifier": [{"value": "123", "assigner": {"reference": "Patient/1"}}],
+  "note": [{"authorReference": {"reference": "Medication/1"}, "text": "Weighed twice"}]
+}

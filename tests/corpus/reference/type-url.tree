@@ -1,0 +1,7 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  subject: Reference
+    type: uri = http://hl7.org/fhir/StructureDefinition/Patient
+    display: string = Peter

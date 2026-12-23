@@ -1,0 +1,10 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  performer: Reference
+    reference: string = Practitioner/1
+  performer: Reference
+    reference: string = Medication/1
+  performer: Reference
+    reference: string = Organization/1

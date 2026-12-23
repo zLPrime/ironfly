@@ -1,0 +1,23 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  basedOn: Reference
+    reference: string = CarePlan/1/_history/2
+  basedOn: Reference
+    reference: string = https://example.org/fhir/ServiceRequest/1
+  focus: Reference
+    reference: string = Medication/1
+  focus: Reference
+    type: uri = Patient
+    display: string = Peter
+  subject: Reference
+    reference: string = Patient/1
+    type: uri = Patient
+  encounter: Reference
+    identifier: Identifier
+      value: string = 123
+  performer: Reference
+    reference: string = http://example.org/practitioners?id=1
+  performer: Reference
+    display: string = Dr. Chalmers

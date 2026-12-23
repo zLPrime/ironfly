@@ -1,0 +1,18 @@
+Bundle
+  type: code = collection
+  entry: BackboneElement
+    fullUrl: uri = urn:uuid:c757873d-ec9a-4326-a141-556f43239520
+    resource: Medication
+      status: code = active
+  entry: BackboneElement
+    fullUrl: uri = urn:uuid:c757873d-ec9a-4326-a141-556f43239521
+    resource: Observation
+      contained: Medication
+        id: id = m1
+      status: code = final
+      code: CodeableConcept
+        text: string = Weight
+      subject: Reference
+        reference: string = #m1
+      encounter: Reference
+        reference: string = urn:uuid:c757873d-ec9a-4326-a141-556f43239520

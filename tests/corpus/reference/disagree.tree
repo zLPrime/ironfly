@@ -1,0 +1,7 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  subject: Reference
+    reference: string = Patient/1
+    type: uri = Group

@@ -1,0 +1,16 @@
+{
+  "resourceType": "Bundle",
+  "type": "transaction",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:c757873d-ec9a-4326-a141-556f43239520",
+      "resource": {
+        "resourceType": "Observation",
+        "status": "final",
+        "code": {"text": "Weight"},
+        "subject": {"reference": "Medication?identifier=http://example.org/id|123"}
+      },
+      "request": {"method": "POST", "url": "Observation"}
+    }
+  ]
+}

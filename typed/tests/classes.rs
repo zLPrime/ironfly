@@ -26,8 +26,9 @@ fn r4() -> BTreeMap<&'static str, Type> {
             let t = types.get_mut(current).unwrap();
             t.names.push(name.into());
             match name.strip_suffix("[x]") {
-                Some(base) => t.json_names.extend(words.iter().skip(2).map(|type_name| {
-                    let (first, rest) = type_name.split_at(1);
+                Some(base) => t.json_names.extend(words.iter().skip(2).map(|word| {
+                    // Without what is allowed, as in `Reference(Patient|Group)`.
+                    let (first, rest) = word.split('(').next().unwrap().split_at(1);
                     format!("{base}{}{rest}", first.to_uppercase())
                 })),
                 None => t.json_names.push(name.into()),

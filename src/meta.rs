@@ -26,6 +26,8 @@ pub struct Definition {
     /// Its minimum is 1.
     pub is_required: bool,
     pub type_name: &'static str,
+    /// Such as `Patient|Group` in `Reference(Patient|Group)`, or empty.
+    pub allowed: &'static str,
 }
 
 pub fn find(type_name: &str) -> Option<&'static Type> {
@@ -48,7 +50,9 @@ pub fn load() -> HashMap<&'static str, Type> {
                 Some(name) => (name, false),
                 None => (name, true),
             };
-            let definitions = words.map(|type_name| {
+            let definitions = words.map(|word| {
+                let limited = word.strip_suffix(')').and_then(|w| w.split_once('('));
+                let (type_name, allowed) = limited.unwrap_or((word, ""));
                 let json_name = json_name(name, type_name);
                 let is_primitive = type_name.starts_with(char::is_lowercase);
                 Definition {
@@ -59,6 +63,7 @@ pub fn load() -> HashMap<&'static str, Type> {
                     repeats: count.ends_with('*'),
                     is_required: !count.starts_with('0'),
                     type_name,
+                    allowed,
                 }
             });
             let current = types.entry(current).or_default();

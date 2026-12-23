@@ -1,0 +1,6 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  subject: Reference
+    reference: string = Medication/1

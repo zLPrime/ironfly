@@ -129,7 +129,7 @@ static List<(string Key, string Text)> Disagreement(string file, string expect)
 {
     var json = File.ReadAllBytes(Path.Combine(Check.Corpus, file));
     var got = Firely.RoundTrip(json);
-    var parses = expect == "ok" || expect.StartsWith("MISSING_ELEMENT");
+    var parses = Check.Parses(expect);
     var agrees = parses ? got == "ok" : got.StartsWith("rejected");
     if (!agrees) return [(file, $"expected {expect}, got {got}")];
     if (parses)

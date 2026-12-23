@@ -1,0 +1,10 @@
+Observation
+  code: CodeableConcept
+    text: string = Weight
+  subject: Reference
+    reference: string = Medication/1
+    identifier: Identifier
+      assigner: Reference
+        reference: string = Patient/1
+  encounter: Reference
+    reference: string = Patient/1

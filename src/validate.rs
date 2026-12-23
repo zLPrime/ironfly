@@ -3,7 +3,7 @@
 use crate::{
     Error, Resource, meta,
     model::{Element, Value},
-    parser::error,
+    parser::{error, find_resource},
 };
 
 impl Resource {
@@ -17,7 +17,7 @@ impl Resource {
     /// assert_eq!(errors[0].path, "Observation.code");
     /// ```
     ///
-    /// Returns every error. So far these are only missing required elements.
+    /// Returns every error: missing required elements, and references to a type that isn't allowed.
     pub fn validate(&self) -> Result<(), Vec<Error>> {
         let mut errors = Vec::new();
         check(self.type_name, &self.elements, self.type_name, &mut errors);
@@ -47,6 +47,9 @@ fn check(type_name: &str, elements: &[Element], path: &str, errors: &mut Vec<Err
                 true => format!("{path}.{}[{i}]", definition.name),
                 false => format!("{path}.{}", definition.name),
             };
+            if let Err(why) = check_reference(item) {
+                errors.push(error("INVALID_REFERENCE", &path, &why));
+            }
             let halves = [
                 (definition.type_name, &item.value),
                 ("Element", &item.metadata),
@@ -60,4 +63,44 @@ fn check(type_name: &str, elements: &[Element], path: &str, errors: &mut Vec<Err
             }
         }
     }
+}
+
+/// "When the type is provided directly, it SHALL agree with the type determined by resolving the resource":
+/// https://hl7.org/fhir/R4/references.html#Reference
+fn check_reference(item: &Element) -> Result<(), String> {
+    if item.type_name != "Reference" {
+        return Ok(());
+    }
+    let text = |name| item.get(name).and_then(Element::text);
+    let (reference, stated) = (text("reference"), text("type"));
+    let implied = reference.as_deref().and_then(type_in);
+    if let (Some(implied), Some(stated)) = (implied, &stated)
+        && implied != stated
+    {
+        return Err(format!("the reference is to a {implied}, not a {stated}"));
+    }
+    let allowed = item.definition.allowed;
+    match implied.or(stated.as_deref()) {
+        Some(name) if !allowed.is_empty() && !allowed.split('|').any(|a| a == name) => {
+            Err(format!("{name} is not allowed, only {allowed}"))
+        }
+        _ => Ok(()),
+    }
+}
+
+/// `Patient` in `Patient/1`, `http://example.org/fhir/Patient/1/_history/2` or `Patient?identifier=1`:
+/// https://hl7.org/fhir/R4/references.html#literal and https://hl7.org/fhir/R4/http.html#trules
+fn type_in(reference: &str) -> Option<&str> {
+    let (path, is_search) = match reference.split_once('?') {
+        Some((path, _)) => (path, true),
+        None => (reference, false),
+    };
+    let parts: Vec<_> = path.split('/').collect();
+    let (base, name) = match parts.as_slice() {
+        [base @ .., name] if is_search => (base, name),
+        [base @ .., name, _, "_history", _] | [base @ .., name, _] => (base, name),
+        _ => return None,
+    };
+    let is_server = matches!(base, [] | ["http:" | "https:", "", _, ..]);
+    (is_server && find_resource(name, "").is_ok()).then_some(name)
 }

@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "code": {"text": "Weight"},
+  "subject": {"reference": "Medication/1", "identifier": {"assigner": {"reference": "Patient/1"}}},
+  "encounter": {"reference": "Patient/1"}
+}

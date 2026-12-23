@@ -1,0 +1,6 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "Weight"},
+  "focus": [{"reference": "Patient/1", "type": "Group"}]
+}

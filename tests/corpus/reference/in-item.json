@@ -1,0 +1,10 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"text": "Weight"},
+  "performer": [
+    {"reference": "Practitioner/1"},
+    {"reference": "Medication/1"},
+    {"reference": "Organization/1"}
+  ]
+}

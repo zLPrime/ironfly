@@ -43,6 +43,13 @@ var settled = new HashSet<string>
     "official/json-edge-cases.json TYPE_SPECIFIC_CHECKS_DT_IDENTIFIER_IETF_SYSTEM_VALUE",
     // HL7's example has no date, which a profile requires: https://hl7.org/fhir/R4/bodytemp.html
     "official/observation-example-f202-temperature.json Validation_VAL_Profile_Minimum",
+    // "In resources, a Reference always point to another resource", whose type a `type` alone tells too, by its name:
+    // https://hl7.org/fhir/R4/references.html#Reference. It checks `type` only beside a `reference`.
+    "reference/type.json INVALID_REFERENCE Observation.subject",
+    "reference/type-url.json INVALID_REFERENCE Observation.subject",
+    // These are wrong, but only following the reference tells: https://hl7.org/fhir/R4/references.html#contained.
+    // Our spec leaves that out.
+    "reference/not-followed.json Reference_REF_BadTargetType",
 
     // Errors it misses in the files with several.
     // Resource is abstract, so nothing is a Resource itself: https://hl7.org/fhir/R4/resource.profile.json
@@ -54,7 +61,7 @@ var settled = new HashSet<string>
 };
 
 var cases = Check.Cases();
-var expected = cases.Where(c => c.Expect == "ok" || c.Expect.StartsWith("MISSING_ELEMENT")).ToList();
+var expected = cases.Where(c => Check.Parses(c.Expect)).ToList();
 // It finds more errors than we do in these, because it also validates.
 var several = cases.Where(c => c.Expect.Contains(", ")).Except(expected).ToList();
 
@@ -65,13 +72,14 @@ var files = expected.Select(c => (c.File, Findings(c.File, c.Expect)))
     .ToList();
 return Check.Report(files, settled);
 
-// What it reports, except the missing elements we expect, and each of those it doesn't report.
+// What it reports, except the errors we expect, and each of those it doesn't report.
 List<(string Key, string Text)> Findings(string file, string expect)
 {
     if (!errors.TryGetValue(file, out var found)) return [(file, "not validated")];
-    var paths = expect == "ok" ? [] : expect.Split(", ").Select(error => error.Split(' ')[1]).ToList();
-    var others = found.Where(issue => issue.Id != Validator.Minimum || !paths.Any(path => Check.IsAt(path, issue.At, issue.Text)));
-    return [.. others.Select(issue => ($"{file} {issue.Id}", issue.Text)), .. expect == "ok" ? [] : Missed(file, expect)];
+    var ours = expect == "ok" ? [] : expect.Split(", ");
+    var others = found.Where(issue => !ours.Any(error => Validator.Reports(issue, error)));
+    var missed = ours.Where(error => !found.Any(issue => Validator.Reports(issue, error)));
+    return [.. others.Select(issue => ($"{file} {issue.Id}", issue.Text)), .. missed.Select(error => Miss(file, error))];
 }
 
 // Each of our errors, such as `UNKNOWN_ELEMENT Patient.colour`, that the validator doesn't report.
@@ -79,8 +87,10 @@ List<(string Key, string Text)> Missed(string file, string expect) =>
     errors.TryGetValue(file, out var found)
         ? [.. expect.Split(", ")
             .Where(error => !found.Any(issue => Reports(issue, error.Split(' ')[1])))
-            .Select(error => ($"{file} {error}", "not reported by the validator"))]
+            .Select(error => Miss(file, error))]
         : [(file, "not validated")];
+
+static (string Key, string Text) Miss(string file, string error) => ($"{file} {error}", "not reported by the validator");
 
 // Rules about ids, references and Bundles are validation, so their errors don't count.
 static bool Reports(Issue issue, string path)

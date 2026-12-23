@@ -1,0 +1,8 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  subject: Reference
+    type: uri = Medication
+    identifier: Identifier
+      value: string = 123

@@ -1,0 +1,7 @@
+MedicationRequest
+  status: code = active
+  intent: code = order
+  medication[x]: Reference
+    reference: string = Patient/1
+  subject: Reference
+    reference: string = Patient/1

@@ -1,0 +1,12 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  identifier: Identifier
+    value: string = 123
+    assigner: Reference
+      reference: string = Patient/1
+  note: Annotation
+    author[x]: Reference
+      reference: string = Medication/1
+    text: markdown = Weighed twice

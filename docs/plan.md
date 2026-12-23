@@ -75,7 +75,7 @@ Checks that need only the official R4 definitions, run by `validate`: no FHIRPat
 - [ ] **19. Reference targets and R4's own codes.** The generator adds to `r4.txt` what each `Reference` may point to, such as `Reference(Patient | Group)`, and the codes of each required binding whose code list R4 defines in full, such as `administrative-gender`.
   `validate` reports `"reference": "Medication/1"` where only Patient or Group is allowed, when `reference` or `type` tells the type, and `"gender": "M"`.
   Done when each kind of reference and each such binding has a case, and every difference with Firely and the validator is settled.
-  - [ ] **References:** `Reference(Patient|Group)` in `r4.txt`, and `INVALID_REFERENCE`.
+  - [x] **References:** `Reference(Patient|Group)` in `r4.txt`, and `INVALID_REFERENCE`.
   - [ ] **Codes:** the code lists in `r4.txt`, and `INVALID_CODE`.
   - [ ] **Every reference and binding of R4:** `tests/mutations.rs` breaks each, and Firely and the validator must agree.
   - [ ] **Real files:** compare both with Firely and the validator on the official examples and HL7's test cases.

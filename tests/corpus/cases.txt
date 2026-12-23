@@ -45,6 +45,24 @@ missing/only-extension.json | MISSING_ELEMENT Patient.link[0].other, MISSING_ELE
 missing/several.json | MISSING_ELEMENT Observation.code, MISSING_ELEMENT Observation.component[0].code, MISSING_ELEMENT Observation.component[0].value[x].origin, MISSING_ELEMENT Observation.component[1].code, MISSING_ELEMENT Observation.note[0].text | Our spec | an object's own come first
 missing/metadata-instead.json | ok | R4 Extensibility | a required primitive with only an extension isn't missing
 
+# References to a type R4 doesn't allow there, which only `validate` reports. The rest of each file is valid.
+# "SHALL point to a business concept that [...] would need to be of a FHIR resource type allowed by the reference": https://hl7.org/fhir/R4/references.html#logical
+reference/relative.json | INVALID_REFERENCE Observation.subject | R4 References | Type/id
+reference/version.json | INVALID_REFERENCE Observation.subject | R4 References | Type/id/_history/version
+reference/absolute.json | INVALID_REFERENCE Observation.subject | R4 References | a URL of a FHIR server
+reference/conditional.json | INVALID_REFERENCE Bundle.entry[0].resource.subject | R4 HTTP | a search instead of an id, in a transaction
+reference/type.json | INVALID_REFERENCE Observation.subject | R4 References | type, without a reference
+reference/type-of-urn.json | INVALID_REFERENCE Observation.subject | R4 References | type, with a reference that doesn't tell it
+reference/type-url.json | INVALID_REFERENCE Observation.subject | R4 References | an absolute type is only for logical models
+reference/disagree.json | INVALID_REFERENCE Observation.subject | R4 References | type and reference must agree, though both are allowed
+reference/disagree-any.json | INVALID_REFERENCE Observation.focus[0] | R4 References | the same, where any type is allowed
+reference/in-item.json | INVALID_REFERENCE Observation.performer[1] | R4 Observation | only the second item
+reference/in-choice.json | INVALID_REFERENCE MedicationRequest.medication[x] | R4 MedicationRequest | a choice
+reference/in-type.json | INVALID_REFERENCE Observation.identifier[0].assigner, INVALID_REFERENCE Observation.note[0].author[x] | R4 Datatypes | references inside data types
+reference/several.json | MISSING_ELEMENT Observation.status, INVALID_REFERENCE Observation.subject, INVALID_REFERENCE Observation.subject.identifier.assigner, INVALID_REFERENCE Observation.encounter | Our spec | a reference comes before what is inside it
+reference/allowed.json | ok | R4 References | each kind, right
+reference/not-followed.json | ok | Our spec | the type of a contained resource or of another entry isn't looked up
+
 # Primitives
 primitive/base64-binary.json | ok | R4 Datatypes | spaces, padding, + and /
 primitive/boolean.json | ok | R4 Datatypes | both values
@@ -419,7 +437,8 @@ official/observation-example-bmi.json | ok | R4 Observation examples | round-tri
 official/observation-example-body-height.json | ok | R4 Observation examples | round-trip
 official/observation-example-body-length.json | ok | R4 Observation examples | round-trip
 official/observation-example-body-temperature.json | ok | R4 Observation examples | round-trip
-official/observation-example-clinical-gender.json | ok | R4 Observation examples | round-trip
+# An Encounter can't perform it: https://hl7.org/fhir/R4/observation-definitions.html#Observation.performer
+official/observation-example-clinical-gender.json | INVALID_REFERENCE Observation.performer[0] | R4 Observation examples | round-trip
 official/observation-example-date-lastmp.json | ok | R4 Observation examples | round-trip
 official/observation-example-diplotype1.json | ok | R4 Observation examples | round-trip
 official/observation-example-eye-color.json | ok | R4 Observation examples | round-trip

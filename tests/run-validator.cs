@@ -16,6 +16,17 @@ static class Validator
     /// The id of an error about a missing required element.
     public const string Minimum = "Validation_VAL_Profile_Minimum";
 
+    /// The ids it gives each error of `validate`.
+    static readonly Dictionary<string, string[]> Ids = new()
+    {
+        ["MISSING_ELEMENT"] = [Minimum],
+        ["INVALID_REFERENCE"] = ["Reference_REF_WrongTarget", "Reference_REF_BadTargetType", "Reference_REF_BadTargetType2"],
+    };
+
+    /// Whether `issue` is our `error` of `validate`, such as `MISSING_ELEMENT Observation.code`.
+    public static bool Reports(Issue issue, string error) =>
+        error.Split(' ') is [var category, var path] && Ids[category].Contains(issue.Id) && Check.IsAt(path, issue.At, issue.Text);
+
     const string Url = "https://github.com/hapifhir/org.hl7.fhir.core/releases/download/7.0.10/validator_cli.jar";
     const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37";
 
@@ -63,6 +74,8 @@ static class Validator
             "-version", "4.0.1", "-output", output,
             // Use no terminology server, and fetch nothing the files refer to.
             "-tx", "n/a", "-disable-default-resource-fetcher",
+            // Read the type in `Patient/1`, as we do.
+            "-assumeValidRestReferences",
             // Our files use made-up URLs.
             "-allow-example-urls=true", "-extension", "http://example.org",
         ];

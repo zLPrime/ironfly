@@ -1,0 +1,7 @@
+Observation
+  status: code = final
+  code: CodeableConcept
+    text: string = Weight
+  subject: Reference
+    reference: string = urn:uuid:c757873d-ec9a-4326-a141-556f43239520
+    type: uri = Medication

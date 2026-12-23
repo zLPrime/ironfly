@@ -1,0 +1,7 @@
+{
+  "resourceType": "MedicationRequest",
+  "status": "active",
+  "intent": "order",
+  "medicationReference": {"reference": "Patient/1"},
+  "subject": {"reference": "Patient/1"}
+}

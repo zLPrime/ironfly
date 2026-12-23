@@ -24,6 +24,9 @@ static class Check
             .Select(fields => (fields[0].Split(' ')[^1], fields[1]))
             .ToList();
 
+    /// Whether a file that `expect`s this parses: it is `ok`, or only `validate` reports its errors.
+    public static bool Parses(string expect) => Regex.IsMatch(expect, "^(ok$|MISSING_ELEMENT|INVALID_REFERENCE)");
+
     /// Prints a line for each file, or for each of its findings:
     /// `agrees` when the tool agrees with `cases.txt`, `settled` for a disagreement `settled` lists,
     /// `UNSETTLED` for one it doesn't, and `STALE` for a `settled` entry the tool no longer reports.
