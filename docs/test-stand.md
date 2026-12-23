@@ -74,6 +74,7 @@ dotnet run tests/synthea.cs    left out: it takes about an hour, so run it yours
 | Primitive metadata | Value and metadata, metadata only, arrays with gaps |
 | Extensions | Simple, complex, nested, several, modifier |
 | Errors | Every category in the spec |
+| References and codes | Each way to tell a reference's type; a `code` and a `CodeableConcept`, right and wrong. [Mutations](#mutations) have every one of R4 |
 | Realistic | All official R4 Patient and Observation examples |
 
 ## Who decides what is right
@@ -85,19 +86,20 @@ dotnet run tests/synthea.cs    left out: it takes about an hour, so run it yours
 Firely (`dotnet run tests/firely.cs`) and the validator (`dotnet run tests/validator.cs`) run with pinned versions, on demand and in CI whenever the test files or these checks change. `global.json` keeps them on .NET 10: on .NET 11, Firely accepts `24:00`. If they disagree with us, check the specification.
 
 - **Firely** must reject each error file. Where it or we find errors in several places, it must find the same places.
-  It must miss the same required elements as `validate`.
+  It must miss the same required elements as `validate`, and find the same wrong codes, except in a `CodeableConcept`. It doesn't check references.
 - **The validator** must report each error of a file with several, at its path or, for an unknown property, at its parent.
-  It reports more, because it also validates. In a file that parses, it must miss the same required elements as `validate`.
+  It reports more, because it also validates. In a file that parses, it must find the same errors as `validate`.
+  Its option `-assumeValidRestReferences` lets it read the type in `Patient/1`, as we do.
 
 Never change an expected result just to make tools agree.
 
 `dotnet run tests/examples.cs` round-trips every official R4 JSON example, and the 557 Bundles of Synthea's R4 sample data, through Ironfly and Firely.
 Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
-For each file both read, it also compares the required elements each misses, and the code, value, unit, effective date and subject of every Observation in it, nested ones too.
+For each file both read, it also compares the missing elements and wrong codes each finds, and the code, value, unit, effective date and subject of every Observation in it, nested ones too.
 
 `dotnet run tests/hl7.cs` does the same with every R4 JSON file of [HL7's test cases](https://github.com/FHIR/fhir-test-cases) for validators.
 Many are broken on purpose, so there is no list of what we expect: Ironfly, Firely and the validator must agree, or the difference is settled.
-The test cases record what the validator found, so it doesn't run. Only its errors about structure count, and those about the missing elements `validate` reports.
+The test cases record what the validator found, so it doesn't run. Only its errors about structure count, and those about what `validate` reports.
 
 `dotnet run tests/synthea.cs` runs the validator on Synthea's Bundles. CI doesn't: it takes about an hour, and nothing it reads changes.
 
@@ -112,6 +114,14 @@ The test cases record what the validator found, so it doesn't run. Only its erro
 `dotnet run tests/mutations.cs` checks that Firely rejects each, and that the validator reports it at the same place.
 
 It also removes each element. The file must then still be valid, or lack exactly that element: Firely and the validator must agree on which.
+
+For every reference and required value set in `r4.txt`, it makes the smallest resource that has it, with a wrong value:
+
+```text
+code(administrative-gender)   ->   {"resourceType": "Patient", "gender": "ironfly"}   INVALID_CODE Patient.gender
+```
+
+One Bundle has every code that is allowed, and another every type a reference may have. Both tools must find nothing wrong with those codes and types.
 
 ## Building and editing
 

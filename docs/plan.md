@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** phase 5, stage 19.
+**Now:** phase 4, stage 20. Phase 5 is done.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -72,13 +72,9 @@ Checks that need only the official R4 definitions, run by `validate`: no FHIRPat
 
 - [x] **18. Required elements.** A `validate` step, separate from `parse`, reports each element below its minimum in the R4 definitions, such as `SampledData.origin` (1..1). It uses the minimums `r4.txt` already holds.
   Done when each kind of missing element has a case, and Firely and the validator agree, so the findings settled as "required elements are validation" go.
-- [ ] **19. Reference targets and R4's own codes.** The generator adds to `r4.txt` what each `Reference` may point to, such as `Reference(Patient | Group)`, and the codes of each required binding whose code list R4 defines in full, such as `administrative-gender`.
+- [x] **19. Reference targets and R4's own codes.** The generator adds to `r4.txt` what each `Reference` may point to, such as `Reference(Patient | Group)`, and the codes of each required binding whose code list R4 defines in full, such as `administrative-gender`.
   `validate` reports `"reference": "Medication/1"` where only Patient or Group is allowed, when `reference` or `type` tells the type, and `"gender": "M"`.
   Done when each kind of reference and each such binding has a case, and every difference with Firely and the validator is settled.
-  - [x] **References:** `Reference(Patient|Group)` in `r4.txt`, and `INVALID_REFERENCE`.
-  - [ ] **Codes:** the code lists in `r4.txt`, and `INVALID_CODE`.
-  - [ ] **Every reference and binding of R4:** `tests/mutations.rs` breaks each, and Firely and the validator must agree.
-  - [ ] **Real files:** compare both with Firely and the validator on the official examples and HL7's test cases.
 
 ## Phase 6: Later
 
@@ -105,6 +101,7 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | `cargo test` stays offline; downloaded suites are pinned and hashed, not committed | Thousands of files, checked like the validator |
 | A resource or errors, never both | A partial resource would drop input |
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
+| `validate` doesn't follow a reference, not even to `#m1` | Its text or `type` mostly tells the type, and following them is out of scope |
 | Typed classes wrap the generic tree, in their own crate | One parser, writer and set of checks, no resource names in `src/`, and generic users don't compile them |
 | `build.rs` writes the classes from `r4.txt`; they aren't committed | About 130,000 lines, which could fall behind `r4.txt` |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
