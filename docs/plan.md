@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the proposal [Enums for codes](#enums-for-codes). Phase 5 is done.
+**Now:** the team decides on the proposal [Enums for codes](#enums-for-codes), from [codes.md](codes.md). Phase 5 is done.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -88,7 +88,7 @@ Drafts how `patient.gender()` could give `AdministrativeGender::Male` instead of
 
 - [x] **API draft:** reading, creating and editing, first for a few elements, such as `Patient.gender` and `Quantity.comparator`.
 - [x] **Compile time:** a throwaway prototype that generates an enum for every code list. Compare clean debug and release builds, and a rebuild after a small change, with and without the enums, several times each.
-- [ ] **`docs/codes.md`:** the possible solutions, their gaps and their tradeoffs, each shown with an example, then the measurements and a recommendation.
+- [x] **`docs/codes.md`:** the possible solutions, their gaps and their tradeoffs, each shown with an example, then the measurements and a recommendation.
   - Solutions: text as now, constants, a wrapper type, an enum with `Other(text)`, a closed enum beside `text()`, and any better one found.
   - Gaps: a code outside the list, such as `"M"`, which `parse` accepts; a code with only an extension; codes that aren't Rust names, such as `<=` and `4.0.1`; value sets that share a name; long lists, such as `spdx-license`; lists R4 leaves open, such as MIME types; codes inside a `CodeableConcept`; code that now passes text, such as `.gender("male")`.
 

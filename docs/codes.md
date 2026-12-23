@@ -14,6 +14,8 @@ Three patients show the differences:
 | `m` | `"gender": "M"` | Outside it. `parse` accepts it, and `validate` reports it |
 | `absent` | `"_gender": {"extension": [...]}` | No code, only an extension that says why |
 
+The document compares seven solutions, and [recommends](#recommendation) the last.
+
 ## Solutions
 
 An expression with a comment shows its value. Every example here was compiled and run against a prototype of its solution, over all of `r4.txt`.
@@ -354,3 +356,24 @@ trait CodeList: Copy + 'static {
 ```
 
 R4 is final at 4.0.1, so no code is added later, and a `match` over all of them stays complete.
+
+## Recommendation
+
+**Solution 7: a closed enum whose `value()` is a `Result`, with setters that also take text.**
+
+- **`"M"` can't get lost.** Only 5 and 7 tell it from no code and make a `match` handle it. In 6 it is `None`, like `absent`, and the count above loses a patient. In 4 it falls under `_`, with every code of R4 that the `match` forgot.
+- **7 over 5:** 5 adds 2.7 s to a debug build instead of 0.9 s, has two ways to write `male`, and borrows the JSON text.
+- **7 over 6:** the generated code is the same, byte for byte, so the time is too. One method differs, and `.ok()` turns 7 into 6. After `validate`, 6 is just as safe: `None` can only be an extension.
+- **7 over 2 and 3:** those take as long to compile, but accept a code of the wrong value set.
+- **Setters that take text too:** no code of today breaks, `"M"` can be copied, and dates work the same way. `validate` reports a typo.
+
+**What it costs:** 0.9 s of a clean debug build, 0.6 s of a release build and 0.4 s of a rebuild. 20 names by hand in `r4.txt`. An eighth primitive class, whose `value()` isn't a plain `Option` like the others.
+
+**What isn't known:** how often `"M"` occurs. None of the 265,124 codes in 2,907 official examples is outside its value set or has only an extension, but HL7 checks those. Speed when it runs wasn't measured.
+
+**When not to build it:** if nobody matches on codes. Text costs nothing, and `validate` already reports `"M"`.
+
+## To decide
+
+1. Which solution, or none?
+2. If one of 4 to 7: do setters take text too, or only the type?
