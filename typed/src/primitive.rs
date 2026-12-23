@@ -1,6 +1,6 @@
 //! Primitives share six classes.
 
-use crate::Extension;
+use crate::{Extension, Primitive};
 use ironfly::{DateTime, Element, Time};
 use std::borrow::Cow;
 
@@ -34,6 +34,8 @@ macro_rules! primitive {
                 self.0.$read()
             })?
         }
+
+        impl Primitive for $class<'_> {}
     };
 }
 

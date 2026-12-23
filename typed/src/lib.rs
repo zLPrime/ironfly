@@ -16,15 +16,18 @@
 //! A class holds no data, only a reference to a [`Resource`](ironfly::Resource) or [`Element`](ironfly::Element),
 //! which `generic` gives. So both ways work on the same resource.
 
+mod new;
 mod primitive;
 
 pub use classes::*;
+pub use new::{New, Primitive, ValueOf};
 pub use primitive::{Boolean, Date, Decimal, Integer, Text, TimeOfDay};
 
 /// Written by `build.rs`.
+#[allow(clippy::should_implement_trait)] // R4 has elements named `add` and `div`.
 mod classes {
-    use crate::{Boolean, Date, Decimal, Integer, Text, TimeOfDay};
-    use ironfly::{Element, Resource};
+    use crate::{Boolean, Date, Decimal, Integer, New, Text, TimeOfDay, ValueOf, new::items};
+    use ironfly::{Element, Error, Resource};
 
     include!(concat!(env!("OUT_DIR"), "/classes.rs"));
 }
@@ -83,6 +86,40 @@ mod classes {
 /// ```compile_fail,E0599
 /// use ironfly_typed::*;
 /// let _ = |element: &'static ironfly::Element| PatientContact::read(element);
+/// ```
+/// New values compile if they fit:
+/// ```
+/// use ironfly_typed::*;
+/// let _ = Patient::new().name([HumanName::new()]).build();
+/// let _ = Quantity::new().value("75.50").unit("kg");
+/// ```
+/// Another type:
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let _ = Patient::new().name([Address::new()]);
+/// ```
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let _ = Patient::new().birth_date(1974);
+/// ```
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let _ = Patient::new().active("true");
+/// ```
+/// An `f64`, which would turn `75.50` into `75.5`:
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let _ = Quantity::new().value(75.50);
+/// ```
+/// One value for a repeating element:
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let _ = Patient::new().name(HumanName::new());
+/// ```
+/// Only a resource can be built:
+/// ```compile_fail,E0599
+/// use ironfly_typed::*;
+/// let _ = HumanName::new().build();
 /// ```
 #[cfg(doctest)]
 struct Mistakes;

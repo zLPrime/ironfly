@@ -28,7 +28,9 @@ fn class(name: &str, t: &Type) -> String {
     };
     let mut methods = format!(
         "/// The generic data it reads.
-        pub fn generic(&self) -> &'a {source} {{ self.0 }}\n"
+        pub fn generic(&self) -> &'a {source} {{ self.0 }}
+        /// A new one, without elements.
+        pub fn new() -> New<Self> {{ New::empty() }}\n"
     );
     // An element of a nested type, such as `Patient.contact`, only tells its base type.
     if !name.contains('.') {
@@ -44,11 +46,25 @@ fn class(name: &str, t: &Type) -> String {
         methods += &reader(&class, types);
         enums += &choice(&class, types).unwrap_or_default();
     }
+    let mut setters: String = t.elements.iter().map(setter).collect();
+    let mut fits = String::new();
+    match t.is_resource {
+        true => {
+            setters += &format!(
+                "/// The resource, or every error in it.
+                pub fn build(self) -> Result<Resource, Vec<Error>> {{
+                    Resource::from_object(\"{name}\", self.object)
+                }}\n"
+            )
+        }
+        false => fits = format!("impl ValueOf<{class}<'_>> for New<{class}<'_>> {{}}\n"),
+    }
     format!(
         "/// R4's `{name}`.
         #[derive(Clone, Copy, Debug)]
         pub struct {class}<'a>(pub(crate) &'a {source});
-        impl<'a> {class}<'a> {{\n{methods}}}\n{enums}"
+        impl<'a> {class}<'a> {{\n{methods}}}
+        impl New<{class}<'_>> {{\n{setters}}}\n{fits}{enums}"
     )
 }
 
@@ -117,6 +133,35 @@ fn choice(class: &str, types: &[Definition]) -> Option<String> {
         #[derive(Clone, Copy, Debug)]
         pub enum {choice}<'a> {{\n{variants}}}\n"
     ))
+}
+
+/// The method of `New` that gives an element its value, such as `value_quantity`.
+fn setter(d: &Definition) -> String {
+    let Definition {
+        json_name,
+        type_name,
+        ..
+    } = d;
+    let (method, value) = (method_name(json_name), format!("ValueOf<{}>", tag(d)));
+    let (value, input) = match d.repeats {
+        true => (
+            format!("impl IntoIterator<Item = impl {value}>"),
+            "items(value)",
+        ),
+        false => (format!("impl {value}"), "value"),
+    };
+    format!(
+        "/// `{json_name}`: `{type_name}`
+        pub fn {method}(self, value: {value}) -> Self {{ self.with(\"{json_name}\", {input}) }}\n"
+    )
+}
+
+/// What tells `New` which values fit an element.
+fn tag(d: &Definition) -> String {
+    match class_of(d.type_name) {
+        class if class == "Resource" => class,
+        class => format!("{class}<'static>"),
+    }
 }
 
 /// The class that reads a type. Primitives share a few.

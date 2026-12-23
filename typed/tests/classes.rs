@@ -6,40 +6,63 @@ use std::collections::BTreeMap;
 
 const CLASSES: &str = include_str!(concat!(env!("OUT_DIR"), "/classes.rs"));
 
-/// The elements of each type, such as `birthDate` and `deceased[x]`, and whether it is abstract.
-fn r4() -> BTreeMap<&'static str, (Vec<&'static str>, bool)> {
-    let mut types = BTreeMap::new();
+#[derive(Clone, Default)]
+struct Type {
+    /// Such as `birthDate` and `deceased[x]`.
+    names: Vec<String>,
+    /// Such as `birthDate`, `deceasedBoolean` and `deceasedDateTime`.
+    json_names: Vec<String>,
+    is_abstract: bool,
+}
+
+fn r4() -> BTreeMap<&'static str, Type> {
+    let mut types: BTreeMap<&str, Type> = BTreeMap::new();
     let lines = include_str!("../../meta/r4.txt").lines();
     let mut current = "";
     for line in lines.filter(|l| !l.is_empty() && !l.starts_with('#')) {
-        let name = line.split_whitespace().next().unwrap();
+        let words: Vec<_> = line.split_whitespace().collect();
+        let name = words.first().unwrap().trim_start_matches('@');
         if line.starts_with(' ') {
-            let (elements, _): &mut (Vec<_>, bool) = types.get_mut(current).unwrap();
-            elements.push(name.trim_start_matches('@'));
+            let t = types.get_mut(current).unwrap();
+            t.names.push(name.into());
+            match name.strip_suffix("[x]") {
+                Some(base) => t.json_names.extend(words.iter().skip(2).map(|type_name| {
+                    let (first, rest) = type_name.split_at(1);
+                    format!("{base}{}{rest}", first.to_uppercase())
+                })),
+                None => t.json_names.push(name.into()),
+            }
         } else {
             current = name;
-            let base = line.split_whitespace().nth(1).and_then(|b| types.get(b));
-            let elements = base.map(|(elements, _)| elements.clone());
-            let is_abstract = line.ends_with(" abstract");
-            types.insert(name, (elements.unwrap_or_default(), is_abstract));
+            let base = words.get(1).and_then(|base| types.get(base));
+            let mut t = base.cloned().unwrap_or_default();
+            t.is_abstract = line.ends_with(" abstract");
+            types.insert(name, t);
         }
     }
     types
 }
 
-/// The order is that of the names, so the file is the same each time.
+/// The names that follow one of `starts` in the code.
+fn names<'a>(code: &'a str, starts: &[&str]) -> Vec<&'a str> {
+    let after = |(i, _)| {
+        let code = code.get(i..)?;
+        let name = starts.iter().find_map(|start| code.strip_prefix(start))?;
+        Some(name.split_once('"')?.0)
+    };
+    code.match_indices("self.").filter_map(after).collect()
+}
+
+/// They are in the order of their names, so the file is the same each time.
 #[test]
-fn each_type_has_a_class_that_reads_every_element() {
+fn each_type_has_a_class_with_every_element() {
     let mut classes = CLASSES.split("/// R4's `").skip(1);
-    for (name, (elements, _)) in r4().iter().filter(|(_, (_, is_abstract))| !is_abstract) {
+    for (name, t) in r4().iter().filter(|(_, t)| !t.is_abstract) {
         let class = classes.next().unwrap();
         assert!(class.starts_with(&format!("{name}`.\n")), "{name}: {class}");
-        let read: Vec<_> = class
-            .split("self.0.")
-            .filter_map(|code| code.strip_prefix("get(\"").or(code.strip_prefix("all(\"")))
-            .filter_map(|code| Some(code.split_once('"')?.0))
-            .collect();
-        assert_eq!(&read, elements, "{name}");
+        let read = names(class, &["self.0.get(\"", "self.0.all(\""]);
+        assert_eq!(read, t.names, "{name}");
+        assert_eq!(names(class, &["self.with(\""]), t.json_names, "{name}");
     }
     assert_eq!(classes.next(), None);
 }
