@@ -9,6 +9,7 @@ Test files live in `tests/corpus/`. Each has one line in `cases.txt`:
 patient/two-names.json  | ok                                                             | R4 Patient | name order
 invalid/two-values.json | MULTIPLE_CHOICES Observation.value[x]                          | R4 Formats | only one value[x]
 invalid/two-errors.json | UNKNOWN_ELEMENT Patient.colour, INVALID_TYPE Patient.active    | Our spec   | both reported
+missing/primitive.json  | MISSING_ELEMENT Observation.status                             | R4 Observation | a primitive
 ```
 
 The source says where the file comes from:
@@ -22,11 +23,12 @@ Files outside `tests/corpus/` are downloaded or generated. The sections below sa
 
 `cargo test` runs every case, offline:
 
-- **`ok`:** parse, write, and compare with the input. Property order may differ; number text may not.
+- **`ok`:** parse, `validate`, write, and compare with the input. Property order may differ; number text may not.
 - **Errors:** the category and path of each, separated by `, `, in the order the parser reports them. The parser must report exactly these.
+  A file with errors of `validate`, such as `MISSING_ELEMENT`, must also be written back the same, like one that is `ok`.
 - **`todo` in front:** not built yet. The run fails if it passes, so old marks get removed.
 
-Round-trip alone would pass a parser that only copies JSON. So our own valid files also have a `.tree` file with the expected tree, in the format shown in [spec.md](spec.md):
+Round-trip alone would pass a parser that only copies JSON. So our own files that parse also have a `.tree` file with the expected tree, in the format shown in [spec.md](spec.md):
 
 ```text
 Patient
@@ -83,19 +85,19 @@ dotnet run tests/synthea.cs    left out: it takes about an hour, so run it yours
 Firely (`dotnet run tests/firely.cs`) and the validator (`dotnet run tests/validator.cs`) run with pinned versions, on demand and in CI whenever the test files or these checks change. `global.json` keeps them on .NET 10: on .NET 11, Firely accepts `24:00`. If they disagree with us, check the specification.
 
 - **Firely** must reject each error file. Where it or we find errors in several places, it must find the same places.
+  It must miss the same required elements as `validate`.
 - **The validator** must report each error of a file with several, at its path or, for an unknown property, at its parent.
-  It reports more, because it also validates.
+  It reports more, because it also validates. In a file that parses, it must miss the same required elements as `validate`.
 
 Never change an expected result just to make tools agree.
 
 `dotnet run tests/examples.cs` round-trips every official R4 JSON example, and the 557 Bundles of Synthea's R4 sample data, through Ironfly and Firely.
 Like the validator, they are pinned and hashed, and not committed. CI runs it whenever the code or the checks change.
-Firely's errors for missing required elements are ignored, except for an extension's `url`: the rest is validation.
-For each file both read, it also compares the code, value, unit, effective date and subject of every Observation in it, nested ones too.
+For each file both read, it also compares the required elements each misses, and the code, value, unit, effective date and subject of every Observation in it, nested ones too.
 
 `dotnet run tests/hl7.cs` does the same with every R4 JSON file of [HL7's test cases](https://github.com/FHIR/fhir-test-cases) for validators.
 Many are broken on purpose, so there is no list of what we expect: Ironfly, Firely and the validator must agree, or the difference is settled.
-The test cases record what the validator found, so it doesn't run. Only its errors about structure count, not validation.
+The test cases record what the validator found, so it doesn't run. Only its errors about structure count, and those about the missing elements `validate` reports.
 
 `dotnet run tests/synthea.cs` runs the validator on Synthea's Bundles. CI doesn't: it takes about an hour, and nothing it reads changes.
 
@@ -108,6 +110,8 @@ The test cases record what the validator found, so it doesn't run. Only its erro
 `tests/mutations.rs` breaks each valid test file in known ways, one at a time, such as with a `null`, an empty array, an unknown element or a second key.
 `cargo test` expects exactly the matching error, at its path. A new valid file is broken too, without a line in `cases.txt`.
 `dotnet run tests/mutations.cs` checks that Firely rejects each, and that the validator reports it at the same place.
+
+It also removes each element. The file must then still be valid, or lack exactly that element: Firely and the validator must agree on which.
 
 ## Building and editing
 
@@ -140,7 +144,7 @@ A fuzzer mutates the test files into new texts, and keeps those that reach new c
 
 - `parse` never panics, and takes at most 10 seconds.
 - A text that parses is written as the same JSON, which parses to the same tree.
-- Reading its values never panics.
+- Reading its values, and `validate`, never panic.
 
 CI does this for half an hour every night. To run it here:
 

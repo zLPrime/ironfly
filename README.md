@@ -70,7 +70,7 @@ assert_eq!(errors[1].path, "Patient.birthDate");
 
 ## Limits
 
-- It reads every R4 resource, but doesn't validate: a missing `status` is fine. `meta/r4.txt`, which `meta/r4.cs` generates from the official definitions, lists what it knows.
+- It reads every R4 resource. A missing `status` is fine for `parse`: `validate` reports it. `meta/r4.txt`, which `meta/r4.cs` generates from the official definitions, lists what it knows.
 - Text over 100 MB, 3 million values or 100 levels of nesting is `TOO_LARGE`.
 
 ## Use
