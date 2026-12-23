@@ -88,7 +88,7 @@ fn reader(class: &str, types: &[Definition]) -> String {
         assert!(!repeats, "{class}.{name}: no choice repeats in R4");
         let (method, choice) = (method_name(base), choice_name(class, base));
         let arm = |d: &Definition| {
-            let (variant, class) = (upper(d.type_name), class_of(d.type_name));
+            let (variant, class) = (upper(d.type_name), class_of(d));
             format!("\"{}\" => {choice}::{variant}({class}(e)),\n", d.type_name)
         };
         let arms: String = types.iter().map(arm).collect();
@@ -101,7 +101,7 @@ fn reader(class: &str, types: &[Definition]) -> String {
             }}\n"
         );
     }
-    let (item, all, get, read) = match class_of(type_name) {
+    let (item, all, get, read) = match class_of(&types[0]) {
         class if class == "Resource" => (
             "&'a Resource".into(),
             "filter_map",
@@ -132,7 +132,7 @@ fn choice(class: &str, types: &[Definition]) -> Option<String> {
     let name = types[0].name;
     let choice = choice_name(class, name.strip_suffix("[x]")?);
     let variant = |d: &Definition| {
-        let (variant, class) = (upper(d.type_name), class_of(d.type_name));
+        let (variant, class) = (upper(d.type_name), class_of(d));
         format!("/// `{}`\n{variant}({class}<'a>),\n", d.json_name)
     };
     let variants: String = types.iter().map(variant).collect();
@@ -181,22 +181,23 @@ fn child(d: &Definition) -> String {
 
 /// What tells `New` and `Edit` which values fit an element.
 fn tag(d: &Definition) -> String {
-    match class_of(d.type_name) {
+    match class_of(d) {
         class if class == "Resource" => class,
         class => format!("{class}<'static>"),
     }
 }
 
-/// The class that reads a type. Primitives share a few.
-fn class_of(type_name: &str) -> String {
-    match type_name {
+/// The class that reads an element. Primitives share a few.
+fn class_of(d: &Definition) -> String {
+    match d.type_name {
         "boolean" => "Boolean".into(),
         "integer" | "positiveInt" | "unsignedInt" => "Integer".into(),
         "decimal" => "Decimal".into(),
         "date" | "dateTime" | "instant" => "Date".into(),
         "time" => "TimeOfDay".into(),
-        _ if type_name.starts_with(char::is_lowercase) => "Text".into(),
-        _ => class_name(type_name),
+        t if !t.starts_with(char::is_lowercase) => class_name(t),
+        _ if d.metadata_name.is_none() => "PlainText".into(), // Such as `Patient.id`.
+        _ => "Text".into(),
     }
 }
 

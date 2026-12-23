@@ -244,10 +244,10 @@ impl<T> Many<T> {
 ```
 
 - **Values:** a `New<HumanName>` fits only a HumanName, and each primitive takes what the table below shows.
-  An `Object` fits any primitive, as its metadata. `patient.birth_date().extension()` edits it too.
+  An `Object` fits any primitive but `PlainText`, as its metadata. `patient.birth_date().extension()` edits it too.
   A list has values of one type, so add an item with only metadata after the others: `name.given().add(object)`.
 - **Checked only when it runs:** formats, such as `"yesterday"` for a date, whether an item exists, one type for each choice,
-  each element given once, and metadata where R4 has none, such as on `Patient.id`.
+  and each element given once.
 - **Kept for later:** an `Edit` borrows the one around it, so keep both: `let mut name = patient.name().at(0); let mut period = name.period();`.
 - **Names:** `birthDate` is `birth_date`, `type` is `r#type`, and `Patient.contact` is `PatientContact`.
 - **By URL:** `Extension::read(patient.generic().extension(url)?)` turns a generic element into its class. A nested type, such as `Patient.contact`, has no `read`, as an `Element` doesn't tell its name.
@@ -255,18 +255,19 @@ impl<T> Many<T> {
 - **Nested resources** are read as the generic `Resource`: `Patient::read(entry.resource()?)`. To edit one: `Patient::edit(bundle.entry().at(0).resource())`.
 - **Codes** are text until stage 19.
 
-Primitives share six classes:
+Primitives share seven classes:
 
 | Class | For | Reads | Takes |
 |---|---|---|---|
 | `Text` | `string`, `code`, `uri` and the other text types | | text |
+| `PlainText` | text that can't have extensions: each `id`, `Extension.url` and `Narrative.div` | | text |
 | `Boolean` | `boolean` | `value()`: `bool` | `bool` |
 | `Integer` | `integer`, `positiveInt`, `unsignedInt` | `value()`: `i32` | `i32` |
 | `Decimal` | `decimal` | `as_f64()`, not `value()`, as it isn't exact | text, `i32` |
 | `Date` | `date`, `dateTime`, `instant` | `value()`: `DateTime` | text |
 | `TimeOfDay` | `time` | `value()`: `Time` | text |
 
-- Each also has `text()`, the exact text, and `extension()` and `generic()` like any class.
+- Each also has `text()`, the exact text, and `generic()` like any class. All but `PlainText` have `extension()`.
 - An item that is `null` in the JSON is still there: it has no `text()` or `value()`, but its extensions can be read.
 - A date written with JSON escapes has no `value()`, as in [Reading](#reading).
 
@@ -281,7 +282,7 @@ Patient  DomainResource
 
 The crate's `build.rs` writes them each time `r4.txt` changes, before the compiler runs. It reads the file with the parser's own `src/meta.rs`, so both agree on what R4 is.
 The file is the same each time, byte for byte, and isn't committed.
-The six primitive classes, `New`, `Edit` and `Many` are written by hand. `cargo doc --open -p ironfly-typed` shows the classes.
+The seven primitive classes, `New`, `Edit` and `Many` are written by hand. `cargo doc --open -p ironfly-typed` shows the classes.
 
 ## Errors
 

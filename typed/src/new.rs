@@ -1,6 +1,6 @@
 //! New values, which fit only elements of their own type.
 
-use crate::{Boolean, Date, Decimal, Integer, Text, TimeOfDay};
+use crate::{Boolean, Date, Decimal, Integer, PlainText, Text, TimeOfDay};
 use ironfly::{Input, Object, Resource};
 use std::marker::PhantomData;
 
@@ -52,6 +52,8 @@ pub trait ValueOf<T>: Into<Input> {}
 
 impl ValueOf<Text<'_>> for &str {}
 impl ValueOf<Text<'_>> for String {}
+impl ValueOf<PlainText<'_>> for &str {}
+impl ValueOf<PlainText<'_>> for String {}
 impl ValueOf<Boolean<'_>> for bool {}
 impl ValueOf<Integer<'_>> for i32 {}
 impl ValueOf<Decimal<'_>> for &str {}
@@ -65,7 +67,7 @@ impl ValueOf<Resource> for Resource {}
 /// Its metadata, such as its extensions.
 impl<T: Primitive> ValueOf<T> for Object {}
 
-/// The six classes of primitives, which can have metadata.
+/// The classes of primitives that can have metadata: all but `PlainText`.
 pub trait Primitive {}
 
 pub(crate) fn items<T>(values: impl IntoIterator<Item = impl ValueOf<T>>) -> Vec<Input> {

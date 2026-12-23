@@ -4,8 +4,8 @@
 
 use ironfly::{Error, Object, Resource};
 use ironfly_typed::{
-    Bundle, BundleEntry, CodeableConcept, Coding, Edit, Extension, HumanName, New, Observation,
-    Patient, Quantity,
+    Bundle, BundleEntry, CodeableConcept, Coding, Edit, Extension, HumanName, Narrative, New,
+    Observation, Patient, PlainText, Quantity,
 };
 
 /// Such as `INVALID_TYPE Patient.active`.
@@ -190,12 +190,37 @@ fn a_primitive_keeps_what_isnt_set() {
     patient.birth_date().set(id).unwrap();
     let expected = patient_with(r#""1974-12-25""#, r#""1974","_birthDate":{"id":"a"}"#);
     assert_eq!(resource.to_json(), expected);
+}
 
-    // FHIR allows no extensions there, so it is an error when it runs.
+/// The type tells that they can't have extensions. `Mistakes` in `lib.rs` has what that prevents.
+#[test]
+fn some_text_has_no_metadata() {
+    let mut resource = Patient::new().id("a").build().unwrap();
     let mut patient = Patient::edit(&mut resource).unwrap();
+    let id: Edit<PlainText> = patient.id();
+    id.set("p1").unwrap();
+    patient.name().add(HumanName::new().id("n1")).unwrap();
+    patient.extension().add(pet()).unwrap();
+    let text = Narrative::new().status("empty").div("<div/>");
+    patient.text().set(text).unwrap();
+
+    let patient = Patient::read(&resource).unwrap();
+    let texts: [PlainText; 4] = [
+        patient.id().unwrap(),
+        patient.name().next().unwrap().id().unwrap(),
+        patient.extension().next().unwrap().url().unwrap(),
+        patient.text().unwrap().div().unwrap(),
+    ];
+    let [id, name_id, url, div] = texts.map(|t| t.text().unwrap());
+    assert_eq!([id, name_id, div], ["p1", "n1", "<div/>"]);
     assert_eq!(
-        errors(patient.id().extension().add(pet())),
-        ["UNKNOWN_ELEMENT Patient.id.extension"]
+        Some(url),
+        resource
+            .get("extension")
+            .unwrap()
+            .get("url")
+            .unwrap()
+            .text()
     );
 }
 

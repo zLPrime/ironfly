@@ -25,13 +25,14 @@ mod primitive;
 pub use classes::*;
 pub use edit::{Edit, Many};
 pub use new::{New, Primitive, ValueOf};
-pub use primitive::{Boolean, Date, Decimal, Integer, Text, TimeOfDay};
+pub use primitive::{Boolean, Date, Decimal, Integer, PlainText, Text, TimeOfDay};
 
 /// Written by `build.rs`.
 #[allow(clippy::should_implement_trait)] // R4 has elements named `add` and `div`.
 mod classes {
     use crate::{
-        Boolean, Date, Decimal, Edit, Integer, Many, New, Text, TimeOfDay, ValueOf, new::items,
+        Boolean, Date, Decimal, Edit, Integer, Many, New, PlainText, Text, TimeOfDay, ValueOf,
+        new::items,
     };
     use ironfly::{Element, Error, Resource};
 
@@ -151,6 +152,19 @@ struct Readme;
 /// let mut resource = Patient::new().build().unwrap();
 /// let mut patient = Patient::edit(&mut resource).unwrap();
 /// let _ = patient.name().add(Address::new().text("Peter"));
+/// ```
+/// Metadata where R4 has none:
+/// ```compile_fail,E0599
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.id().extension();
+/// ```
+/// ```compile_fail,E0277
+/// use ironfly_typed::*;
+/// let mut resource = Patient::new().build().unwrap();
+/// let mut patient = Patient::edit(&mut resource).unwrap();
+/// let _ = patient.id().set(ironfly::Object::new().with("id", "a"));
 /// ```
 /// An element that doesn't repeat:
 /// ```compile_fail,E0599

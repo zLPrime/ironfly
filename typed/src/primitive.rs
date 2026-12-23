@@ -1,4 +1,4 @@
-//! Primitives share six classes.
+//! Primitives share seven classes.
 
 use crate::{Extension, Primitive};
 use ironfly::{DateTime, Element, Time};
@@ -43,6 +43,23 @@ primitive! {
     /// A `string`, `code`, `uri` or other text.
     Text
 }
+
+/// Text that can't have extensions: an `id`, `Extension.url` or `Narrative.div`.
+#[derive(Clone, Copy, Debug)]
+pub struct PlainText<'a>(pub(crate) &'a Element);
+
+impl<'a> PlainText<'a> {
+    /// The generic data it reads.
+    pub fn generic(&self) -> &'a Element {
+        self.0
+    }
+
+    /// Its exact text, without JSON escapes.
+    pub fn text(&self) -> Option<Cow<'a, str>> {
+        self.0.text()
+    }
+}
+
 primitive! {
     /// A `boolean`.
     Boolean,
