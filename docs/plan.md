@@ -79,7 +79,7 @@ Planned after phase 5, in this order, because each needs the one before.
 
 ## Proposals
 
-A proposal ends in a decision, not in code, so it has a name instead of a stage number. If the team chooses to build it, that becomes the next stage.
+A proposal ends in a decision, not in code, so it has a name instead of a stage number. If the team chooses to build it, that becomes the next stage. If not, its document stays, and [Decisions](#decisions) says why.
 Like a stage, it starts in a new session and lists its steps.
 
 ### Enums for codes
