@@ -1,7 +1,7 @@
 //! Creates and changes resources, with the checks of the parser.
 
 use crate::{
-    Error, Input, Resource,
+    Error, Input, Object, Resource,
     input::{self, item, items, url},
     json::MAX_DEPTH,
     meta::{self, Definition, Type},
@@ -17,10 +17,28 @@ impl Resource {
     /// assert_eq!(patient.to_json(), r#"{"resourceType":"Patient"}"#);
     /// ```
     pub fn new(type_name: &str) -> Result<Resource, Vec<Error>> {
+        Resource::from_object(type_name, Object::new())
+    }
+
+    /// A resource with these elements, or every error in them.
+    ///
+    /// ```
+    /// use ironfly::{Object, Resource};
+    ///
+    /// let object = Object::new().with("active", true).with("birthDate", "yesterday");
+    /// let errors = Resource::from_object("Patient", object).unwrap_err();
+    /// assert_eq!(errors[0].path, "Patient.birthDate");
+    /// ```
+    pub fn from_object(type_name: &str, object: Object) -> Result<Resource, Vec<Error>> {
         let t = parser::find_resource(type_name, type_name).map_err(|e| vec![e])?;
+        let mut errors = Vec::new();
+        let elements = input::elements(t, object, type_name, 1, &mut errors);
+        if !errors.is_empty() {
+            return Err(errors);
+        }
         Ok(Resource {
             type_name: t.shown_name,
-            elements: Vec::new(),
+            elements,
         })
     }
 
@@ -39,7 +57,7 @@ impl Resource {
     ///
     /// The path is as in errors, without the type. A missing parent is created if it doesn't repeat, such as `meta`.
     ///
-    /// Of a primitive, text sets the value and keeps the `id` and extensions. An [`Object`](crate::Object) does the reverse.
+    /// Of a primitive, text sets the value and keeps the `id` and extensions. An [`Object`] does the reverse.
     pub fn set(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>> {
         self.change(path, Change::Set(value.into())).map(drop)
     }

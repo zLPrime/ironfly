@@ -128,6 +128,7 @@ Each edit makes the checks `parse` makes, and works in full or changes nothing. 
 ```rust
 impl Resource { // Also Clone, to keep the original
     fn new(type_name: &str) -> Result<Resource, Vec<Error>>;                          // Without elements
+    fn from_object(type_name: &str, object: Object) -> Result<Resource, Vec<Error>>;  // With these, or every error in them
     fn set(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // Creates or replaces
     fn add(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // One more item of a repeating element
     fn remove(&mut self, path: &str) -> Result<bool, Vec<Error>>;                     // false if it wasn't there
@@ -264,8 +265,6 @@ Primitives share six classes:
 - Each also has `text()`, the exact text, and `extension()` and `generic()` like any class.
 - An item that is `null` in the JSON is still there: it has no `text()` or `value()`, but its extensions can be read.
 - A date written with JSON escapes has no `value()`, as in [Reading](#reading).
-
-`build` needs one addition to the generic API: `Resource::from_object("Patient", object)`, which reports every error at once.
 
 ### From `r4.txt` to classes
 

@@ -40,7 +40,7 @@ enum Data {
 pub struct Object(Vec<(String, Input)>);
 
 impl Object {
-    /// Without elements, which is an error if none is added.
+    /// Without elements, which is an error if none is added, except in [`Resource::from_object`].
     pub fn new() -> Object {
         Object::default()
     }
@@ -203,14 +203,15 @@ pub fn item(
     Some(element)
 }
 
-fn elements(
+/// Those of a complex value, of a primitive's metadata, or of a resource, which may have none.
+pub fn elements(
     t: &'static Type,
     object: Object,
     path: &str,
     depth: usize,
     errors: &mut Vec<Error>,
 ) -> Vec<Element> {
-    if object.0.is_empty() {
+    if object.0.is_empty() && !t.is_resource {
         let message = "must have a value or children (ele-1)";
         errors.push(error("EMPTY_ELEMENT", path, message));
         return Vec::new();

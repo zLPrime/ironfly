@@ -46,6 +46,41 @@ fn a_patient_is_built_from_code() {
 }
 
 #[test]
+fn a_resource_is_built_from_an_object() {
+    let name = Object::new().with("given", ["Peter", "James"]);
+    let object = Object::new().with("active", true).with("name", [name]);
+    let patient = Resource::from_object("Patient", object).unwrap();
+    let expected =
+        r#"{"resourceType":"Patient","active":true,"name":[{"given":["Peter","James"]}]}"#;
+    assert_eq!(patient.to_json(), expected);
+    // Unlike an element, it may be empty.
+    let empty = Resource::from_object("Patient", Object::new()).unwrap();
+    assert_eq!(empty.to_json(), r#"{"resourceType":"Patient"}"#);
+
+    // Every error at once, but none of the elements of an unknown type.
+    let wrong = Object::new()
+        .with("birthDate", "yesterday")
+        .with("active", true)
+        .with("name", [Object::new()])
+        .with("active", false)
+        .with("deceasedBoolean", true)
+        .with("deceasedDateTime", "2015");
+    assert_eq!(
+        errors(Resource::from_object("Patient", wrong.clone())),
+        [
+            "INVALID_PRIMITIVE Patient.birthDate",
+            "EMPTY_ELEMENT Patient.name[0]",
+            "MALFORMED_JSON Patient.active",
+            "MULTIPLE_CHOICES Patient.deceased[x]",
+        ]
+    );
+    assert_eq!(
+        errors(Resource::from_object("HumanName", wrong)),
+        ["UNSUPPORTED_RESOURCE HumanName"]
+    );
+}
+
+#[test]
 fn a_bundle_holds_other_resources() {
     let mut patient = Resource::new("Patient").unwrap();
     patient.set("id", "p1").unwrap();
@@ -303,6 +338,12 @@ fn nesting_is_limited() {
         }
         extension
     };
+    let from_object = |extension: Object| {
+        let object = Object::new().with("extension", [extension]);
+        Resource::from_object("Patient", object)
+    };
+    assert!(from_object(nested(49)).is_ok());
+    assert_eq!(errors(from_object(nested(50))).len(), 1);
     let mut patient = Resource::new("Patient").unwrap();
     // The Patient, then an array and an object for each extension.
     patient.set("extension", [nested(49)]).unwrap();
