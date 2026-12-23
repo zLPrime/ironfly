@@ -86,7 +86,7 @@ Like a stage, it starts in a new session and lists its steps.
 
 Drafts how `patient.gender()` could give `AdministrativeGender::Male` instead of text, from the code lists of stage 19. Nothing is built into `ironfly-typed` yet.
 
-- [ ] **API draft:** reading, creating and editing, first for a few elements, such as `Patient.gender` and `Quantity.comparator`.
+- [x] **API draft:** reading, creating and editing, first for a few elements, such as `Patient.gender` and `Quantity.comparator`.
 - [ ] **Compile time:** a throwaway prototype that generates an enum for every code list. Compare clean debug and release builds, and a rebuild after a small change, with and without the enums, several times each.
 - [ ] **`docs/codes.md`:** the possible solutions, their gaps and their tradeoffs, each shown with an example, then the measurements and a recommendation.
   - Solutions: text as now, constants, a wrapper type, an enum with `Other(text)`, a closed enum beside `text()`, and any better one found.
