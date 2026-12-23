@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the team decides on the proposal [Enums for codes](#enums-for-codes), from [codes.md](codes.md). Phase 5 is done.
+**Now:** no stage is in progress. Phase 5 is done, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -92,7 +92,7 @@ Drafts how `patient.gender()` could give `AdministrativeGender::Male` instead of
   - Solutions: text as now, constants, a wrapper type, an enum with `Other(text)`, a closed enum beside `text()`, and any better one found.
   - Gaps: a code outside the list, such as `"M"`, which `parse` accepts; a code with only an extension; codes that aren't Rust names, such as `<=` and `4.0.1`; value sets that share a name; long lists, such as `spdx-license`; lists R4 leaves open, such as MIME types; codes inside a `CodeableConcept`; code that now passes text, such as `.gender("male")`.
 
-Ready to decide when the document answers each gap for each solution, and its examples compile against the prototype.
+The team decides later, from [codes.md](codes.md). Until then, codes stay text.
 
 ## Optimizations
 
