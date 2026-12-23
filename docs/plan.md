@@ -64,6 +64,10 @@ Checks that need only the official R4 definitions, run by `validate`: no FHIRPat
 
 - [ ] **18. Required elements.** A `validate` step, separate from `parse`, reports each element below its minimum in the R4 definitions, such as `SampledData.origin` (1..1). It uses the minimums `r4.txt` already holds.
   Done when each kind of missing element has a case, and Firely and the validator agree, so the findings settled as "required elements are validation" go.
+  - [x] The spec's [Validating](spec.md#validating) section.
+  - [ ] `validate`, with a case for each kind.
+  - [ ] Remove each element of each valid file, and compare with Firely and the validator.
+  - [ ] Compare with Firely on every official example, Synthea and HL7's test cases.
 - [ ] **19. Reference targets and R4's own codes.** The generator adds to `r4.txt` what each `Reference` may point to, such as `Reference(Patient | Group)`, and the codes of each required binding whose code list R4 defines in full, such as `administrative-gender`.
   `validate` reports `"reference": "Medication/1"` where only Patient or Group is allowed, when `reference` or `type` tells the type, and `"gender": "M"`.
   Done when each kind of reference and each such binding has a case, and every difference with Firely and the validator is settled.

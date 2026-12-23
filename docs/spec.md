@@ -52,7 +52,7 @@ Patient
 | A nested resource | Parsed as the type its own `resourceType` names |
 
 **Out of scope:** XML, REST, following references.
-**Later** ([plan](plan.md), phases 5 and 6): required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
+**Later** ([plan](plan.md), phases 5 and 6): reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
 
 ## Behaviour
 
@@ -63,7 +63,7 @@ Patient
 - **Repeating elements** are always non-empty arrays and keep their order.
 - **Extensions** need a `url`, kept exactly, plus either a value or nested extensions.
   The `url` is absolute, such as `http://example.org/x`, and not a URN. Only a part of a complex extension may have a relative one, such as `code`.
-- **Missing required elements** are accepted, except `Extension.url`. Catching the rest is validation, which comes in stage 18.
+- **Missing required elements** are accepted, except `Extension.url`. [`validate`](#validating) reports the rest.
 
 ## Reading
 
@@ -176,6 +176,27 @@ patient.add("birthDate.extension", Object::new()
 **Limits:** nesting over 100 levels is `TOO_LARGE`. Size and the number of values aren't checked, as each edit would have to count the whole resource. So `parse` may refuse the JSON of a resource grown past them.
 
 There is no `get_mut`: two elements reached that way could be swapped, such as a `status` with a `gender`, without any check.
+
+## Validating
+
+```rust
+let observation = parse(r#"{"resourceType":"Observation","status":"final"}"#)?; // Parses
+observation.validate()  // Err: Observation.code MISSING_ELEMENT
+```
+
+`validate` checks a parsed, new or edited resource, and those nested in it, against the official R4 definitions. It changes nothing.
+
+```rust
+impl Resource {
+    fn validate(&self) -> Result<(), Vec<Error>>; // Every error at once
+}
+```
+
+- **Required elements** are those with a minimum of 1 in `r4.txt`, such as `code  1..1  CodeableConcept`. A missing one is `MISSING_ELEMENT`, at the path it would have.
+- **Only where its parent is:** a Patient without `link` is fine, but each `link` needs an `other`.
+- **Metadata counts:** a `status` with only an extension, such as one that says why it is absent, isn't missing.
+- **A choice** is one element: `MedicationRequest.medication[x]`.
+- **Order:** the elements an object misses, in the order of `r4.txt`, then those missing inside it, in the order of the JSON.
 
 ## Typed classes
 
@@ -316,6 +337,12 @@ Errors come in the order of the JSON.
 | `INVALID_CARDINALITY` | An array for `birthDate`, or an object for `name` |
 | `INVALID_PRIMITIVE` | `"birthDate": "yesterday"` |
 | `INVALID_EXTENSION` | No `url`, or `"url": "race"` outside a complex extension |
+
+`validate` has its own:
+
+| Category | Example |
+|---|---|
+| `MISSING_ELEMENT` | No `status` on Observation |
 
 ## Limits
 
