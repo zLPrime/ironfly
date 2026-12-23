@@ -58,7 +58,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   Each class only wraps the generic `Resource` or `Element`, so both ways work on the same data. Codes stay text: enums need the code lists of stage 19.
   Done when every R4 type that isn't abstract has a class, the usage tests for reading and editing also pass with classes, and none hides a primitive's extensions or skips a `null`.
   - [x] Proposal: the API in the spec's [Typed classes](spec.md#typed-classes) section.
-  - [ ] Review of the proposal.
+  - [x] Review of the proposal.
   - [ ] Usage tests.
   - [ ] The crate, its generator, and reading, with a class for each kind of primitive.
   - [ ] `Resource::from_object`, and `New`.

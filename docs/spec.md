@@ -177,7 +177,7 @@ There is no `get_mut`: two elements reached that way could be swapped, such as a
 
 ## Typed classes
 
-Proposed for stage 17, not built yet. A separate crate, `ironfly-typed`, with a class for each R4 type. The compiler checks names, and which values fit.
+Approved for stage 17, not built yet. A separate crate, `ironfly-typed`, with a class for each R4 type. The compiler checks names, and which values fit.
 
 ```rust
 let patient = Patient::read(&resource)?;               // None if it is another type

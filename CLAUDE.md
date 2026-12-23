@@ -30,6 +30,10 @@ A FHIR R4 JSON parser and resource model in Rust.
 - Change an expected result only with a link to the FHIR specification.
 - Before calling work done, run `cargo fmt --check`, `cargo clippy --all-targets -- -D warnings` and `cargo test`.
 
+## Stages
+
+- Start each stage of the plan in a new session, so it has a fresh context. What it needs to know is in the documents, not in an old conversation.
+
 ## Commits
 
 - Commit to `main` after each finished step in the plan, without asking.
