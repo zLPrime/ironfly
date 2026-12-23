@@ -1,4 +1,5 @@
-#![doc = include_str!("../README.md")]
+// `typed/src/lib.rs` tests its examples, as some need that crate.
+#![cfg_attr(not(doctest), doc = include_str!("../README.md"))]
 
 mod edit;
 mod input;

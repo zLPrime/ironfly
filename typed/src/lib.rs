@@ -38,6 +38,10 @@ mod classes {
     include!(concat!(env!("OUT_DIR"), "/classes.rs"));
 }
 
+#[doc = include_str!("../../README.md")]
+#[cfg(doctest)]
+struct Readme;
+
 /// Mistakes that don't compile.
 ///
 /// This does, so each of the others fails only for its last line:

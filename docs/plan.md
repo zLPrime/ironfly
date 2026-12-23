@@ -63,7 +63,7 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
   - [x] The crate, its generator, and reading, with a class for each kind of primitive.
   - [x] `Resource::from_object`, and `New`.
   - [x] `Edit` and `Many`.
-  - [ ] CI for both crates, and an example in the README.
+  - [x] CI for both crates, and an example in the README.
 
 ## Phase 5: Base R4 validation
 

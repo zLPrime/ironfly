@@ -2,7 +2,7 @@
 name = "ironfly"
 version = "0.1.0"
 edition = "2024"
-rust-version = "1.88"
+rust-version.workspace = true
 license = "MIT OR Apache-2.0"
 publish = false
 
@@ -15,6 +15,9 @@ members = ["typed"]
 default-members = [".", "typed"]
 # Other checkouts can be there, such as the one of speed.yml.
 exclude = [".claude", "target"]
+
+[workspace.package]
+rust-version = "1.88"
 
 [workspace.lints.rust]
 missing_docs = "warn"

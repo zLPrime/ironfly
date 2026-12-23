@@ -2,6 +2,7 @@ name: CI
 on: [push, pull_request]
 permissions:
   contents: read
+# Each command covers both crates: they are the default members in Cargo.toml.
 jobs:
   check:
     runs-on: ubuntu-latest
