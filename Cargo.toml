@@ -6,12 +6,22 @@ rust-version = "1.88"
 license = "MIT OR Apache-2.0"
 publish = false
 
-[lints.rust]
+[lints]
+workspace = true
+
+[workspace]
+members = ["typed"]
+# So that `cargo test` and the like cover both.
+default-members = [".", "typed"]
+# speed.yml puts another checkout there.
+exclude = ["target"]
+
+[workspace.lints.rust]
 missing_docs = "warn"
 unsafe_code = "forbid"
 
 # Input must never cause a panic.
-[lints.clippy]
+[workspace.lints.clippy]
 expect_used = "warn"
 indexing_slicing = "warn"
 panic = "warn"
