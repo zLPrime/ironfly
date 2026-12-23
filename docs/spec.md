@@ -39,6 +39,17 @@ Patient
   deceased[x]   0..1  boolean dateTime
 ```
 
+It also has what a reference may point to, and the codes of a required binding, listed once under their value set's name:
+
+```text
+Observation
+  status   1..1  code(observation-status)
+  subject  0..1  Reference(Patient|Group|Device|Location)
+
+(observation-status)
+  http://hl7.org/fhir/observation-status  registered preliminary final amended corrected cancelled entered-in-error unknown
+```
+
 ## Scope
 
 - **Resources:** every R4 resource, alone or nested, as in `contained` or `Bundle.entry.resource`.
@@ -52,7 +63,7 @@ Patient
 | A nested resource | Parsed as the type its own `resourceType` names |
 
 **Out of scope:** XML, REST, following references.
-**Later** ([plan](plan.md), phases 5 and 6): reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
+**Later** ([plan](plan.md), phase 6): terminology, FHIRPath, profile validation, patch.
 
 ## Behaviour
 
@@ -196,7 +207,38 @@ impl Resource {
 - **Only where its parent is:** a Patient without `link` is fine, but each `link` needs an `other`.
 - **Metadata counts:** a `status` with only an extension, such as one that says why it is absent, isn't missing.
 - **A choice** is one element: `MedicationRequest.medication[x]`.
-- **Order:** the elements an object misses, in the order of `r4.txt`, then those missing inside it, in the order of the JSON.
+- **Order:** the elements an object misses, in the order of `r4.txt`, then what is wrong inside it, in the order of the JSON.
+
+### References
+
+```json
+"subject": { "reference": "Medication/1" }
+```
+
+is `INVALID_REFERENCE Observation.subject`: only a Patient, Group, Device or Location is allowed. Either part can tell the type:
+
+| Reference | Type |
+|---|---|
+| `"reference": "Medication/1"`, also with `/_history/2` | Medication |
+| `"reference": "https://example.org/fhir/Medication/1"` | Medication |
+| `"reference": "Medication?identifier=123"`, as in a transaction | Medication |
+| `"type": "Medication"` | Medication |
+| `"reference": "#m1"`, `"urn:uuid:…"` or `"http://example.org/x"` | Unknown, so only `type` is checked |
+| Only an `identifier` or `display` | Unknown |
+
+- **Both must agree:** `"reference": "Patient/1", "type": "Group"` is an error too, even where any type is allowed.
+- **`type` is a name:** R4 allows a URL, such as `http://hl7.org/fhir/StructureDefinition/Patient`, only in logical models.
+- **Nothing is followed,** not even to a contained resource or another entry of the Bundle. So `#m1` may be of a wrong type without an error.
+
+### Codes
+
+`"gender": "M"` is `INVALID_CODE Patient.gender`, as its binding to `administrative-gender` is required. Upper and lower case differ.
+
+- **A `code` with only an extension** has no code to check, so it is fine.
+- **A `CodeableConcept`,** such as `Condition.clinicalStatus`, needs a `coding` with a `system` and `code` of the value set. Others may stand beside it, but only a `text` or an extension isn't enough.
+- **Abstract codes** only group others, so they are left out: `question` as a `Questionnaire.item.type`.
+- **Not checked,** as R4 doesn't list their codes: MIME types, currencies, UCUM units, and LOINC's `LL379-9` for `MolecularSequence.structureVariant.variantType`.
+- **Not checked either:** bindings that aren't required, such as that of `Patient.maritalStatus`.
 
 ## Typed classes
 
@@ -274,7 +316,7 @@ impl<T> Many<T> {
 - **By URL:** `Extension::read(patient.generic().extension(url)?)` turns a generic element into its class. A nested type, such as `Patient.contact`, has no `read`, as an `Element` doesn't tell its name.
 - **No class:** the abstract types, such as `DomainResource`. Each class has their elements itself.
 - **Nested resources** are read as the generic `Resource`: `Patient::read(entry.resource()?)`. To edit one: `Patient::edit(bundle.entry().at(0).resource())`.
-- **Codes** are text until stage 19.
+- **Codes** are text: `.gender("M")` compiles, and [`validate`](#codes) reports it.
 
 Primitives share seven classes:
 
@@ -343,6 +385,8 @@ Errors come in the order of the JSON.
 | Category | Example |
 |---|---|
 | `MISSING_ELEMENT` | No `status` on Observation |
+| `INVALID_REFERENCE` | A Medication as the `subject` of an Observation |
+| `INVALID_CODE` | `"gender": "M"` |
 
 ## Limits
 
