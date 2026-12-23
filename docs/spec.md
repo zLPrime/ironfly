@@ -28,6 +28,7 @@ Observation
 | Model | Holds any resource as a tree; no struct per resource; code can read every value |
 | Parser | Turns JSON into the tree, guided by metadata |
 | Writer | Turns the tree into JSON, guided by the same metadata |
+| [Typed classes](#typed-classes) | Optional: a class for each type, over the same tree |
 
 `r4.txt` is generated from the official R4 definitions, so no resource needs Rust code:
 
@@ -51,7 +52,7 @@ Patient
 | A nested resource | Parsed as the type its own `resourceType` names |
 
 **Out of scope:** XML, REST, following references.
-**Later** ([plan](plan.md), phases 4 to 6): typed classes, required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
+**Later** ([plan](plan.md), phases 5 and 6): required elements, reference targets, R4's own codes, terminology, FHIRPath, profile validation, patch.
 
 ## Behaviour
 
@@ -178,7 +179,7 @@ There is no `get_mut`: two elements reached that way could be swapped, such as a
 
 ## Typed classes
 
-Approved for stage 17, not built yet. A separate crate, `ironfly-typed`, with a class for each R4 type. The compiler checks names, and which values fit.
+A separate, optional crate, `ironfly-typed` in `typed/`, with a class for each R4 type. The compiler checks names, and which values fit.
 
 ```rust
 let patient = Patient::read(&resource)?;               // None if it is another type
@@ -244,7 +245,10 @@ impl<T> Many<T> {
 
 - **Values:** a `New<HumanName>` fits only a HumanName, and each primitive takes what the table below shows.
   An `Object` fits any primitive, as its metadata. `patient.birth_date().extension()` edits it too.
-- **Checked only when it runs:** formats, such as `"yesterday"` for a date, whether an item exists, and one type for each choice.
+  A list has values of one type, so add an item with only metadata after the others: `name.given().add(object)`.
+- **Checked only when it runs:** formats, such as `"yesterday"` for a date, whether an item exists, one type for each choice,
+  each element given once, and metadata where R4 has none, such as on `Patient.id`.
+- **Kept for later:** an `Edit` borrows the one around it, so keep both: `let mut name = patient.name().at(0); let mut period = name.period();`.
 - **Names:** `birthDate` is `birth_date`, `type` is `r#type`, and `Patient.contact` is `PatientContact`.
 - **By URL:** `Extension::read(patient.generic().extension(url)?)` turns a generic element into its class. A nested type, such as `Patient.contact`, has no `read`, as an `Element` doesn't tell its name.
 - **No class:** the abstract types, such as `DomainResource`. Each class has their elements itself.

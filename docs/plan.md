@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** phase 4, stage 17.
+**Now:** phase 5, stage 18.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -54,16 +54,9 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 
 - [x] **16. Creating and editing.** Create a resource in code, or change a parsed one, with the checks `parse` makes. The team reviews the API before it is built.
   Done when usage tests for creating and editing pass, and Firely accepts the resources they write.
-- [ ] **17. Typed classes.** `observation.status()`, checked by the compiler, in a separate optional crate generated from `r4.txt`. The team reviews the API before it is built.
+- [x] **17. Typed classes.** `observation.status()`, checked by the compiler, in a separate optional crate generated from `r4.txt`. The team reviews the API before it is built.
   Each class only wraps the generic `Resource` or `Element`, so both ways work on the same data. Codes stay text: enums need the code lists of stage 19.
   Done when every R4 type that isn't abstract has a class, the usage tests for reading and editing also pass with classes, and none hides a primitive's extensions or skips a `null`.
-  - [x] Proposal: the API in the spec's [Typed classes](spec.md#typed-classes) section.
-  - [x] Review of the proposal.
-  - [x] Usage tests.
-  - [x] The crate, its generator, and reading, with a class for each kind of primitive.
-  - [x] `Resource::from_object`, and `New`.
-  - [x] `Edit` and `Many`.
-  - [x] CI for both crates, and an example in the README.
 
 ## Phase 5: Base R4 validation
 

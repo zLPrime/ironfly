@@ -119,6 +119,20 @@ Patient.name[0].given[1]   ->   remove it: what is left parses, or it is an erro
 It also removes each element and item, one at a time, and sets a few elements below each, most of which don't fit there.
 `tests/edit.rs` has the cases for the rest of the [spec](spec.md#creating-and-editing).
 
+## Typed classes
+
+```rust
+patient.active().set("yes")   // Must not compile
+```
+
+- **`typed/tests/usage.rs`, `new.rs` and `edit.rs`** do the jobs of `tests/usage.rs` and `tests/edit.rs` with classes.
+- **`typed/tests/classes.rs`** compares the generated classes with `r4.txt`: each type that isn't abstract, in order, with every element.
+- **`Mistakes` in `typed/src/lib.rs`** has the code that must not compile, as doc tests, beside like code that must.
+  Only nightly Rust checks that it fails for the right reason, such as `E0277`: `cargo +nightly test --doc -p ironfly-typed`.
+- **The README's examples** are doc tests of `ironfly-typed` too, as one needs it.
+
+`cargo test` runs all of these, because `Cargo.toml` lists both crates as default members.
+
 ## Fuzzing
 
 A fuzzer mutates the test files into new texts, and keeps those that reach new code.

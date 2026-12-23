@@ -15,6 +15,7 @@ Write "not measured" rather than guess the gain. When one is done, delete its se
 | [Build paths only for errors](#build-paths-only-for-errors) | Time | Not measured |
 | [Write into one string](#write-into-one-string) | Time | Not measured |
 | [Find an item without counting](#find-an-item-without-counting) | Time | At most 0.3 s of adding 10,000 entries |
+| [Edit with classes without path text](#edit-with-classes-without-path-text) | Time | Not measured |
 
 ## How the numbers were measured
 
@@ -119,3 +120,13 @@ Search from the end in `Parent::change`, and count the items only for an error o
 **Gain:** not measured. At most the difference between the columns.
 
 **Watch for:** `add` must still put an item beside the others when another element follows them. `tests/edit.rs` checks it.
+
+## Edit with classes without path text
+
+`patient.name().at(0).given().at(1).set("Jim")` copies the path so far at each step, then writes it as `name[0].given[1]`, which `Resource::set` splits again.
+
+Let `Edit` pass its steps to `Parent::change` as they are.
+
+**Gain:** not measured.
+
+**Watch for:** it needs a second way into `Resource`, besides a path as text.
