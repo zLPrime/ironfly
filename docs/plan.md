@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** phase 4, stage 20. Phase 5 is done.
+**Now:** the proposal [Enums for codes](#enums-for-codes). Phase 5 is done.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -57,14 +57,6 @@ Proof that phase 2 holds up on real data and hostile input. Stages 11 to 14 can 
 - [x] **17. Typed classes.** `observation.status()`, checked by the compiler, in a separate optional crate generated from `r4.txt`. The team reviews the API before it is built.
   Each class only wraps the generic `Resource` or `Element`, so both ways work on the same data. Codes stay text: enums need the code lists of stage 19.
   Done when every R4 type that isn't abstract has a class, the usage tests for reading and editing also pass with classes, and none hides a primitive's extensions or skips a `null`.
-- [ ] **20. Enums for codes: a proposal.** Runs after stage 19, as it needs its code lists. Drafts how `patient.gender()` could give `AdministrativeGender::Male` instead of text. Nothing is built into `ironfly-typed` yet.
-  - [ ] **API draft:** reading, creating and editing, first for a few elements, such as `Patient.gender` and `Quantity.comparator`.
-  - [ ] **Compile time:** a throwaway prototype that generates an enum for every code list. Compare clean debug and release builds, and a rebuild after a small change, with and without the enums, several times each.
-  - [ ] **`docs/codes.md`:** the possible solutions, their gaps and their tradeoffs, each shown with an example, then the measurements and a recommendation.
-    - Solutions: text as now, constants, a wrapper type, an enum with `Other(text)`, a closed enum beside `text()`, and any better one found.
-    - Gaps: a code outside the list, such as `"M"`, which `parse` accepts; a code with only an extension; codes that aren't Rust names, such as `<=` and `4.0.1`; value sets that share a name; long lists, such as `spdx-license`; lists R4 leaves open, such as MIME types; codes inside a `CodeableConcept`; code that now passes text, such as `.gender("male")`.
-
-  Done when the document answers each gap for each solution, its examples compile against the prototype, and the team has chosen. Building the choice is then a stage of its own.
 
 ## Phase 5: Base R4 validation
 
@@ -84,6 +76,23 @@ Planned after phase 5, in this order, because each needs the one before.
 2. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
 3. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
 4. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
+
+## Proposals
+
+A proposal ends in a decision, not in code, so it has a name instead of a stage number. If the team chooses to build it, that becomes the next stage.
+Like a stage, it starts in a new session and lists its steps.
+
+### Enums for codes
+
+Drafts how `patient.gender()` could give `AdministrativeGender::Male` instead of text, from the code lists of stage 19. Nothing is built into `ironfly-typed` yet.
+
+- [ ] **API draft:** reading, creating and editing, first for a few elements, such as `Patient.gender` and `Quantity.comparator`.
+- [ ] **Compile time:** a throwaway prototype that generates an enum for every code list. Compare clean debug and release builds, and a rebuild after a small change, with and without the enums, several times each.
+- [ ] **`docs/codes.md`:** the possible solutions, their gaps and their tradeoffs, each shown with an example, then the measurements and a recommendation.
+  - Solutions: text as now, constants, a wrapper type, an enum with `Other(text)`, a closed enum beside `text()`, and any better one found.
+  - Gaps: a code outside the list, such as `"M"`, which `parse` accepts; a code with only an extension; codes that aren't Rust names, such as `<=` and `4.0.1`; value sets that share a name; long lists, such as `spdx-license`; lists R4 leaves open, such as MIME types; codes inside a `CodeableConcept`; code that now passes text, such as `.gender("male")`.
+
+Ready to decide when the document answers each gap for each solution, and its examples compile against the prototype.
 
 ## Optimizations
 
