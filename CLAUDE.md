@@ -39,6 +39,7 @@ A FHIR R4 JSON parser and resource model in Rust.
 - Use a new branch for each feature, from the latest remote `main`.
 - Commit to it after each finished step in the plan, without asking.
 - Ask before pushing.
+- Once the branch is merged into remote `main`, delete the local one.
 
 ## Conflicts
 
