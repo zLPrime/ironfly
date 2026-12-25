@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** no stage is in progress. Phase 5 is done, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 20 waits for a review of its API. The proposal [Enums for codes](#enums-for-codes) waits for a decision too.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -68,14 +68,27 @@ Checks that need only the official R4 definitions, run by `validate`: no FHIRPat
   `validate` reports `"reference": "Medication/1"` where only Patient or Group is allowed, when `reference` or `type` tells the type, and `"gender": "M"`.
   Done when each kind of reference and each such binding has a case, and every difference with Firely and the validator is settled.
 
-## Phase 6: Later
+## Phase 6: Terminology
 
-Planned after phase 5, in this order, because each needs the one before.
+Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a terminology server the user chooses.
 
-1. **Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver, for code systems R4 doesn't define in full, such as LOINC and SNOMED CT.
-2. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
-3. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
-4. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
+- [ ] **20. Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. `validate_with` asks it about each code that `validate` can't check. The team reviews the API before it is built.
+  Done when each kind of question and answer has a case, `cargo test` stays offline, and every difference with the validator on the official examples, both using tx.fhir.org, is settled.
+  - [x] Proposal: the API in the spec's [Terminology](spec.md#terminology) section.
+  - [ ] Review of the proposal.
+  - [ ] Usage tests and cases, with answers from a small file.
+  - [ ] The generator adds the required value sets R4 doesn't list, such as MIME types.
+  - [ ] `validate_with`.
+  - [ ] A suite that compares with the validator, run by hand, as it needs the network.
+  - [ ] README: an example.
+
+## Later
+
+Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
+
+1. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
+2. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
+3. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
 
 ## Proposals
 
