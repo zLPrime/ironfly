@@ -200,8 +200,8 @@ impl Parameters {
             "dateShiftScope" => {
                 return Err(format!("{} isn't supported, only resource", shown(value)));
             }
-            // Unused, as the method `encrypt` is an error.
-            "encryptKey" => {}
+            // Unused, as the methods that need them are errors.
+            "encryptKey" | "cryptoHashKey" => {}
             "enablePartialDatesForRedact" => self.leaves_years = boolean()?,
             "enablePartialAgesForRedact" => self.leaves_ages = boolean()?,
             "enablePartialZipCodesForRedact" => self.leaves_zip_codes = boolean()?,

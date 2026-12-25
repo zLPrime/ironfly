@@ -163,6 +163,23 @@ patient.active().set("yes")   // Must not compile
 
 `cargo test` runs all of these, because `Cargo.toml` lists both crates as default members.
 
+## Anonymizer
+
+```text
+microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -i {input} -o {output} -c {rules}
+```
+
+`anonymizer/tools.txt` has a line for each tool to compare the [anonymizer](spec.md#anonymizer) with: its name, and its command. A new tool needs only a line, if it reads the same rules.
+`dotnet run tests/anonymizer.cs` runs each, and the [web page](spec.md#web-page) shows one beside Ironfly. The program also downloads Microsoft's tool, so run it before the page.
+
+- **Microsoft's own tests,** 38 with R4 rules, pinned to a commit: the result must be the expected one, or an error where they expect one. The inputs of two aren't valid R4, so Ironfly must refuse them.
+- **The official examples,** except definitions such as a ValueSet: with Microsoft's sample rules, both must give the same result.
+- **Time:** for one file, and for many in one run, as a program also needs time to start.
+
+It settles three differences for every example, because R4 allows both or the other tool's isn't valid: spaces around text, which Microsoft's tool removes, an instant written `+00:00` for `Z`, and an extension that lost its `url`.
+
+`cargo test` covers the rest offline: `anonymizer/tests/` has the rules, the command line and the page.
+
 ## Fuzzing
 
 A fuzzer mutates the test files into new texts, and keeps those that reach new code.

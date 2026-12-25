@@ -115,7 +115,7 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   - [x] `dateShift`, and the parts of dates, ages and postal codes that `redact` can leave.
   - [x] `substitute`, `generalize` and `processingErrors`.
   - [x] The command line.
-  - [ ] The tools file and the comparison with Microsoft's tool.
+  - [x] The tools file and the comparison with Microsoft's tool.
   - [x] The page.
   - [ ] `cryptoHash`, once its crates are approved.
   - [ ] Settle every difference.
