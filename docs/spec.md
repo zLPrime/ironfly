@@ -111,6 +111,7 @@ impl Element {
     // A primitive's children are its metadata: id and extension, from _birthDate.
     fn name(&self) -> &str;                       // As defined: given, value[x]
     fn type_name(&self) -> &str;                  // decimal, Quantity; for a choice, the type it took
+    fn repeats(&self) -> bool;                    // given is an array in JSON, family isn't
     fn text(&self) -> Option<Cow<str>>;           // A primitive's value: 75.50, true, 1974-12, an unescaped string
     fn as_bool(&self) -> Option<bool>;            // boolean
     fn as_i32(&self) -> Option<i32>;              // integer, positiveInt, unsignedInt

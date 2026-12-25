@@ -534,3 +534,17 @@ fn a_question_has_what_a_server_needs() {
     // The concept, its coding, and the others.
     assert_eq!(errors.unwrap_err().len(), 4);
 }
+
+#[test]
+fn a_pipeline_tells_an_array_of_one_from_a_single_value() {
+    let json = r#"{"resourceType":"Patient","name":[{"family":"A","given":["B"]}],"deceasedBoolean":true}"#;
+    let patient = ironfly::parse(json).unwrap();
+    let name = patient.get("name").unwrap();
+    let elements = [
+        name,
+        name.get("family").unwrap(),
+        name.get("given").unwrap(),
+    ];
+    assert_eq!(elements.map(Element::repeats), [true, false, true]);
+    assert!(!patient.get("deceased[x]").unwrap().repeats());
+}
