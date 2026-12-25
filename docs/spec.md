@@ -467,23 +467,17 @@ A separate crate, `ironfly-anonymizer` in `poc/anonymizer/`, removes personal da
 "birthDate": "2000-01-01"                               ->   "birthDate": "2000-02-11"
 ```
 
-Its library takes text and gives text, without files, network, processes or a clock. The command line and the web page only call it.
-
 ```rust
-let rules = Rules::new(rules_json)?;                     // Err: every rule it can't follow
+let rules = Rules::new(rules_json)?;                     // Err: the first rule it can't follow
 let anonymous = rules.anonymize(patient_json, today)?;   // `today` in days since 1970-01-01, to know who is over 89
-
-impl Rules {
-    fn new(json: &str) -> Result<Rules, Vec<String>>;
-    fn anonymize(&self, json: &str, today: i64) -> Result<String, Vec<String>>;
-}
 ```
 
+Both errors are text. The library has no files, network, processes or clock: the command line and the web page only call it.
+
 - **The first rule that matches an element decides,** also for everything inside it. Later rules skip it.
-- **Each nested resource** is anonymized on its own, as `Patient.name` also means the Patients in a Bundle.
+- **Each nested resource** has the rules applied on its own: `Patient.name` also means the Patients in a Bundle.
 - **An element left empty** is removed, and so is an extension left without its `url` or value, which R4 [doesn't allow](https://hl7.org/fhir/R4/extensibility.html#Extension).
 - **`meta.security`** of each resource, except contained ones, tells what was done to it, such as `REDACTED`.
-- **The result is parsed again,** so it is valid R4, or an error: `redact` never leaves a broken resource.
 
 **What it can't follow is an error,** never ignored: ignoring a rule would leak what it hides. So only these work:
 
@@ -494,36 +488,37 @@ impl Rules {
 | `nodesByType('HumanName')`, also after `Patient.` | Every element of that type, except those of nested resources |
 | `.where(city='KeepTest')`, `.where(id.exists())` | Only those with this text, or with this element |
 
-A name R4 doesn't have, such as `Patient.nmae`, matches nothing, as in Microsoft's tool: its own sample rules have some. So check the result.
+- **A name R4 doesn't have,** such as `Patient.nmae`, matches nothing, as in Microsoft's tool: its own sample rules have some. So check the result.
+- **A path into a nested resource,** such as `Bundle.entry.resource.name`, is an error when it meets one. Write `Patient.name`.
 
 | Method | What it does |
 |---|---|
 | `keep` | Nothing |
-| `redact` | Removes the value. It leaves a part if the parameters below say so |
+| `redact` | Removes the value, or leaves the part that a parameter below allows |
 | `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
-| `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`, in hex: see [Hashing](#hashing) |
-| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it |
-| `generalize` | Compares an integer: `"cases": { "$this>=0 and $this<20": "20" }`. `otherValues` is `redact` or `keep`. Microsoft's tool also takes text and dates, such as `en-US` to `en`. Here, such a rule is an error |
+| `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`: see [Hashing](#hashing) |
+| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it. A decimal needs quotes: `"75.50"` |
+| `generalize` | Only for an integer: `"cases": { "$this>=0 and $this<20": "20" }`. One without a case is removed |
 
 | Parameter | What `redact` leaves |
 |---|---|
-| `enablePartialDatesForRedact` | The year of a `date` or `dateTime`, unless over 89 years ago. Never of an `instant`, which needs a time |
+| `enablePartialDatesForRedact` | The year of a `date` or `dateTime`, unless over 89 years ago |
 | `enablePartialAgesForRedact` | An `Age` up to 89 |
-| `enablePartialZipCodesForRedact` | The first three characters of a `postalCode`, made for US ZIP codes, unless in `restrictedZipCodeTabulationAreas`. Every other digit becomes 0, but letters stay |
+| `enablePartialZipCodesForRedact` | The first three characters of a `postalCode`, unless in `restrictedZipCodeTabulationAreas`. Every other digit becomes 0, but letters stay |
 
 - **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
 - **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
 
 ### Hashing
 
+With the `cryptoHashKey` `123`, in lowercase hex:
+
 ```text
-"id": "23"                      ->   "id": "c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"
-"reference": "Patient/23"       ->   "reference": "Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"
+"id": "23"                  ->   "id": "c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"
+"reference": "Patient/23"   ->   "reference": "Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"
 ```
 
-with the `cryptoHashKey` `123`. It is HMAC-SHA256 of the text, with the key as UTF-8, in lowercase hex. So a reference still leads to its resource.
-
-In `Reference.reference`, only the id is hashed, and the rest stays:
+In `Reference.reference`, only the id is hashed, so it still leads to its resource:
 
 | Reference | Result |
 |---|---|
@@ -533,10 +528,8 @@ In `Reference.reference`, only the id is hashed, and the rest stays:
 | Any other, such as `Nonsense/23`, `Patient/a_b` or `Patient?identifier=5` | The hash of the whole text |
 | `http://x.org/fhir/Patient/23/Observation/5`, with another type before | The hash of the whole text, or `23` would stay readable |
 
-- **The first row** needs a type that R4 has, and a valid id: 1 to 64 letters, digits, `-` and `.`. Before them only `http://` or `https://` and `A-Za-z0-9/.:%$` may stand, and no other type.
-- **On an element with others inside,** such as `Observation.subject`, it hashes each value inside: also `type` and `display`. An extension inside is an error, unless an earlier rule keeps or redacts it: Microsoft's tool also hashes its `url`, which R4 [needs absolute](https://hl7.org/fhir/R4/extensibility.html#Extension).
-- **A date, a number or a boolean** can't hold a hash. Microsoft's tool writes one anyway, which isn't valid R4, so ours is an error.
-- **The label** is `CRYTOHASH`, spelled so, with the display `cryptographic hash function` and the system of `REDACTED`. It comes after `ABSTRED` and before `PERTURBED`.
+- **On an element with others inside,** such as `Observation.subject`, it hashes each value inside: also `type` and `display`.
+- **What can't hold a hash is an error:** a date, a number, a boolean, or the `url` of an extension, which R4 [needs absolute](https://hl7.org/fhir/R4/extensibility.html#Extension).
 
 ### Command line
 
@@ -544,10 +537,10 @@ In `Reference.reference`, only the id is hashed, and the rest stays:
 cargo run --release --bin anonymize -- -i patients -o anonymous -c rules.json
 ```
 
-anonymizes each `.json` file of a folder. The options are those of Microsoft's tool, so either can take the other's place.
+anonymizes each `.json` file of a folder. The options are those of Microsoft's tool, in this order.
 
 - **An error in one file** doesn't stop the others. It gets no result, and the exit code is 1. It is 2 if nothing could start, such as with a wrong rule.
-- **No file is overwritten:** one that exists is an error. So an old result can't pass for a new one, and nobody loses the input by naming one folder twice.
+- **No file is overwritten:** one that exists is an error, so naming one folder twice doesn't lose the input.
 
 ### Web page
 
@@ -555,11 +548,11 @@ anonymizes each `.json` file of a folder. The options are those of Microsoft's t
 cargo run --release --bin page   # then open http://127.0.0.1:8080
 ```
 
-shows the rules, the input, Ironfly's result and that of another tool side by side, with the lines that differ marked and counted. It runs again after each change. A strip at the left hides the rules, though they still apply, to leave more room for the rest.
+shows the rules, the input, Ironfly's result and that of another tool side by side, with the lines that differ marked and counted. It runs again after each change.
 
-- **The other tools** are those of `poc/anonymizer/tools.txt`, one command each: see the [test stand](test-stand.md#anonymizer). The page can only name one, never send a command.
+- **The other tools** are those of `poc/anonymizer/tools.txt`: see the [test stand](test-stand.md#anonymizer). The page can only name one, never send a command.
 - **Only for this computer:** it listens on `127.0.0.1`, loads nothing from elsewhere, and refuses a request whose `Host` or `Origin` isn't its own, so another website can't use it.
-- **Patient data** goes to a temporary folder while a tool reads it, and is deleted after the run.
+- **Patient data** is in `target/` while a tool reads it, and is deleted after the run.
 
 ## Errors
 

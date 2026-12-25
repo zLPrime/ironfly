@@ -170,19 +170,14 @@ microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -
 ```
 
 `poc/anonymizer/tools.txt` has a line for each tool to compare the [anonymizer](spec.md#anonymizer) with: its name, and its command. A new tool needs only a line, if it reads the same rules.
-`dotnet run poc/anonymizer/tests/compare.cs` runs each, and the [web page](spec.md#web-page) shows one beside Ironfly. The program also downloads Microsoft's tool, so run it before the page.
+`dotnet run poc/anonymizer/tests/compare.cs` runs each. It also downloads Microsoft's tool, so run it before the [web page](spec.md#web-page).
 
 - **Microsoft's own tests,** 38 with R4 rules, pinned to a commit: the result must be the expected one, or an error where they expect one. The inputs of two aren't valid R4, so Ironfly must refuse them.
-  One of them, `patient-generalize`, hides a gap: Ironfly already stops at its rules, which turn text such as `en-US` into `en`. Its [`generalize`](spec.md#anonymizer) only takes integers.
+  One of them, `patient-generalize`, hides a gap: its rules turn text such as `en-US` into `en`, and Ironfly's `generalize` only takes integers.
 - **The official examples,** except definitions such as a ValueSet: with Microsoft's sample rules, both must give the same result.
-- **Time:** for many files in one run. For one, the start of the program would take most of it, so that time says little.
+- **Time:** for many files in one run. For one, the start of the program would take most of it.
 
 It settles three differences for every example, because R4 allows both or the other tool's isn't valid: spaces around text, which Microsoft's tool removes, an instant written `+00:00` for `Z`, and an extension that lost its `url`.
-
-12 of the 28 comparisons with an expected result need [hashing](spec.md#hashing), always with the key `123`:
-
-- **`common-config`** hashes `Patient.id` and `Observation.subject`: `patient-basic`, `patient-null-date`, `contained-basic`, `bundle-basic` and `contained-in-bundle`. `common-no-partial-config` does too: `patient-no-partial`.
-- **`r4-configuration-sample`** hashes `Resource.id` and `nodesByType('Reference').reference`: the 6 in `R4OnlyResource/`, and every official example.
 
 **Microsoft's tool** is version 4.2.2, for .NET 6. `--roll-forward Major` runs it on .NET 10. Its odd ways, so that nobody has to read its source:
 
@@ -199,7 +194,13 @@ It settles three differences for every example, because R4 allows both or the ot
   | `http://x.org\fhir/Patient/23`, with a backslash before the type | `http://x.org\fhir/Patient/c846…` | The hash of the whole text |
   | `http://x.org/fhir/Patient/23/Observation/5`, with another type before | `http://x.org/fhir/Patient/23/Observation/bc49…` | The hash of the whole text |
 
-`cargo test` covers the rest offline: `poc/anonymizer/tests/` has the rules, the command line and the page.
+`cargo test` covers the rest offline. `poc/anonymizer/tests/cases.txt` is a table of rules, inputs and results:
+
+```text
+rules Patient.birthDate dateShift
+in    Patient "id":"example","birthDate":"2000-01-01"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2000-02-11"
+```
 
 ## Fuzzing
 

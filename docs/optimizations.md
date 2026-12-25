@@ -18,6 +18,7 @@ Write "not measured" rather than guess the gain. When one is done, delete its se
 | [Validate without path text](#validate-without-path-text) | Time | Not measured |
 | [Ask without copying text](#ask-without-copying-text) | Time | Not measured |
 | [Edit with classes without path text](#edit-with-classes-without-path-text) | Time | Not measured |
+| [Anonymize without walking for each rule](#anonymize-without-walking-for-each-rule) | Time | At most half |
 
 ## How the numbers were measured
 
@@ -150,3 +151,13 @@ Let `Edit` pass its steps to `Parent::change` as they are.
 **Gain:** not measured.
 
 **Watch for:** it needs a second way into `Resource`, besides a path as text.
+
+## Anonymize without walking for each rule
+
+The anonymizer in `poc/` calls `Resource::walk` for each rule, which writes the path of every element again: for 5,000 Patients in a Bundle, 1.5 s.
+
+Walk once, and again only after a rule that changed something.
+
+**Gain:** at most half: a version with a tree of its own took 0.7 s.
+
+**Watch for:** a rule sees what the ones before it changed, such as the `id` that `dateShift` uses.

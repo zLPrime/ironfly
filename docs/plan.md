@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 21c is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 22 is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -92,30 +92,20 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
   So a console interface, or a page that runs Ironfly itself as WebAssembly, needs no change to it. Neither is built in this phase.
 - **Only this computer:** the page listens on `127.0.0.1`, refuses requests from other sites, and loads nothing from the Internet, because the input may be real patient data.
 
-**Compare with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code:
+**Compare with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code.
 
-```text
-# tool    | command
-microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {output} -c {rules}
-```
-
-- **On the page:** choose a tool to see its result beside Ironfly's, with every difference. The page can only name a tool from the file, never send a command.
+- **On the page:** choose a tool to see its result beside Ironfly's, with every difference.
 - **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
   A difference is settled, as with Firely and the validator.
-- **A fair time:** a tool that starts anew for each file, as Microsoft's does on .NET, mostly shows its start. So only the test stand gives times, for many files in one run.
 
-- [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by rules, such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
-  Done when [the spec](spec.md#anonymizer) describes the rules, every method but `cryptoHash` works, what it can't follow is an error, and 24 of that tool's 38 tests pass: 14 of 28 comparisons, its 4 error tests, and 6 inputs that aren't R4. Of the other 14 comparisons, 12 need `cryptoHash`, and 2 have inputs that aren't valid R4.
-- [x] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references.
-  It adds one crate, `sha2`, only to the anonymizer. HMAC is written by hand, about 15 lines.
+- [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by [rules](spec.md#anonymizer), such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
+  Done when what it can't follow is an error, and every test of that tool passes that has valid R4 and needs no `cryptoHash`.
+- [x] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references. It adds the crate `sha2`, only to the anonymizer.
   Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
-- [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](test-stand.md#anonymizer) and running since stage 21, against Microsoft's pinned and hashed [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases).
-  On Windows and Linux, all 26 comparisons pass and the 730 official examples agree or are settled. An unsettled difference fails CI.
-  Done when 26 of the tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
-  Also when every difference between both tools on the test files is settled.
-- [ ] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `poc/anonymizer/tools.txt`. The later proofs of concept use it too.
-  Built and tested: it refuses a wrong `Host` or `Origin`, loads nothing from the Internet, and runs only tools of that file. In a browser, both tools gave the same result on its example, which has no hashes. Left: a rule with `cryptoHash` in that example.
-  Done when a browser shows both tools on that example, with the same hashes.
+- [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](test-stand.md#anonymizer), also in CI.
+  Done when 26 of its 28 comparisons give the expected JSON, its 4 error tests give an error, and every other difference is settled. The inputs of the other two aren't valid R4, so `parse` must reject them.
+- [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `poc/anonymizer/tools.txt`. The later proofs of concept use it too.
+  Done when a browser shows both tools on its example, with the same hashes.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It needs the FHIRPath subset under [Later](#later), so that is built first. Views with only plain paths, such as `name.family`, don't need it.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
