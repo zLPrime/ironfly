@@ -17,6 +17,7 @@ using System.Text.RegularExpressions;
 var settled = new HashSet<string>
 {
     // Not valid R4: `communication` repeats, so it is an array. https://hl7.org/fhir/R4/patient.html
+    // This hides a gap: Ironfly already stops at the rules, as its `generalize` only takes integers, not `en-US` to `en`.
     "generalize-patient-config patient-generalize ironfly",
     // A time without a zone: https://hl7.org/fhir/R4/datatypes.html#dateTime
     "common-config patient-special-content ironfly",

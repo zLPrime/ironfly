@@ -173,6 +173,7 @@ microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -
 `dotnet run tests/anonymizer.cs` runs each, and the [web page](spec.md#web-page) shows one beside Ironfly. The program also downloads Microsoft's tool, so run it before the page.
 
 - **Microsoft's own tests,** 38 with R4 rules, pinned to a commit: the result must be the expected one, or an error where they expect one. The inputs of two aren't valid R4, so Ironfly must refuse them.
+  One of them, `patient-generalize`, hides a gap: Ironfly already stops at its rules, which turn text such as `en-US` into `en`. Its [`generalize`](spec.md#anonymizer) only takes integers.
 - **The official examples,** except definitions such as a ValueSet: with Microsoft's sample rules, both must give the same result.
 - **Time:** for many files in one run. For one, the start of the program would take most of it, so that time says little.
 
@@ -190,6 +191,12 @@ It settles three differences for every example, because R4 allows both or the ot
 - **It changes what no rule names:** spaces around text, and how `meta.lastUpdated` is written.
 - **Without a key** it takes a random one, so its results change with each run. Ironfly reports the missing key.
 - **It doesn't know a choice by its name in JSON,** such as `Observation.valueQuantity`. Ironfly does.
+- **It hashes two odd references differently,** though neither tool leaks the id:
+
+  | Reference | Microsoft's tool | Ironfly |
+  |---|---|---|
+  | `urn:uuid:` or `urn:oid:`, with nothing after it | The hash of the whole text | `urn:uuid:6d6c…`, so the prefix stays |
+  | `http://x.org\fhir/Patient/23`, with a backslash before the type | `http://x.org\fhir/Patient/c846…` | The hash of the whole text |
 
 `cargo test` covers the rest offline: `anonymizer/tests/` has the rules, the command line and the page.
 

@@ -501,7 +501,7 @@ A name R4 doesn't have, such as `Patient.nmae`, matches nothing, as in Microsoft
 | `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
 | `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`, in hex: see [Hashing](#hashing) |
 | `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it |
-| `generalize` | Compares an integer: `"cases": { "$this>=0 and $this<20": "20" }`. `otherValues` is `redact` or `keep` |
+| `generalize` | Compares an integer: `"cases": { "$this>=0 and $this<20": "20" }`. `otherValues` is `redact` or `keep`. Microsoft's tool also takes text and dates, such as `en-US` to `en`. Here, such a rule is an error |
 
 | Parameter | What `redact` leaves |
 |---|---|
