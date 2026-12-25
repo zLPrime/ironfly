@@ -80,7 +80,7 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
   - [x] The generator adds the required value sets R4 doesn't list, such as MIME types.
   - [x] `validate_with`.
   - [ ] A suite that compares with the validator, run by hand, as it needs the network.
-  - [ ] README: an example.
+  - [x] README: an example.
 
 ## Later
 
