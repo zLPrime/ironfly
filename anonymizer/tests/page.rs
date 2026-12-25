@@ -222,7 +222,6 @@ fn shows_what_ironfly_makes_of_it() {
         ]
     );
     assert_eq!(lines.last().unwrap(), "}");
-    assert!(answer["ironfly"]["milliseconds"].as_f64().unwrap() < 1000.0);
     assert!(answer["tool"].is_null() && answer["differences"].is_null());
 
     let answer = page.run("", RULES, r#"{"resourceType":"Patient","active":1}"#);

@@ -45,16 +45,14 @@ impl Tools {
         self.tools.iter().map(|(name, _)| name.as_str()).collect()
     }
 
-    /// What the tool makes of `input`, or what it says is wrong, and the time that its process took.
-    pub fn run(&self, name: &str, rules: &str, input: &str) -> (Result<String, String>, Duration) {
+    /// What the tool makes of `input`, or what it says is wrong.
+    pub fn run(&self, name: &str, rules: &str, input: &str) -> Result<String, String> {
         let Some((_, command)) = self.tools.iter().find(|(n, _)| n == name) else {
-            return (Err(format!("no tool {name}")), Duration::ZERO);
+            return Err(format!("no tool {name}"));
         };
         let number = self.runs.fetch_add(1, Ordering::Relaxed);
         let folder = Folder(self.folder.join(number.to_string()));
-        let mut time = Duration::ZERO;
-        let result = run(command, &folder.0, rules, input, &mut time);
-        (result, time)
+        run(command, &folder.0, rules, input)
     }
 }
 
@@ -69,13 +67,7 @@ impl Drop for Folder {
     }
 }
 
-fn run(
-    command: &str,
-    folder: &Path,
-    rules: &str,
-    input: &str,
-    time: &mut Duration,
-) -> Result<String, String> {
+fn run(command: &str, folder: &Path, rules: &str, input: &str) -> Result<String, String> {
     let failed = |e: io::Error| format!("{}: {e}", folder.display());
     let [from, to, rules_file, log] =
         ["in", "out", "rules.json", "log.txt"].map(|n| folder.join(n));
@@ -114,7 +106,6 @@ fn run(
         }
         thread::sleep(Duration::from_millis(2));
     };
-    *time = start.elapsed();
     match fs::read_to_string(to.join("input.json")) {
         Ok(output) if status.success() => Ok(output),
         _ => {

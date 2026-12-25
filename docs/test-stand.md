@@ -174,7 +174,7 @@ microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -
 
 - **Microsoft's own tests,** 38 with R4 rules, pinned to a commit: the result must be the expected one, or an error where they expect one. The inputs of two aren't valid R4, so Ironfly must refuse them.
 - **The official examples,** except definitions such as a ValueSet: with Microsoft's sample rules, both must give the same result.
-- **Time:** for one file, and for many in one run, as a program also needs time to start.
+- **Time:** for many files in one run. For one, the start of the program would take most of it, so that time says little.
 
 It settles three differences for every example, because R4 allows both or the other tool's isn't valid: spaces around text, which Microsoft's tool removes, an instant written `+00:00` for `Z`, and an extension that lost its `url`.
 

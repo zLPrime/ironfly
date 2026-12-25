@@ -19,7 +19,7 @@ use std::{
     process::ExitCode,
     sync::Arc,
     thread,
-    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+    time::{SystemTime, UNIX_EPOCH},
 };
 use tools::Tools;
 
@@ -95,15 +95,13 @@ fn run(body: &str, tools: &Tools) -> Option<Value> {
 
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let today = now.unwrap_or_default().as_secs() / 86_400;
-    let start = Instant::now();
     let ours = Rules::new(rules).and_then(|rules| rules.anonymize(input, today as i64));
-    let our_time = start.elapsed();
     if tool.is_empty() {
         let lines = ours.and_then(|o| compare(&o, &o).map_err(|e| vec![e]));
-        return Some(json!({"ironfly": shown(lines.map(|c| c.ours), our_time)}));
+        return Some(json!({"ironfly": shown(lines.map(|c| c.ours))}));
     }
 
-    let (theirs, their_time) = tools.run(tool, rules, input);
+    let theirs = tools.run(tool, rules, input);
     let alone = |json: &str| compare(json, json).map(|c| c.ours);
     let (ours, theirs, differences) = match (ours, theirs) {
         (Ok(ours), Ok(theirs)) => match compare(&ours, &theirs) {
@@ -115,20 +113,19 @@ fn run(body: &str, tools: &Tools) -> Option<Value> {
         (Err(ours), Err(theirs)) => (Err(ours), Err(theirs), 0),
     };
     Some(json!({
-        "ironfly": shown(ours, our_time),
-        "tool": shown(theirs.map_err(|e| vec![e]), their_time),
+        "ironfly": shown(ours),
+        "tool": shown(theirs.map_err(|e| vec![e])),
         "differences": differences,
     }))
 }
 
-fn shown(result: Result<Vec<Line>, Vec<String>>, time: Duration) -> Value {
-    let milliseconds = time.as_secs_f64() * 1000.0;
+fn shown(result: Result<Vec<Line>, Vec<String>>) -> Value {
     match result {
         Ok(lines) => {
             let line = |l: Line| json!({"text": l.text, "differs": l.differs});
             let lines: Vec<_> = lines.into_iter().map(line).collect();
-            json!({"milliseconds": milliseconds, "lines": lines})
+            json!({"lines": lines})
         }
-        Err(errors) => json!({"milliseconds": milliseconds, "errors": errors}),
+        Err(errors) => json!({"errors": errors}),
     }
 }

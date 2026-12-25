@@ -147,8 +147,6 @@ Parallel.ForEach(tests.Index(), new() { MaxDegreeOfParallelism = 4 }, numbered =
 });
 findings.Sort((a, b) => string.CompareOrdinal(a.File, b.File));
 
-// One file, then many in one run, to compare more than the start of a program.
-var one = tools.ToDictionary(tool => tool.Name, tool => Run(tool, Path.Combine(work, "test-0"), "common-config").Time);
 // Not the definitions, such as a ValueSet, or a Bundle of them: they are no data of patients, and take most of the time.
 string[] definitions = ["StructureDefinition", "ValueSet", "CodeSystem", "ConceptMap", "Questionnaire", "OperationDefinition", "SearchParameter"];
 // In four parts: the first runs alone, to be timed, and then the others at once.
@@ -190,7 +188,6 @@ foreach (var file in files.Order(StringComparer.Ordinal))
 var exitCode = Check.Report(findings, settled);
 Console.WriteLine($"\n{"",-24}{string.Concat(tools.Select(t => $"{t.Name,12}"))}");
 Row($"{tests.Length} tests passed", t => $"{passed[t]}");
-Row("One file", t => $"{one[t].TotalMilliseconds:N0} ms");
 Row($"{Directory.GetFiles(parts[0]).Length} files in one run", t => $"{first[t].Time.TotalSeconds:N1} s");
 Row($"Errors in {files.Count} files", t => $"{files.Count - many[t].Count}");
 return exitCode;

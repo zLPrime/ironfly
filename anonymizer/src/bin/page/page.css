@@ -1,7 +1,6 @@
 :root {
   color-scheme: light dark;
   --line: light-dark(#d0d3d9, #3b3f46);
-  --quiet: light-dark(#5c6370, #a3a9b5);
   --differs: light-dark(#ffe2a8, #5c4310);
   --error: light-dark(#a3161c, #ff9a94);
 }
@@ -10,7 +9,6 @@ body { display: flex; flex-direction: column; height: 100vh; margin: 0; padding:
 header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 24px; margin-bottom: 8px; }
 h1 { margin: 0; font-size: 18px; }
 h2 { margin: 0 0 4px; font-size: 15px; }
-small { color: var(--quiet); font-weight: normal; }
 #summary { margin: 0; font-weight: 600; }
 main { display: grid; flex: 1; grid-auto-columns: minmax(0, 1fr); grid-auto-flow: column; gap: 12px; min-height: 0; }
 section { display: flex; flex-direction: column; min-height: 0; }

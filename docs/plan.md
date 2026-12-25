@@ -83,7 +83,7 @@ Each is a crate of its own, so `ironfly` keeps its only dependency. Their tests 
 **Interactive:** each has a local web page, such as at `http://127.0.0.1:8080`. Change a rule or the input, and the result changes:
 
 ```text
-Rules                         Input                       Ironfly, 2 ms     Microsoft, 900 ms
+Rules                         Input                       Ironfly           Microsoft
 nodesByType('HumanName')      "name": [{                  "name": [{        "name": [{
   redact                        "family": "Chalmers" }]     ...               ...
                                                           Same result
@@ -100,10 +100,10 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
 microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {output} -c {rules}
 ```
 
-- **On the page:** choose a tool to see its result beside Ironfly's, with every difference and both times. The page can only name a tool from the file, never send a command.
+- **On the page:** choose a tool to see its result beside Ironfly's, with every difference. The page can only name a tool from the file, never send a command.
 - **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
   A difference is settled, as with Firely and the validator.
-- **A fair time:** a tool that starts anew for each file, as Microsoft's does on .NET, mostly shows its start. So the test stand also times many files in one run.
+- **A fair time:** a tool that starts anew for each file, as Microsoft's does on .NET, mostly shows its start. So only the test stand gives times, for many files in one run.
 
 - [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by rules, such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
   Done when [the spec](spec.md#anonymizer) describes the rules, every method but `cryptoHash` works, what it can't follow is an error, and 24 of that tool's 38 tests pass: 14 of 28 comparisons, its 4 error tests, and 6 inputs that aren't R4. Of the other 14 comparisons, 12 need `cryptoHash`, and 2 have inputs that aren't valid R4.

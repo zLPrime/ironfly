@@ -552,7 +552,7 @@ anonymizes each `.json` file of a folder. The options are those of Microsoft's t
 cargo run --release --bin page   # then open http://127.0.0.1:8080
 ```
 
-shows the rules, the input, Ironfly's result and that of another tool side by side, with the time each took and the lines that differ marked. It runs again after each change. A button hides the rules, which still apply, to leave more room for the rest.
+shows the rules, the input, Ironfly's result and that of another tool side by side, with the lines that differ marked. It runs again after each change. A button hides the rules, which still apply, to leave more room for the rest.
 
 - **The other tools** are those of `anonymizer/tools.txt`, one command each: see the [test stand](test-stand.md#anonymizer). The page can only name one, never send a command.
 - **Only for this computer:** it listens on `127.0.0.1`, loads nothing from elsewhere, and refuses a request whose `Host` or `Origin` isn't its own, so another website can't use it.

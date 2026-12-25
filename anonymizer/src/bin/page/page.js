@@ -28,9 +28,6 @@ function show(id, result) {
   at(id).classList.remove("old");
 }
 
-const time = ({ milliseconds: ms }) =>
-  ms < 10 ? `${ms.toPrecision(2)} ms` : `${Math.round(ms).toLocaleString("en")} ms`;
-
 function summary({ ironfly, tool, differences }) {
   if (ironfly.errors && tool.errors) return "Both give an error";
   if (ironfly.errors || tool.errors) return `Only ${ironfly.errors ? "Ironfly" : at("tool").value} gives an error`;
@@ -51,7 +48,6 @@ async function changed() {
     const answer = await run("");
     if (change !== changes) return;
     show("ironfly", answer.ironfly);
-    at("ironfly-time").textContent = time(answer.ironfly);
   } catch (error) {
     if (change === changes) at("summary").textContent = `No answer: ${error.message}`;
   }
@@ -69,8 +65,6 @@ async function compare() {
     if (change !== changes) return;
     show("ironfly", answer.ironfly);
     show("tool-result", answer.tool);
-    at("ironfly-time").textContent = time(answer.ironfly);
-    at("tool-time").textContent = time(answer.tool);
     at("summary").textContent = summary(answer);
   } catch (error) {
     if (change === changes) at("summary").textContent = `No answer: ${error.message}`;
