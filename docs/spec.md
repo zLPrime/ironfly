@@ -550,7 +550,7 @@ anonymizes each `.json` file of a folder. The options are those of Microsoft's t
 cargo run --release --bin page   # then open http://127.0.0.1:8080
 ```
 
-shows the rules, the input, Ironfly's result and Microsoft's side by side, with the lines that differ marked and counted. It runs again after each change. The rules can be hidden, which leaves their space to the rest.
+shows the rules, the input, Ironfly's result and Microsoft's side by side, with the lines that differ marked and counted. It runs again after each change. The rules can be hidden, which leaves a narrow strip to show them again.
 
 - **The other tool** is the first of `poc/anonymizer/tools.txt`: see the [test stand](test-stand.md#anonymizer). The page can only name it, never send a command.
   If it runs for over 30 seconds, it is stopped, and the page says so.

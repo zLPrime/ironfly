@@ -10,9 +10,7 @@
   details[open]::details-content { flex: 1; display: flex; }
   h2, summary { height: 28px; margin: 0; font-size: 15px; font-weight: bold; white-space: nowrap; }
   summary { cursor: pointer; }
-  /* Hidden, the rules are only a title, on the line of the next one. */
-  details:not([open]) { position: absolute; }
-  details:not([open]) + section h2 { padding-left: 5em; }
+  details:not([open]) summary { height: 100%; writing-mode: vertical-rl; }
   #tool { text-transform: capitalize; }
   #summary { margin-left: 8px; font-weight: normal; }
   textarea, pre {
