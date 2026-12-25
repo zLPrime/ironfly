@@ -58,14 +58,14 @@ assert_eq!(birth_date.value().unwrap().year, 1974);
 
 ## Errors
 
-The parser reports every error at once, and never repairs or drops input. It returns a resource or errors, never both. [docs/spec.md](docs/spec.md) lists the categories.
+The parser reports every error at once, and never repairs or drops input. It returns a resource or errors, never both. `validate` then checks required elements, references and the codes R4 lists. `validate_with` also asks your function about the rest, such as LOINC's: it can call a terminology server. [docs/spec.md](docs/spec.md) lists the categories.
 
 ```rust
-let json = r#"{"resourceType":"Patient","active":"yes","birthDate":"yesterday"}"#;
-let errors = ironfly::parse(json).unwrap_err();
-assert_eq!(errors.len(), 2);
+let errors = ironfly::parse(r#"{"resourceType":"Patient","active":"yes","birthDate":"yesterday"}"#).unwrap_err();
 assert_eq!(errors[1].category, ironfly::Category::InvalidPrimitive);
 assert_eq!(errors[1].path, "Patient.birthDate");
+let binary = ironfly::parse(r#"{"resourceType":"Binary","contentType":"png"}"#).unwrap(); // `validate` accepts it.
+assert!(binary.validate_with(|question| ironfly::Answer::Invalid(format!("no {}", question.code))).is_err());
 ```
 
 ## Limits
@@ -89,7 +89,7 @@ ironfly-typed = { path = "../ironfly/typed" } # Only for the typed classes
 
 ```sh
 cargo test                      # Every case, offline
-dotnet run tests/report.cs      # Every suite but Synthea and fuzzing, with a line for each; about 15 minutes; needs .NET 10 and Java 17
+dotnet run tests/report.cs      # Every suite but Synthea, fuzzing and terminology, with a line for each; about 15 minutes; needs .NET 10 and Java 17
 ```
 
 The validator uses the Java whose path you pass after `--`, else one unpacked into `target/validator/java`, else the one on your `PATH`. Java 17 or later is needed: java.com still offers Java 8. [docs/test-stand.md](docs/test-stand.md) explains the cases, each suite's own command and [the fuzzer](docs/test-stand.md#fuzzing).

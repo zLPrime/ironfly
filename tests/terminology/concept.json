@@ -1,0 +1,14 @@
+{
+  "resourceType": "MolecularSequence",
+  "coordinateSystem": 0,
+  "structureVariant": [
+    {
+      "variantType": {
+        "coding": [
+          {"system": "http://loinc.org", "code": "29463-7"},
+          {"system": "http://loinc.org", "code": "LA6692-3"}
+        ]
+      }
+    }
+  ]
+}

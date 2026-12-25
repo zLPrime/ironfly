@@ -50,6 +50,15 @@ Observation
   http://hl7.org/fhir/observation-status  registered preliminary final amended corrected cancelled entered-in-error unknown
 ```
 
+A value set whose codes R4 doesn't list has its URL instead, and the code system that R4 names:
+
+```text
+(mimetypes)  http://hl7.org/fhir/ValueSet/mimetypes
+  urn:ietf:bcp:13
+```
+
+`code(mimetypes|xml|json|ttl)` allows three more codes. R4 says so in the comment of [`CapabilityStatement.format`](https://hl7.org/fhir/R4/capabilitystatement-definitions.html#CapabilityStatement.format) and `Signature.targetFormat`.
+
 ## Scope
 
 - **Resources:** every R4 resource, alone or nested, as in `contained` or `Bundle.entry.resource`.
@@ -63,7 +72,7 @@ Observation
 | A nested resource | Parsed as the type its own `resourceType` names |
 
 **Out of scope:** XML, REST, following references.
-**Later** ([plan](plan.md), phase 6): terminology, FHIRPath, profile validation, patch.
+**Later** ([plan](plan.md#later)): FHIRPath, profile validation, patch.
 
 ## Behaviour
 
@@ -237,8 +246,96 @@ is `INVALID_REFERENCE Observation.subject`: only a Patient, Group, Device or Loc
 - **A `code` with only an extension** has no code to check, so it is fine.
 - **A `CodeableConcept`,** such as `Condition.clinicalStatus`, needs a `coding` with a `system` and `code` of the value set. Others may stand beside it, but only a `text` or an extension isn't enough.
 - **Abstract codes** only group others, so they are left out: `question` as a `Questionnaire.item.type`.
-- **Not checked,** as R4 doesn't list their codes: MIME types, currencies, UCUM units, and LOINC's `LL379-9` for `MolecularSequence.structureVariant.variantType`.
+- **Only [`validate_with`](#terminology) checks,** as R4 doesn't list their codes: MIME types, currencies, UCUM units, and LOINC's `LL379-9` for `MolecularSequence.structureVariant.variantType`.
 - **Not checked either:** bindings that aren't required, such as that of `Patient.maritalStatus`.
+
+### Terminology
+
+```json
+"code": { "coding": [{ "system": "http://loinc.org", "code": "29463-8" }] }
+```
+
+LOINC has `29463-7`, but no `29463-8`. R4 doesn't list LOINC's codes, so `validate` can't know. `validate_with` also asks a function you write:
+
+```rust
+observation.validate()                    // Ok
+observation.validate_with(|question| {    // Err: Observation.code.coding[0] INVALID_CODE
+    ask_my_server(question)
+})
+```
+
+Ironfly never calls a network itself. The function can ask tx.fhir.org, Ontoserver or a local table.
+
+```rust
+impl Resource {
+    fn validate_with(&self, check: impl FnMut(&Question) -> Answer) -> Result<(), Vec<Error>>; // Also all that validate reports
+}
+
+/// Is this code in this code system, or in this value set?
+#[derive(Clone, Debug, PartialEq, Eq, Hash)]
+pub struct Question {
+    pub value_set: Option<String>,    // http://hl7.org/fhir/ValueSet/mimetypes
+    pub system: String,               // http://loinc.org
+    pub version: Option<String>,      // 2.62, from Coding.version
+    pub code: String,                 // 29463-8
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Answer {
+    Valid,
+    Invalid(String),                  // Why, for the error's message
+    Unknown,                          // The server doesn't know the system. Not for one that failed
+}
+```
+
+The fields are the parameters of a server's [`ValueSet/$validate-code`](https://hl7.org/fhir/R4/valueset-operation-validate-code.html), or without a value set, of [`CodeSystem/$validate-code`](https://hl7.org/fhir/R4/codesystem-operation-validate-code.html).
+
+**What it asks**
+
+| In the JSON | Question |
+|---|---|
+| A `Coding` anywhere, with a `system` and `code` | Is the code in the system? Not about a code R4 lists for that system, whatever the `version`: `active` of `condition-clinical` |
+| A `Quantity` with a `system` and `code`, such as `[lb_av]` of UCUM | The same |
+| A `code` whose required value set R4 doesn't list: `"contentType": "png"` | Is it in `mimetypes`? The `system` is the one the value set names, `urn:ietf:bcp:13`. Not about a code R4 allows beside it, such as `json` as a `CapabilityStatement.format` |
+| A `CodeableConcept` with such a value set: `variantType`, and three units | For each `coding`: is it in the value set? One must be |
+
+**What it reports**
+
+- **`Invalid`** is `INVALID_CODE`.
+- **`Unknown`** is `UNCHECKED_CODE`, so `Ok` means that every code asked about is right. Real files have codes no server knows, such as a hospital's own. To accept those, skip that category.
+- **A `CodeableConcept` outside its value set** is one error, `INVALID_CODE`. Its codings aren't reported too.
+
+**When the server fails**
+
+`Unknown` is only for a code system the server doesn't know. If it also meant a failure, who skips `UNCHECKED_CODE` would accept every code while the server is down. So keep the failure, and look at it first:
+
+```rust
+let mut failure = None;
+let result = observation.validate_with(|question| {
+    ask_my_server(question).unwrap_or_else(|error| { failure = Some(error); Answer::Unknown })
+});
+if let Some(error) = failure { return Err(error); } // `result` means nothing then.
+```
+
+**Many codes at once**
+
+The function is called for each code, also for one it has seen. Synthea's 557 Bundles have 2,487,311 questions, but only 1,230 different ones; the Bundle with the most has 107,486, and 335 different ones. So collect them first, ask in one batch, async if you like, then validate:
+
+```rust
+let mut questions = HashSet::new();
+let _ = bundle.validate_with(|q| { questions.insert(q.clone()); Answer::Unknown });
+let answers: HashMap<Question, Answer> = ask_my_server_all(questions).await?;
+bundle.validate_with(|q| answers.get(q).cloned().unwrap_or(Answer::Unknown))
+```
+
+This works because the questions never depend on the answers.
+
+**Not checked**
+
+- **A `Coding` without a `system`:** nothing says what its code means.
+- **`display`:** a wrong one doesn't change what the code means.
+- **Bindings that aren't required:** whether an [extensible](https://hl7.org/fhir/R4/terminologies.html#extensible) value set has a code that fits better is for people to judge. Its codings are still asked about.
+- **The upper limit of a binding that isn't required,** such as any BCP 47 language for `Patient.communication.language`. R4 [does require it](https://hl7.org/fhir/R4/extension-elementdefinition-maxvalueset.html), so it is a gap, left for profile validation.
 
 ## Typed classes
 
@@ -397,6 +494,7 @@ Edits have one more:
 | `MISSING_ELEMENT` | No `status` on Observation |
 | `INVALID_REFERENCE` | A Medication as the `subject` of an Observation |
 | `INVALID_CODE` | `"gender": "M"` |
+| `UNCHECKED_CODE` | A hospital's own code, which the server [`validate_with`](#terminology) asks doesn't know |
 
 ## Limits
 

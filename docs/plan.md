@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** no stage is in progress. Phase 5 is done, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** no stage is in progress. Phase 6 is done, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -68,14 +68,20 @@ Checks that need only the official R4 definitions, run by `validate`: no FHIRPat
   `validate` reports `"reference": "Medication/1"` where only Patient or Group is allowed, when `reference` or `type` tells the type, and `"gender": "M"`.
   Done when each kind of reference and each such binding has a case, and every difference with Firely and the validator is settled.
 
-## Phase 6: Later
+## Phase 6: Terminology
 
-Planned after phase 5, in this order, because each needs the one before.
+Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a terminology server the user chooses.
 
-1. **Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver, for code systems R4 doesn't define in full, such as LOINC and SNOMED CT.
-2. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
-3. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
-4. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
+- [x] **20. Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. `validate_with` asks it about each code that `validate` can't check. The team reviews the API before it is built.
+  Done when each kind of question and answer has a case, `cargo test` stays offline, and every difference with the validator on the official examples, both using tx.fhir.org, is settled.
+
+## Later
+
+Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
+
+1. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
+2. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
+3. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
 
 ## Proposals
 
@@ -111,6 +117,8 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | A resource or errors, never both | A partial resource would drop input |
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
 | `validate` doesn't follow a reference, not even to `#m1` | Its text or `type` mostly tells the type, and following them is out of scope |
+| `validate_with` takes a function, not a trait | It can ask any server or table. As questions don't depend on the answers, they can be collected and asked in one batch |
+| A code nobody could check is an error, `UNCHECKED_CODE` | `Ok` must mean that every code asked about is right. Who accepts local codes skips that category |
 | Typed classes wrap the generic tree, in their own crate | One parser, writer and set of checks, no resource names in `src/`, and generic users don't compile them |
 | `build.rs` writes the classes from `r4.txt`; they aren't committed | About 130,000 lines, which could fall behind `r4.txt` |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |

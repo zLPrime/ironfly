@@ -47,6 +47,11 @@ harness = false
 name = "mutations"
 harness = false
 
+# `tests/terminology.cs` gives it arguments.
+[[test]]
+name = "terminology"
+harness = false
+
 [[bench]]
 name = "speed"
 harness = false

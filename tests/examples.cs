@@ -85,6 +85,8 @@ async Task<int> RoundTripAll(string url, string sha256, string name, string insi
     var files = Directory.GetFiles(folder, "*.json")
         .Order(StringComparer.Ordinal)
         .Select(path => Path.GetFileName(path))
+        // Four at a time, as Synthea's have 1.1 GB. Its largest needs much memory.
+        .AsParallel().AsOrdered().WithDegreeOfParallelism(4)
         .Select(file => (file, Findings(file)))
         .ToList();
     return Check.Report(files, settled);

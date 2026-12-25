@@ -1,0 +1,11 @@
+{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {"coding": [{"system": "http://loinc.org", "code": "29463-7"}]},
+  "referenceRange": [
+    {
+      "low": {"value": 1, "unit": "kg", "system": "http://unitsofmeasure.org", "code": "kg"},
+      "high": {"value": 2, "unit": "kg", "system": "http://unitsofmeasure.org", "code": "kilos"}
+    }
+  ]
+}

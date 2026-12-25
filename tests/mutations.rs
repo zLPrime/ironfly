@@ -7,7 +7,7 @@
 #![allow(clippy::indexing_slicing, clippy::string_slice, clippy::unwrap_used)]
 
 use ironfly::Element;
-use meta::{Definition, Type};
+use meta::{Definition, Type, ValueSet};
 use serde_json::{from_str, value::RawValue};
 use std::{
     collections::{BTreeMap, HashSet},
@@ -118,7 +118,9 @@ fn definitions() -> Vec<Mutant> {
         for definition in &types[type_name].elements {
             let path = [path.as_slice(), &[definition]].concat();
             let name = definition.type_name;
-            let systems = meta::code_systems(definition.allowed);
+            let value_set = meta::value_set(definition.allowed);
+            // Those of an open one, such as MIME types, are for `validate_with`.
+            let listed = value_set.filter(|v| v.url.is_none());
             if name == "Reference" && !definition.allowed.is_empty() {
                 let allowed: Vec<_> = definition.allowed.split('|').collect();
                 let (wrong, _) = names.iter().find(|(n, _)| !allowed.contains(n)).unwrap();
@@ -127,7 +129,7 @@ fn definitions() -> Vec<Mutant> {
                 targets.extend(right.map(|r| holding(resource, &path, &r)));
                 let wrong = reference(wrong);
                 mutants.push(wrong_value("wrong-target", resource, &path, &wrong));
-            } else if !systems.is_empty() {
+            } else if let Some(ValueSet { systems, .. }) = listed {
                 let value = |system: &str, code: &str| match name {
                     "code" => format!(r#""{code}""#),
                     _ => format!(r#"{{"coding":[{{"system":"{system}","code":"{code}"}}]}}"#),

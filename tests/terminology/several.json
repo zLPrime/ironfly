@@ -1,0 +1,11 @@
+{
+  "resourceType": "Observation",
+  "code": {
+    "coding": [
+      {"system": "http://loinc.org", "code": "29463-8"},
+      {"system": "http://hospital.example/codes", "code": "W1"}
+    ]
+  },
+  "subject": {"reference": "Medication/1", "identifier": {"use": "mine"}},
+  "valueQuantity": {"value": 75.5, "unit": "kg", "system": "http://unitsofmeasure.org", "code": "kilos"}
+}

@@ -1,6 +1,9 @@
 //! Reads `meta/r4.txt`.
 
-use std::{collections::HashMap, sync::LazyLock};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::LazyLock,
+};
 
 /// Each type, then each value set, which starts with a `(`.
 const R4: &str = include_str!("../meta/r4.txt");
@@ -29,7 +32,8 @@ pub struct Definition {
     /// Its minimum is 1.
     pub is_required: bool,
     pub type_name: &'static str,
-    /// Such as `Patient|Group` in `Reference(Patient|Group)`, or a value set as in `code(administrative-gender)`. Or empty.
+    /// Such as `Patient|Group` in `Reference(Patient|Group)`, or a value set as in `code(administrative-gender)`.
+    /// Codes after it are allowed too, as in `code(mimetypes|xml|json|ttl)`. Or empty.
     pub allowed: &'static str,
 }
 
@@ -38,21 +42,44 @@ pub fn find(type_name: &str) -> Option<&'static Type> {
     TYPES.get(type_name)
 }
 
-/// The codes of a value set, such as `administrative-gender`, after the URL of each code system.
-pub fn code_systems(value_set: &str) -> &'static [Vec<&'static str>] {
-    static VALUE_SETS: LazyLock<HashMap<&str, Vec<Vec<&str>>>> = LazyLock::new(load_value_sets);
-    VALUE_SETS.get(value_set).map_or(&[], |systems| systems)
+pub struct ValueSet {
+    /// Only if R4 doesn't list its codes, such as `http://hl7.org/fhir/ValueSet/mimetypes`.
+    pub url: Option<&'static str>,
+    /// The URL of each code system, then its codes, if R4 lists them.
+    pub systems: Vec<Vec<&'static str>>,
 }
 
-fn load_value_sets() -> HashMap<&'static str, Vec<Vec<&'static str>>> {
-    let mut value_sets: HashMap<&str, Vec<Vec<&str>>> = HashMap::new();
+pub fn value_set(name: &str) -> Option<&'static ValueSet> {
+    static VALUE_SETS: LazyLock<HashMap<&str, ValueSet>> = LazyLock::new(load_value_sets);
+    VALUE_SETS.get(name)
+}
+
+pub fn lists(system: &str, code: &str) -> bool {
+    static CODES: LazyLock<HashSet<(&str, &str)>> = LazyLock::new(|| {
+        let mut all = HashSet::new();
+        for words in load_value_sets().into_values().flat_map(|v| v.systems) {
+            if let Some((system, codes)) = words.split_first() {
+                all.extend(codes.iter().map(|code| (*system, *code)));
+            }
+        }
+        all
+    });
+    CODES.contains(&(system, code))
+}
+
+fn load_value_sets() -> HashMap<&'static str, ValueSet> {
+    let mut value_sets: HashMap<&str, ValueSet> = HashMap::new();
     let mut current = "";
     for line in R4.lines().skip_while(|l| !l.starts_with('(')) {
         if line.starts_with(' ') {
-            let words = line.split_whitespace().collect();
-            value_sets.entry(current).or_default().push(words);
-        } else {
-            current = line.trim_matches(['(', ')']);
+            if let Some(value_set) = value_sets.get_mut(current) {
+                value_set.systems.push(line.split_whitespace().collect());
+            }
+        } else if let Some((name, url)) = line.trim_start_matches('(').split_once(')') {
+            current = name;
+            let url = Some(url.trim()).filter(|u| !u.is_empty());
+            let systems = Vec::new();
+            value_sets.insert(name, ValueSet { url, systems });
         }
     }
     value_sets

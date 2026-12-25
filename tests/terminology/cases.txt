@@ -1,0 +1,32 @@
+# What `validate_with` reports, given the answers in codes.txt. See docs/test-stand.md.
+# file | expect | source | checks
+# "A symbol in syntax defined by the system": https://hl7.org/fhir/R4/datatypes-definitions.html#Coding.code
+# "To be conformant, codes in this element SHALL be from the specified value set": https://hl7.org/fhir/R4/terminologies.html#required
+valid.json | ok | R4 Datatypes | a Coding, a Quantity and a MIME type
+coding.json | INVALID_CODE Observation.code.coding[0] | R4 Datatypes | a code LOINC doesn't have
+coding-second.json | INVALID_CODE Observation.code.coding[1] | R4 Datatypes | each coding is asked about, beside a right one too
+coding-in-choice.json | INVALID_CODE Observation.component[0].value[x].coding[0] | R4 Datatypes | in a choice of an item
+coding-in-extension.json | INVALID_CODE Patient.birthDate.extension[0].value[x] | R4 Extensibility | a Coding alone, in an extension of a primitive
+coding-in-nested-resources.json | INVALID_CODE Bundle.entry[0].resource.contained[0].code.coding[0] | R4 Bundle | in a resource contained in an entry
+coding-unknown-system.json | UNCHECKED_CODE Observation.code.coding[1] | Our spec | a hospital's own code
+coding-no-system.json | ok | R4 Datatypes | without a system, a code has no known meaning
+coding-no-code.json | ok | R4 Datatypes | no code to ask about
+coding-listed.json | ok | Our spec | R4 lists these codes, so nobody is asked, though codes.txt doesn't know their systems
+coding-not-listed.json | INVALID_CODE Patient.maritalStatus.coding[0] | R4 Datatypes | R4 lists other codes of the system, but not this one
+coding-not-required.json | INVALID_CODE Patient.maritalStatus.coding[0] | R4 Terminologies | whatever the binding, the code must be in its system
+quantity.json | INVALID_CODE Observation.value[x] | R4 Datatypes | a unit UCUM doesn't have
+quantity-no-system.json | ok | R4 Datatypes | only a unit for people
+quantity-in-range.json | INVALID_CODE Observation.referenceRange[0].high | R4 Datatypes | inside another type
+duration.json | INVALID_CODE Encounter.length | R4 Datatypes | a type based on Quantity
+mime-type.json | INVALID_CODE Patient.photo[1].contentType | R4 Terminologies | a code whose value set R4 doesn't list
+mime-type-only-extension.json | ok | R4 Extensibility | no code to ask about
+format.json | INVALID_CODE CapabilityStatement.format[4] | R4 CapabilityStatement | "xml", "json" and "ttl" are allowed too: https://hl7.org/fhir/R4/capabilitystatement-definitions.html#CapabilityStatement.format
+signature-format.json | INVALID_CODE Bundle.signature.sigFormat | R4 Datatypes | the same, but only for targetFormat
+currency.json | INVALID_CODE Invoice.totalNet.currency | R4 Terminologies | another such value set
+concept.json | ok | R4 Terminologies | one coding of the value set is enough
+concept-outside.json | INVALID_CODE MolecularSequence.structureVariant[0].variantType | R4 Terminologies | a LOINC code, but not of the value set
+concept-not-a-code.json | INVALID_CODE MolecularSequence.structureVariant[0].variantType | Our spec | one error, though LOINC doesn't have the code either
+concept-text.json | INVALID_CODE MolecularSequence.structureVariant[0].variantType | R4 Terminologies | text is no substitute for the code
+concept-other-system.json | UNCHECKED_CODE MolecularSequence.structureVariant[0].variantType.coding[1] | Our spec | in the value set, beside a hospital's own code
+concept-listed.json | INVALID_CODE Condition.clinicalStatus | Our spec | one error too, where R4 lists the value set
+several.json | MISSING_ELEMENT Observation.status, INVALID_CODE Observation.code.coding[0], UNCHECKED_CODE Observation.code.coding[1], INVALID_REFERENCE Observation.subject, INVALID_CODE Observation.subject.identifier.use, INVALID_CODE Observation.value[x] | Our spec | with the errors of validate, in order

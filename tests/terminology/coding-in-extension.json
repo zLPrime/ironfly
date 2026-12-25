@@ -1,0 +1,12 @@
+{
+  "resourceType": "Patient",
+  "birthDate": "1974-12-25",
+  "_birthDate": {
+    "extension": [
+      {
+        "url": "http://example.org/x",
+        "valueCoding": {"system": "http://loinc.org", "code": "29463-8"}
+      }
+    ]
+  }
+}

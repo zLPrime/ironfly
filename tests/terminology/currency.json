@@ -1,0 +1,6 @@
+{
+  "resourceType": "Invoice",
+  "status": "issued",
+  "totalNet": {"value": 5, "currency": "EURO"},
+  "totalGross": {"value": 5, "currency": "EUR"}
+}
