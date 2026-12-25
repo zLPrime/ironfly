@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** no stage is in progress. Phase 6 is done, phase 7 is planned, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 21 is in progress. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -110,6 +110,15 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   Compared with Microsoft's own [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases), pinned and hashed. The page comes with this stage, for the later ones to follow.
   Done when 26 of that tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
   Also when the page shows both tools on an example, and every difference between them on the test files is settled.
+  - [x] Spec: [Anonymizer](spec.md#anonymizer).
+  - [ ] The crate: rules, their paths, `keep` and `redact`, and the security labels.
+  - [ ] `dateShift`, and the parts of dates, ages and postal codes that `redact` can leave.
+  - [ ] `substitute`, `generalize` and `processingErrors`.
+  - [ ] The command line.
+  - [ ] The tools file and the comparison with Microsoft's tool.
+  - [ ] The page.
+  - [ ] `cryptoHash`, once its crates are approved.
+  - [ ] Settle every difference.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It needs the FHIRPath subset under [Later](#later), so that is built first. Views with only plain paths, such as `name.family`, don't need it.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.

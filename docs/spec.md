@@ -444,6 +444,73 @@ The crate's `build.rs` writes them each time `r4.txt` changes, before the compil
 The file is the same each time, byte for byte, and isn't committed.
 The seven primitive classes, `New`, `Edit` and `Many` are written by hand. `cargo doc --open -p ironfly-typed` shows the classes.
 
+## Anonymizer
+
+A separate crate, `ironfly-anonymizer` in `anonymizer/`, removes personal data by the rules of [Microsoft's tool](https://github.com/microsoft/Tools-for-Health-Data-Anonymization):
+
+```json
+{
+  "fhirPathRules": [
+    { "path": "nodesByType('HumanName').use", "method": "keep" },
+    { "path": "nodesByType('HumanName')", "method": "redact" },
+    { "path": "nodesByType('date')", "method": "dateShift" }
+  ],
+  "parameters": { "dateShiftKey": "123" }
+}
+```
+
+```text
+"name": [{ "use": "official", "family": "Chalmers" }]   ->   "name": [{ "use": "official" }]
+"birthDate": "2000-01-01"                               ->   "birthDate": "2000-02-11"
+```
+
+Its library takes text and gives text, without files, network, processes or a clock. The command line and the web page only call it.
+
+```rust
+let rules = Rules::new(rules_json)?;                     // Err: every rule it can't follow
+let anonymous = rules.anonymize(patient_json, today)?;   // `today` in days since 1970-01-01, to know who is over 89
+
+impl Rules {
+    fn new(json: &str) -> Result<Rules, Vec<String>>;
+    fn anonymize(&self, json: &str, today: i64) -> Result<String, Vec<String>>;
+}
+```
+
+- **The first rule that matches an element decides,** also for everything inside it. Later rules skip it.
+- **Each nested resource** is anonymized on its own, as `Patient.name` also means the Patients in a Bundle.
+- **An element left empty** is removed, and so is an extension left without its `url` or value, which R4 [doesn't allow](https://hl7.org/fhir/R4/extensibility.html#Extension).
+- **`meta.security`** of each resource, except contained ones, tells what was done to it, such as `REDACTED`.
+- **The result is parsed again,** so it is valid R4, or an error: `redact` never leaves a broken resource.
+
+**What it can't follow is an error,** never ignored: ignoring a rule would leak what it hides. So only these work:
+
+| Path | Matches |
+|---|---|
+| `Patient`, `Resource` | Each Patient, or each resource |
+| `Patient.contact.name`, `Resource.id` | That element. `Observation.value` is the choice `value[x]`, of any type |
+| `nodesByType('HumanName')`, also after `Patient.` | Every element of that type, except those of nested resources |
+| `.where(city='KeepTest')`, `.where(id.exists())` | Only those with this text, or with this element |
+
+A name R4 doesn't have, such as `Patient.nmae`, matches nothing, as in Microsoft's tool: its own sample rules have some. So check the result.
+
+| Method | What it does |
+|---|---|
+| `keep` | Nothing |
+| `redact` | Removes the value. It leaves a part if the parameters below say so |
+| `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
+| `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`, in hex. In `Reference.reference` only of the id: `Patient/23` becomes `Patient/c846…`, like that Patient's own hashed id |
+| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it |
+| `generalize` | Compares an integer: `"cases": { "$this>=0 and $this<20": "20" }`. `otherValues` is `redact` or `keep` |
+
+| Parameter | What `redact` leaves |
+|---|---|
+| `enablePartialDatesForRedact` | The year of a `date` or `dateTime`, unless over 89 years ago. Never of an `instant`, which needs a time |
+| `enablePartialAgesForRedact` | An `Age` up to 89 |
+| `enablePartialZipCodesForRedact` | The first three characters of a `postalCode`, made for US ZIP codes, unless in `restrictedZipCodeTabulationAreas`. Every other digit becomes 0, but letters stay |
+
+- **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
+- **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
+
 ## Errors
 
 The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both.
