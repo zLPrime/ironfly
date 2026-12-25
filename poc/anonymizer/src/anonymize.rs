@@ -1,254 +1,171 @@
-//! Applies the rules to a resource.
+//! Applies the rules to a resource: finds the elements each one matches, then changes or removes them.
 
 use crate::{
-    Rules, date, hash, lines,
-    node::Node,
-    rules::{Method, Rule},
-    substitute::substitute,
+    date::{self, Date},
+    lines,
+    methods::{Done, substitute},
+    path::{around, is_in},
+    rules::{Method, Rules},
 };
-use std::collections::BTreeSet;
+use ironfly::{Element, Error, Input, Object, Resource};
+use std::collections::{BTreeSet, HashSet};
 
-/// What was done to a resource. In the order of its labels.
-#[derive(Clone, Copy, PartialEq, Eq, PartialOrd, Ord)]
-enum Label {
-    Redacted,
-    Abstracted,
-    Hashed,
-    Perturbed,
-    Substituted,
-    Generalized,
+impl Rules {
+    /// The resource without what the rules remove, or what is wrong.
+    /// `today` is the number of days since 1970-01-01. It tells who is over 89.
+    pub fn anonymize(&self, json: &str, today: i64) -> Result<String, String> {
+        let mut resource = ironfly::parse(json).map_err(lines)?;
+        let today = date::add((1970, 1, 1), today);
+        let done = match self.apply(&mut resource, None, today) {
+            Err(_) if self.skips_errors => {
+                resource = Resource::new(resource.resource_type()).map_err(lines)?;
+                BTreeSet::from([Done::Redacted])
+            }
+            result => result?,
+        };
+        label(&mut resource, &done)?;
+        Ok(resource.to_json())
+    }
+
+    /// Applies every rule to one resource, then to those inside it. `outer_id` is the id of the outermost, unless this is it.
+    fn apply(
+        &self,
+        resource: &mut Resource,
+        outer_id: Option<&str>,
+        today: Date,
+    ) -> Result<BTreeSet<Done>, String> {
+        let mut done = BTreeSet::new();
+        // Paths, such as `name[0]`. The first rule that matches an element decides, also for everything inside it.
+        let mut decided = HashSet::new();
+        // Removed after all rules, as `name[1]` would become `name[0]`.
+        let mut redacted = HashSet::new();
+        for rule in &self.rules {
+            if !rule.path.is_for(resource.resource_type()) {
+                continue;
+            }
+            // An earlier rule can have changed it.
+            let own_id = id(resource).filter(|_| !redacted.contains("id"));
+            let id = outer_id.or(own_id.as_deref()).unwrap_or_default();
+            let days = date::shift_days(id, &self.date_shift_key);
+
+            let elements = resource.walk();
+            let found = rule.path.find(&elements, &redacted)?;
+            if found.is_empty() {
+                continue;
+            }
+            let mut changes = Vec::new();
+            if let Method::Substitute(new) = &rule.method {
+                changes = substitute(new, &elements, &found, &decided, &redacted)?;
+            } else {
+                for (path, element) in &elements {
+                    if is_in(&found, path)
+                        && !is_in(&decided, path)
+                        && let Some((new, what)) =
+                            self.change(&rule.method, path, element, &elements, days, today)?
+                    {
+                        changes.push((path.clone(), new.map(Input::from), what));
+                    }
+                }
+            }
+            for (path, new, what) in changes {
+                match new {
+                    Some(new) => set(resource, &path, new).map_err(lines)?,
+                    None => drop(redacted.insert(path)),
+                }
+                done.insert(what);
+            }
+            decided.extend(found);
+        }
+        remove(resource, &redacted)?;
+
+        let own_id = id(resource).unwrap_or_default();
+        let id = outer_id.unwrap_or(&own_id);
+        let elements = resource.walk().into_iter();
+        let nested = elements.filter_map(|(path, e)| Some((path, e.resource()?.clone())));
+        for (path, mut inner) in nested.collect::<Vec<_>>() {
+            let inner_done = self.apply(&mut inner, Some(id), today)?;
+            // A contained resource can't have a `meta.security`: https://hl7.org/fhir/R4/domainresource.html#invs
+            if !path.starts_with("contained[") {
+                label(&mut inner, &inner_done)?;
+            }
+            resource.set(&path, inner).map_err(lines)?;
+            done.extend(inner_done);
+        }
+        Ok(done)
+    }
 }
 
-impl Label {
-    /// The labels of Microsoft's tool.
-    fn coding(self) -> String {
-        let (code, display) = match self {
-            Label::Redacted => ("REDACTED", "redacted"),
-            Label::Abstracted => ("ABSTRED", "abstracted"),
-            // Misspelled in the code system: https://hl7.org/fhir/R4/v3/ObservationValue/cs.html
-            Label::Hashed => ("CRYTOHASH", "cryptographic hash function"),
-            Label::Perturbed => (
+fn id(resource: &Resource) -> Option<String> {
+    Some(resource.get("id")?.text()?.into_owned())
+}
+
+/// Sets a value. If a list is too short, because `replaceWith` has fewer items than an earlier rule kept, adds it.
+fn set(resource: &mut Resource, path: &str, new: Input) -> Result<(), Vec<Error>> {
+    let list = path.strip_suffix(']').and_then(|p| p.rsplit_once('['));
+    match (resource.set(path, new.clone()), list) {
+        (Err(errors), Some((list, _))) => resource.add(list, new).map_err(|_| errors),
+        (result, _) => result,
+    }
+}
+
+/// Removes these values, from the last to the first, so that the indexes in the other paths stay right.
+fn remove(resource: &mut Resource, paths: &HashSet<String>) -> Result<(), String> {
+    let elements = resource.walk().into_iter().rev();
+    let paths: Vec<_> = elements
+        .map(|(path, _)| path)
+        .filter(|p| paths.contains(p))
+        .collect();
+    let mut last = "nothing";
+    for path in &paths {
+        if around(path).any(|p| p == last) {
+            continue; // It went with what is around it.
+        }
+        last = path;
+        let mut result = resource.remove_value(path);
+        // R4 allows no empty element, nor an extension without its url or value. Then what is around it goes too.
+        while let (Err(_), Some((outer, _))) = (&result, last.rsplit_once('.')) {
+            last = outer;
+            result = resource.remove(outer);
+        }
+        result.map_err(lines)?;
+    }
+    Ok(())
+}
+
+/// Adds what was done to `meta.security`.
+fn label(resource: &mut Resource, done: &BTreeSet<Done>) -> Result<(), String> {
+    for what in done {
+        let (code, display) = match what {
+            Done::Redacted => ("REDACTED", "redacted"),
+            Done::Abstracted => ("ABSTRED", "abstracted"),
+            Done::Hashed => ("CRYTOHASH", "cryptographic hash function"),
+            Done::Perturbed => (
                 "PERTURBED",
                 "exact value is replaced with another exact value",
             ),
-            Label::Substituted => (
+            Done::Substituted => (
                 "SUBSTITUTED",
                 "exact value is replaced with a predefined value",
             ),
-            Label::Generalized => (
+            Done::Generalized => (
                 "GENERALIZED",
                 "exact value is replaced with a general value",
             ),
         };
-        // The last three aren't in any code system.
-        let system = match self < Label::Perturbed {
-            true => r#""system":"http://terminology.hl7.org/CodeSystem/v3-ObservationValue","#,
-            false => "",
-        };
-        format!(r#"{{{system}"code":"{code}","display":"{display}"}}"#)
-    }
-}
-
-struct Context<'a> {
-    /// Of the outermost resource, as the rules so far left it.
-    id: &'a str,
-    today: i64,
-}
-
-impl Rules {
-    /// The resource without what the rules remove, or every error in it.
-    /// `today` is the number of days since 1970-01-01. It tells who is over 89.
-    pub fn anonymize(&self, json: &str, today: i64) -> Result<String, Vec<String>> {
-        let mut root = Node::new(&ironfly::parse(json).map_err(lines)?);
-        match self.apply_all(&mut root, today) {
-            Err(_) if self.skips_errors => {
-                root.children.clear();
-                let labels = BTreeSet::from([Label::Redacted]);
-                add_labels(&mut root, &labels).map_err(|why| vec![why])?;
-                Ok(root.to_json())
-            }
-            result => result,
+        let is_same = |c: &Element| c.get("code").and_then(Element::text).as_deref() == Some(code);
+        let meta = resource.get("meta");
+        if meta.is_some_and(|meta| meta.all("security").any(is_same)) {
+            continue;
         }
-    }
-
-    fn apply_all(&self, root: &mut Node, today: i64) -> Result<String, Vec<String>> {
-        self.resource(root, None, today).map_err(|why| vec![why])?;
-        root.remove_empty();
-        // A rule can leave what isn't R4, such as a `rank` of 0.
-        let result = ironfly::parse(&root.to_json()).map_err(lines)?;
-        Ok(result.to_json())
-    }
-
-    /// `outer_id` is the `id` of the outermost resource, unless this is it.
-    fn resource(
-        &self,
-        resource: &mut Node,
-        outer_id: Option<&str>,
-        today: i64,
-    ) -> Result<BTreeSet<Label>, String> {
-        let mut labels = BTreeSet::new();
-        for rule in &self.rules {
-            // An earlier rule can have changed it.
-            let id = outer_id.map_or_else(|| resource.id(), Into::into);
-            let context = Context { id: &id, today };
-            let act = &mut |node: &mut Node| self.decide(node, rule, &context, &mut labels);
-            rule.path.visit(resource, act)?;
+        let mut coding = Object::new().with("code", code).with("display", display);
+        // The others aren't in it: https://hl7.org/fhir/R4/v3/ObservationValue/cs.html
+        if *what < Done::Perturbed {
+            coding = coding.with(
+                "system",
+                "http://terminology.hl7.org/CodeSystem/v3-ObservationValue",
+            );
         }
-        let id = outer_id.map_or_else(|| resource.id(), Into::into);
-        self.nested(resource, &Context { id: &id, today }, &mut labels)?;
-        if resource.name != "contained" && !labels.is_empty() {
-            add_labels(resource, &labels)?;
-        }
-        Ok(labels)
-    }
-
-    /// Finds the resources inside `node`. What was done to them was also done to the one around them.
-    fn nested(
-        &self,
-        node: &mut Node,
-        context: &Context,
-        labels: &mut BTreeSet<Label>,
-    ) -> Result<(), String> {
-        for child in &mut node.children {
-            match child.is_resource {
-                true => labels.extend(self.resource(child, Some(context.id), context.today)?),
-                false => self.nested(child, context, labels)?,
-            }
-        }
-        Ok(())
-    }
-
-    /// Applies the rule to an element and what is inside it, unless an earlier one did.
-    fn decide(
-        &self,
-        node: &mut Node,
-        rule: &Rule,
-        context: &Context,
-        labels: &mut BTreeSet<Label>,
-    ) -> Result<(), String> {
-        if node.is_decided {
-            return Ok(());
-        }
-        node.is_decided = true;
-        labels.extend(self.apply(node, &rule.method, context)?);
-        for child in node.children.iter_mut().filter(|c| !c.is_resource) {
-            self.decide(child, rule, context, labels)?;
-        }
-        Ok(())
-    }
-
-    fn apply(
-        &self,
-        node: &mut Node,
-        method: &Method,
-        context: &Context,
-    ) -> Result<Option<Label>, String> {
-        let type_name = node.type_name.as_str();
-        match (method, node.value.take()) {
-            (Method::Substitute(json), _) => {
-                let new = Node::of_type(type_name, json);
-                let new = new.map_err(|e| format!("replaceWith doesn't fit a {type_name}: {e}"))?;
-                substitute(node, &new);
-                Ok(Some(Label::Substituted))
-            }
-            (Method::Generalize { .. }, _)
-                if !["integer", "positiveInt", "unsignedInt"].contains(&type_name) =>
-            {
-                let why = "generalize only works on integers, not on a";
-                Err(format!("{why} {type_name}"))
-            }
-            (_, None) => Ok(None),
-            (
-                Method::Generalize {
-                    cases,
-                    keeps_others,
-                },
-                Some(value),
-            ) => {
-                let number = value.parse().map_err(|_| "not an integer")?;
-                node.value = match cases.iter().find(|c| c.holds(number)) {
-                    Some(case) => Some(case.result.to_string()),
-                    None => keeps_others.then_some(value),
-                };
-                Ok(Some(Label::Generalized))
-            }
-            (Method::Redact, Some(value)) => Ok(Some(self.redact(node, value, context))),
-            (Method::DateShift, Some(value))
-                if ["date", "dateTime", "instant"].contains(&type_name) =>
-            {
-                let days = date::shift_days(context.id, &self.parameters.date_shift_key);
-                node.value = date::shift(&value, days, context.today);
-                match node.value {
-                    Some(_) => Ok(Some(Label::Perturbed)),
-                    None => Ok(Some(self.redact(node, value, context))),
-                }
-            }
-            (Method::CryptoHash, Some(_)) if !node.is_text() => Err(format!(
-                "cryptoHash only works on text, not on a {type_name}"
-            )),
-            (Method::CryptoHash, Some(value)) => {
-                let key = &self.parameters.crypto_hash_key;
-                let is_reference = node.parent_type == "Reference" && node.name == "reference";
-                node.value = Some(match is_reference {
-                    true => hash::reference(&value, key),
-                    false => hash::hmac(key.as_bytes(), value.as_bytes()),
-                });
-                Ok(Some(Label::Hashed))
-            }
-            (Method::Keep | Method::DateShift, value) => {
-                node.value = value;
-                Ok(None)
-            }
-        }
-    }
-
-    /// Leaves nothing of a value, or the part of it that the parameters allow.
-    fn redact(&self, node: &mut Node, value: String, context: &Context) -> Label {
-        let parameters = &self.parameters;
-        match node.type_name.as_str() {
-            // Not an instant, which needs a time: https://hl7.org/fhir/R4/datatypes.html#instant
-            "date" | "dateTime" if parameters.leaves_years => {
-                node.value = date::year(&value, context.today);
-            }
-            "decimal" if parameters.leaves_ages && node.parent_type == "Age" => {
-                node.value = Some(value).filter(|v| v.parse().is_ok_and(|age: f64| age <= 89.0));
-            }
-            _ if parameters.leaves_zip_codes && node.name == "postalCode" => {
-                let restricted = &parameters.restricted_zip_codes;
-                let start = match restricted.iter().any(|r| value.starts_with(r)) {
-                    true => 0,
-                    false => 3,
-                };
-                let hide = |(i, c): (usize, char)| match i >= start && c.is_numeric() {
-                    true => '0',
-                    false => c,
-                };
-                node.value = Some(value.chars().enumerate().map(hide).collect());
-                return Label::Abstracted;
-            }
-            _ => {}
-        }
-        Label::Redacted
-    }
-}
-
-fn add_labels(resource: &mut Node, labels: &BTreeSet<Label>) -> Result<(), String> {
-    let codings: Vec<_> = labels.iter().map(|label| label.coding()).collect();
-    let new = Node::of_type(
-        "Meta",
-        &format!(r#"{{"security":[{}]}}"#, codings.join(",")),
-    )?;
-    let Some(meta) = resource.children.iter_mut().find(|c| c.name == "meta") else {
-        let name = "meta".into();
-        resource.children.push(Node { name, ..new });
-        return Ok(());
-    };
-    for coding in new.children {
-        let json = coding.to_json();
-        let is_same = |c: &Node| c.name == "security" && c.to_json() == json;
-        if !meta.children.iter().any(is_same) {
-            meta.children.push(coding);
-        }
+        resource.add("meta.security", coding).map_err(lines)?;
     }
     Ok(())
 }

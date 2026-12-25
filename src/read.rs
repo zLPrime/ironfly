@@ -85,11 +85,6 @@ impl Element {
         self.type_name
     }
 
-    /// Whether R4 allows several, so that JSON has an array, even for one: `given`, but not `family`.
-    pub fn repeats(&self) -> bool {
-        self.definition.repeats
-    }
-
     /// A primitive's value: `75.50`, `true`, `1974-12`, or a string without JSON escapes.
     /// `None` for an item with only metadata, such as a `null` in `given` filled by `_given`.
     pub fn text(&self) -> Option<Cow<'_, str>> {

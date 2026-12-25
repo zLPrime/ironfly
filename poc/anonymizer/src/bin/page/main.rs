@@ -96,6 +96,7 @@ fn run(body: &str, tools: &Tools) -> Option<Value> {
     let now = SystemTime::now().duration_since(UNIX_EPOCH);
     let today = now.unwrap_or_default().as_secs() / 86_400;
     let ours = Rules::new(rules).and_then(|rules| rules.anonymize(input, today as i64));
+    let ours = ours.map_err(|e| vec![e]);
     if tool.is_empty() {
         let lines = ours.and_then(|o| compare(&o, &o).map_err(|e| vec![e]));
         return Some(json!({"ironfly": shown(lines.map(|c| c.ours))}));

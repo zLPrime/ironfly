@@ -102,7 +102,7 @@ fn says_what_is_wrong_before_it_writes_anything() {
         (&["-i", "in", "-o", "out", "-c", "none.json"], "none.json: "),
         (
             &["-i", "in", "-o", "out", "-c", "wrong.json"],
-            "wrong.json: fhirPathRules[0]: method encrypt isn't supported",
+            "wrong.json: {\"method\":\"encrypt\"",
         ),
         (&["-i", "none", "-o", "out", "-c", "rules.json"], "none: "),
         (

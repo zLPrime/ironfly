@@ -62,10 +62,7 @@ fn start() -> Result<(Rules, Vec<PathBuf>, PathBuf), Vec<String>> {
         move |e: std::io::Error| vec![format!("{path}: {e}")]
     };
     let text = fs::read_to_string(path).map_err(failed(path))?;
-    let rules = Rules::new(&text).map_err(|errors| {
-        let lines = errors.iter().map(|e| format!("{path}: {e}"));
-        lines.collect::<Vec<_>>()
-    })?;
+    let rules = Rules::new(&text).map_err(|e| vec![format!("{path}: {e}")])?;
     let mut files = Vec::new();
     for entry in fs::read_dir(input).map_err(failed(input))? {
         let file = entry.map_err(failed(input))?.path();
@@ -88,7 +85,7 @@ fn start() -> Result<(Rules, Vec<PathBuf>, PathBuf), Vec<String>> {
 fn anonymize(rules: &Rules, from: &Path, to: &Path, today: i64) -> Result<(), Vec<String>> {
     let failed = |e: std::io::Error| vec![e.to_string()];
     let text = fs::read_to_string(from).map_err(failed)?;
-    let text = rules.anonymize(&text, today)?;
+    let text = rules.anonymize(&text, today).map_err(|e| vec![e])?;
     // Fails if the file exists, such as when both folders are the same.
     let mut file = File::create_new(to).map_err(failed)?;
     file.write_all(text.as_bytes()).map_err(failed)

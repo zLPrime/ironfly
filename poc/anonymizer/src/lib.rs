@@ -11,28 +11,19 @@
 //! ```
 //!
 //! It only takes and gives text: files, processes and the clock are for the programs that use it.
-//! `docs/spec.md` lists the rules it knows. One it doesn't is an error.
+//! Start with `anonymize.rs`. `docs/spec.md` lists the rules it knows. One it doesn't is an error.
 
 mod anonymize;
 mod date;
-mod generalize;
 mod hash;
-#[path = "../../../src/json.rs"]
-mod json; // Ironfly's own: it reports a duplicate key, of which `serde_json` would drop one.
-mod node;
+mod methods;
 mod path;
 mod rules;
-mod substitute;
 
 pub use rules::Rules;
 
-use ironfly::{Category, Error};
-
-/// Such as `INVALID_TYPE Patient.active: not a boolean`.
-fn lines(errors: Vec<Error>) -> Vec<String> {
-    let line = |e: Error| match e.path.as_str() {
-        "" => format!("{}: {}", e.category, e.message),
-        path => format!("{} {path}: {}", e.category, e.message),
-    };
-    errors.into_iter().map(line).collect()
+/// Such as `INVALID_TYPE Patient.active: not a boolean`, one a line.
+fn lines(errors: Vec<ironfly::Error>) -> String {
+    let line = |e: &ironfly::Error| format!("{} {}: {}", e.category, e.path, e.message);
+    errors.iter().map(line).collect::<Vec<_>>().join("\n")
 }

@@ -32,7 +32,11 @@ impl Drop for Page {
 fn page(name: &str) -> Page {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     fs::create_dir_all(&folder).unwrap();
-    fs::write(folder.join("keep.json"), r#"{"fhirPathRules":[]}"#).unwrap();
+    fs::write(
+        folder.join("keep.json"),
+        r#"{"fhirPathRules":[{"path":"Patient","method":"keep"}]}"#,
+    )
+    .unwrap();
     // A command can't have spaces, but the path to this repository could.
     let program = folder.join("anonymize.exe");
     fs::copy(env!("CARGO_BIN_EXE_anonymize"), program).unwrap();
@@ -232,7 +236,7 @@ fn shows_what_ironfly_makes_of_it() {
     let answer = page.run("", &RULES.replace("redact", "encrypt"), PATIENT);
     assert_eq!(
         answer["ironfly"]["errors"],
-        json!(["fhirPathRules[0]: method encrypt isn't supported"])
+        json!([r#"{"method":"encrypt","path":"Patient.name"}: method isn't supported"#])
     );
 }
 
