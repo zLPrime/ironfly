@@ -106,7 +106,7 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
 - **A fair time:** a tool that starts anew for each file, as Microsoft's does on .NET, mostly shows its start. So the test stand also times many files in one run.
 
 - [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by rules, such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
-  Done when [the spec](spec.md#anonymizer) describes the rules, every method but `cryptoHash` works, what it can't follow is an error, and 24 of that tool's 38 tests pass. Of the other 14, 12 need `cryptoHash`, and 2 have inputs that aren't valid R4.
+  Done when [the spec](spec.md#anonymizer) describes the rules, every method but `cryptoHash` works, what it can't follow is an error, and 24 of that tool's 38 tests pass: 14 of 28 comparisons, its 4 error tests, and 6 inputs that aren't R4. Of the other 14 comparisons, 12 need `cryptoHash`, and 2 have inputs that aren't valid R4.
 - [ ] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references. `cryptoHashKey` is accepted but unused so far: it is needed once a rule hashes.
   It adds one crate, `sha2`, only to the anonymizer. HMAC is written by hand, about 15 lines.
   Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
@@ -114,8 +114,9 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   With `redact` in place of `cryptoHash`, the 730 agreed or were settled. Left: run it with hashing, settle what that brings, and see its new CI job pass on Linux.
   Done when 26 of the tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
   Also when every difference between both tools on the test files is settled.
-- [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `anonymizer/tools.txt`. The later proofs of concept use it too.
-  Done when it shows both tools on an example, and tests show that it refuses a wrong `Host` or `Origin`, loads nothing from the Internet, and runs only tools of that file.
+- [ ] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `anonymizer/tools.txt`. The later proofs of concept use it too.
+  Built and tested: it refuses a wrong `Host` or `Origin`, loads nothing from the Internet, and runs only tools of that file. In a browser, both tools gave the same result on its example, which has no hashes. Left: a rule with `cryptoHash` in that example. It needs stage 21a.
+  Done when a browser shows both tools on that example, with the same hashes.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It needs the FHIRPath subset under [Later](#later), so that is built first. Views with only plain paths, such as `name.family`, don't need it.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.

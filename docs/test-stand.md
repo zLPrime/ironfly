@@ -178,6 +178,11 @@ microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -
 
 It settles three differences for every example, because R4 allows both or the other tool's isn't valid: spaces around text, which Microsoft's tool removes, an instant written `+00:00` for `Z`, and an extension that lost its `url`.
 
+12 of the 28 comparisons with an expected result need [hashing](spec.md#hashing), always with the key `123`:
+
+- **`common-config`** hashes `Patient.id` and `Observation.subject`: `patient-basic`, `patient-null-date`, `contained-basic`, `bundle-basic` and `contained-in-bundle`. `common-no-partial-config` does too: `patient-no-partial`.
+- **`r4-configuration-sample`** hashes `Resource.id` and `nodesByType('Reference').reference`: the 6 in `R4OnlyResource/`, and every official example.
+
 **Microsoft's tool** is version 4.2.2, for .NET 6. `--roll-forward Major` runs it on .NET 10. Its odd ways, so that nobody has to read its source:
 
 - **One file it can't read ends the run,** with a crash and an exit code other than 0. So each test has a run of its own, and `stops` in `tests/anonymizer.cs` lists the examples left out, such as one with exponents.
