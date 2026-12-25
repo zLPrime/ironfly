@@ -50,6 +50,13 @@ Observation
   http://hl7.org/fhir/observation-status  registered preliminary final amended corrected cancelled entered-in-error unknown
 ```
 
+A value set whose codes R4 doesn't list has its URL instead, and the code system that R4 names:
+
+```text
+(mimetypes)  http://hl7.org/fhir/ValueSet/mimetypes
+  urn:ietf:bcp:13
+```
+
 ## Scope
 
 - **Resources:** every R4 resource, alone or nested, as in `contained` or `Bundle.entry.resource`.

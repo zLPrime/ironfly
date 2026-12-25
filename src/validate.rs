@@ -1,7 +1,8 @@
 //! Checks what R4 asks of a resource beyond what `parse` needs to read it.
 
 use crate::{
-    Category, Error, Resource, meta,
+    Category, Error, Resource,
+    meta::{self, ValueSet},
     model::{Element, Value},
     parser::{error, find_resource},
 };
@@ -118,10 +119,12 @@ fn type_in(reference: &str) -> Option<&str> {
 /// Of a CodeableConcept, "one of the Coding values SHALL be from the specified value set":
 /// https://hl7.org/fhir/R4/terminologies.html#required
 fn has_allowed_code(item: &Element) -> bool {
-    let systems = meta::code_systems(item.definition.allowed);
+    let value_set = meta::value_set(item.definition.allowed);
+    let Some(ValueSet { url: None, systems }) = value_set else {
+        return true;
+    };
     let has = |words: &[&str], code: &str| words.iter().skip(1).any(|c| *c == code);
     match item.type_name {
-        _ if systems.is_empty() => true,
         // With only an extension, there is no code to check.
         "code" => item
             .text()

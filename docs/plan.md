@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 20 waits for a review of its API. The proposal [Enums for codes](#enums-for-codes) waits for a decision too.
+**Now:** stage 20 is in progress. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -75,9 +75,9 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
 - [ ] **20. Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. `validate_with` asks it about each code that `validate` can't check. The team reviews the API before it is built.
   Done when each kind of question and answer has a case, `cargo test` stays offline, and every difference with the validator on the official examples, both using tx.fhir.org, is settled.
   - [x] Proposal: the API in the spec's [Terminology](spec.md#terminology) section.
-  - [ ] Review of the proposal.
+  - [x] Review of the proposal.
   - [ ] Usage tests and cases, with answers from a small file.
-  - [ ] The generator adds the required value sets R4 doesn't list, such as MIME types.
+  - [x] The generator adds the required value sets R4 doesn't list, such as MIME types.
   - [ ] `validate_with`.
   - [ ] A suite that compares with the validator, run by hand, as it needs the network.
   - [ ] README: an example.

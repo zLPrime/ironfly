@@ -57,6 +57,7 @@ var output = new StringBuilder("""
     # A choice, such as value[x], has several types.
     # A reference may point to the types in brackets, or to any without them.
     # A code must be of the value set in brackets. Those are at the end, each with its code systems and their codes.
+    # One with a URL has codes that R4 doesn't list, so only its code system follows, if R4 names one.
     # An element with @, such as @url, can't have metadata, such as _url.
     # A type with a dot, such as Patient.contact, is shown as its base type.
     # An abstract type, such as DomainResource, is only a base for others.
@@ -71,8 +72,9 @@ var types = definitions.Values
     .ToList();
 foreach (var type in types.OrderBy(t => Text("kind")(t) == "resource").ThenBy(Text("id"), StringComparer.Ordinal))
     Write(type);
-foreach (var (name, (_, systems)) in valueSets.Where(v => v.Value.Systems is not null))
-    output.Append($"({name})\n{string.Concat(systems!.Select(s => $"  {s}\n"))}\n");
+foreach (var (name, (url, systems)) in valueSets)
+    output.Append(systems is null ? $"({name})  {url}\n" : $"({name})\n")
+        .Append(string.Concat((systems ?? SystemNames(url)).Select(s => $"  {s}\n"))).Append('\n');
 File.WriteAllText(Path.Combine(folder, "r4.txt"), output.ToString());
 Console.WriteLine($"Wrote meta/r4.txt: {written.Count} types, {valueSets.Count(v => v.Value.Systems is not null)} value sets");
 Console.WriteLine($"R4 doesn't list the codes of {string.Join(", ", valueSets.Where(v => v.Value.Systems is null).Select(v => v.Key))}");
@@ -147,7 +149,7 @@ string Allowed(string type, JsonElement element)
     return targets is ["Resource"] ? "" : $"({string.Join('|', targets)})";
 }
 
-// The name of the value set its codes must be from, if R4 lists them.
+// The name of the value set its codes must be from.
 string? ValueSet(JsonElement element)
 {
     if (!element.TryGetProperty("binding", out var binding) || Text("strength")(binding) != "required") return null;
@@ -155,8 +157,12 @@ string? ValueSet(JsonElement element)
     var name = url.Split('/')[^1];
     if (!valueSets.TryGetValue(name, out var known)) valueSets[name] = known = (url, Systems(url));
     if (known.Url != url) throw new InvalidDataException($"Two value sets are called {name}: {url} and {known.Url}");
-    return known.Systems is null ? null : name;
+    return name;
 }
+
+// Such as `urn:ietf:bcp:13` for MIME types. None if R4 doesn't have the value set either, such as LOINC's `LL379-9`.
+List<string> SystemNames(string url) => !terminology.TryGetValue(url, out var valueSet) ? [] :
+    [.. valueSet.GetProperty("compose").GetProperty("include").EnumerateArray().Select(Text("system"))];
 
 // Such as `http://hl7.org/fhir/administrative-gender  male female other unknown` for each code system, or null if R4
 // doesn't have one, such as of MIME types.
