@@ -36,7 +36,8 @@ A FHIR R4 JSON parser and resource model in Rust.
 
 ## Commits
 
-- Commit to `main` after each finished step in the plan, without asking.
+- Use a new branch for each feature, from the latest remote `main`.
+- Commit to it after each finished step in the plan, without asking.
 - Ask before pushing.
 
 ## Conflicts
