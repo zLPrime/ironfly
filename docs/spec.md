@@ -512,6 +512,17 @@ A name R4 doesn't have, such as `Patient.nmae`, matches nothing, as in Microsoft
 - **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
 - **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
 
+### Command line
+
+```sh
+cargo run --release --bin anonymize -- -i patients -o anonymous -c rules.json
+```
+
+anonymizes each `.json` file of a folder. The options are those of Microsoft's tool, so either can take the other's place.
+
+- **An error in one file** doesn't stop the others. It gets no result, and the exit code is 1. It is 2 if nothing could start, such as with a wrong rule.
+- **No file is overwritten:** one that exists is an error. So an old result can't pass for a new one, and nobody loses the input by naming one folder twice.
+
 ## Errors
 
 The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both.
