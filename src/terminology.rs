@@ -26,7 +26,10 @@ pub enum Answer {
     Valid,
     /// It doesn't. The text says why, for the error's message.
     Invalid(String),
-    /// Nobody can tell, such as when the server doesn't know the code system, or didn't answer.
+    /// The server doesn't know the code system, such as a hospital's own.
+    ///
+    /// Not for a server that failed: who accepts unknown codes would then accept every code.
+    /// Keep the failure in a variable, and look at it after `validate_with`.
     Unknown,
 }
 

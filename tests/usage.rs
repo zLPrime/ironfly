@@ -451,6 +451,22 @@ fn gateway_rejects_codes_its_server_does_not_have() {
 }
 
 #[test]
+fn gateway_tells_a_failed_server_from_an_unknown_code() {
+    let ask_failing_server = |_: &Question| Err("timeout");
+    let mut failure = None;
+    let result = parse(CODES).validate_with(|question| {
+        ask_failing_server(question).unwrap_or_else(|error| {
+            failure = Some(error);
+            Answer::Unknown
+        })
+    });
+    // Skipping these, as for a hospital's own codes, would accept every code.
+    let errors = result.unwrap_err();
+    assert!(errors.iter().all(|e| e.category == Category::UncheckedCode));
+    assert_eq!(failure, Some("timeout"));
+}
+
+#[test]
 fn pipeline_asks_once_for_many_resources() {
     let resources = [parse(CODES), parse(CODES)];
 

@@ -87,7 +87,7 @@ pub enum Category {
     InvalidReference,
     /// `"gender": "M"`, or a code LOINC doesn't have.
     InvalidCode,
-    /// A code that [`Resource::validate_with`] got no answer about.
+    /// A hospital's own code: [`Resource::validate_with`] got [`Answer::Unknown`] about it.
     UncheckedCode,
 }
 

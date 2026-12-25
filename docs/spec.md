@@ -284,7 +284,7 @@ pub struct Question {
 pub enum Answer {
     Valid,
     Invalid(String),                  // Why, for the error's message
-    Unknown,                          // The server doesn't know the system, or didn't answer
+    Unknown,                          // The server doesn't know the system. Not for one that failed
 }
 ```
 
@@ -304,6 +304,18 @@ The fields are the parameters of a server's [`ValueSet/$validate-code`](https://
 - **`Invalid`** is `INVALID_CODE`.
 - **`Unknown`** is `UNCHECKED_CODE`, so `Ok` means that every code asked about is right. Real files have codes no server knows, such as a hospital's own. To accept those, skip that category.
 - **A `CodeableConcept` outside its value set** is one error, `INVALID_CODE`. Its codings aren't reported too.
+
+**When the server fails**
+
+`Unknown` is only for a code system the server doesn't know. If it also meant a failure, who skips `UNCHECKED_CODE` would accept every code while the server is down. So keep the failure, and look at it first:
+
+```rust
+let mut failure = None;
+let result = observation.validate_with(|question| {
+    ask_my_server(question).unwrap_or_else(|error| { failure = Some(error); Answer::Unknown })
+});
+if let Some(error) = failure { return Err(error); } // `result` means nothing then.
+```
 
 **Many codes at once**
 
