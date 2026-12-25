@@ -10,6 +10,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ironfly-anonymizer"
+version = "0.1.0"
+dependencies = [
+ "ironfly",
+ "serde_json",
+]
+
+[[package]]
 name = "ironfly-typed"
 version = "0.1.0"
 dependencies = [

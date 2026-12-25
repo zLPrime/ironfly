@@ -10,9 +10,9 @@ publish = false
 workspace = true
 
 [workspace]
-members = ["typed"]
-# So that `cargo test` and the like cover both.
-default-members = [".", "typed"]
+members = ["typed", "anonymizer"]
+# So that `cargo test` and the like cover all of them.
+default-members = [".", "typed", "anonymizer"]
 # Other checkouts can be there, such as the one of speed.yml.
 exclude = [".claude", "target"]
 

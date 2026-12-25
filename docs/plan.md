@@ -111,7 +111,7 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   Done when 26 of that tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
   Also when the page shows both tools on an example, and every difference between them on the test files is settled.
   - [x] Spec: [Anonymizer](spec.md#anonymizer).
-  - [ ] The crate: rules, their paths, `keep` and `redact`, and the security labels.
+  - [x] The crate: rules, their paths, `keep` and `redact`, and the security labels.
   - [ ] `dateShift`, and the parts of dates, ages and postal codes that `redact` can leave.
   - [ ] `substitute`, `generalize` and `processingErrors`.
   - [ ] The command line.
