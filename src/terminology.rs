@@ -34,7 +34,6 @@ pub enum Answer {
 }
 
 impl Question {
-    /// About a Coding or Quantity. `None` if its `system` or `code` is missing.
     pub(crate) fn about(element: &Element, value_set: Option<&str>) -> Option<Question> {
         let text = |name| {
             let text = element.get(name).and_then(Element::text);

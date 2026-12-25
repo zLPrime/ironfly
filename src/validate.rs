@@ -141,7 +141,6 @@ impl Checker<'_> {
         self.errors.push(error(category, path, &why));
     }
 
-    /// Whether its code is in its value set, if it has one.
     fn in_value_set(&mut self, item: &Element) -> Answer {
         let mut allowed = item.definition.allowed.split('|');
         let name = allowed.next().unwrap_or_default();
@@ -171,7 +170,6 @@ impl Checker<'_> {
         }
     }
 
-    /// Whether the code of a Coding or Quantity is in its code system. It doesn't ask about a code R4 lists.
     fn in_system(&mut self, item: &Element) -> Answer {
         // `ValueSet.expansion.contains` has a system and a code too, but is neither.
         let Some(ask) = self
@@ -253,7 +251,6 @@ fn type_in(reference: &str) -> Option<&str> {
     (is_server && find_resource(name, "").is_ok()).then_some(name)
 }
 
-/// Whether its code is in its value set, which R4 lists.
 /// Of a CodeableConcept, "one of the Coding values SHALL be from the specified value set":
 /// https://hl7.org/fhir/R4/terminologies.html#required
 fn has_listed_code(item: &Element, value_set: &ValueSet) -> bool {

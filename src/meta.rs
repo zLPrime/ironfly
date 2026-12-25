@@ -42,7 +42,6 @@ pub fn find(type_name: &str) -> Option<&'static Type> {
     TYPES.get(type_name)
 }
 
-/// Whose codes an element must have.
 pub struct ValueSet {
     /// Only if R4 doesn't list its codes, such as `http://hl7.org/fhir/ValueSet/mimetypes`.
     pub url: Option<&'static str>,
@@ -50,13 +49,11 @@ pub struct ValueSet {
     pub systems: Vec<Vec<&'static str>>,
 }
 
-/// By its name, such as `administrative-gender`.
 pub fn value_set(name: &str) -> Option<&'static ValueSet> {
     static VALUE_SETS: LazyLock<HashMap<&str, ValueSet>> = LazyLock::new(load_value_sets);
     VALUE_SETS.get(name)
 }
 
-/// Whether a value set lists this code of this code system, given by its URL.
 pub fn lists(system: &str, code: &str) -> bool {
     static CODES: LazyLock<HashSet<(&str, &str)>> = LazyLock::new(|| {
         let mut all = HashSet::new();
