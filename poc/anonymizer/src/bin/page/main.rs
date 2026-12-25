@@ -1,11 +1,11 @@
 //! A page to try rules on: `cargo run --release --bin page`, then open <http://127.0.0.1:8080>.
 //!
-//! It shows what Ironfly makes of a resource, beside what a tool of `anonymizer/tools.txt` does.
+//! It shows what Ironfly makes of a resource, beside what a tool of `poc/anonymizer/tools.txt` does.
 //! Another port and tools file can follow: `-- 8081 my-tools.txt`. It is only for this computer.
 
 mod compare;
 mod http;
-#[path = "../../../../src/json.rs"]
+#[path = "../../../../../src/json.rs"]
 mod json; // Ironfly's own: it keeps the order of properties and the text of numbers.
 mod tools;
 
@@ -26,7 +26,7 @@ use tools::Tools;
 fn main() -> ExitCode {
     let mut args = std::env::args().skip(1);
     let port = args.next().unwrap_or("8080".into());
-    let file = args.next().unwrap_or("anonymizer/tools.txt".into());
+    let file = args.next().unwrap_or("poc/anonymizer/tools.txt".into());
     match serve(&port, &file) {
         Ok(()) => ExitCode::SUCCESS,
         Err(error) => {

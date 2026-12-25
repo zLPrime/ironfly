@@ -447,7 +447,7 @@ The seven primitive classes, `New`, `Edit` and `Many` are written by hand. `carg
 
 ## Anonymizer
 
-A separate crate, `ironfly-anonymizer` in `anonymizer/`, removes personal data by the rules of [Microsoft's tool](https://github.com/microsoft/Tools-for-Health-Data-Anonymization):
+A separate crate, `ironfly-anonymizer` in `poc/anonymizer/`, removes personal data by the rules of [Microsoft's tool](https://github.com/microsoft/Tools-for-Health-Data-Anonymization):
 
 ```json
 {
@@ -555,7 +555,7 @@ cargo run --release --bin page   # then open http://127.0.0.1:8080
 
 shows the rules, the input, Ironfly's result and that of another tool side by side, with the lines that differ marked and counted. It runs again after each change. A strip at the left hides the rules, though they still apply, to leave more room for the rest.
 
-- **The other tools** are those of `anonymizer/tools.txt`, one command each: see the [test stand](test-stand.md#anonymizer). The page can only name one, never send a command.
+- **The other tools** are those of `poc/anonymizer/tools.txt`, one command each: see the [test stand](test-stand.md#anonymizer). The page can only name one, never send a command.
 - **Only for this computer:** it listens on `127.0.0.1`, loads nothing from elsewhere, and refuses a request whose `Host` or `Origin` isn't its own, so another website can't use it.
 - **Patient data** goes to a temporary folder while a tool reads it, and is deleted after the run.
 

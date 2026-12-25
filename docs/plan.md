@@ -78,7 +78,7 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
 ## Phase 7: Proofs of concept
 
 Programs that use Ironfly for a whole job, checked by the end-to-end tests of existing software.
-Each is a crate of its own, so `ironfly` keeps its only dependency. Their tests are downloaded, pinned and hashed, not committed.
+Each is a crate of its own in `poc/`, such as `poc/anonymizer/`, so `ironfly` keeps its only dependency. Stages 22 and 23 go there too. Their tests are downloaded, pinned and hashed, not committed.
 
 **Interactive:** each has a local web page, such as at `http://127.0.0.1:8080`. Change a rule or the input, and the result changes:
 
@@ -109,11 +109,11 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
 - [x] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references.
   It adds one crate, `sha2`, only to the anonymizer. HMAC is written by hand, about 15 lines.
   Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
-- [x] **21b. Comparison with Microsoft's tool.** `dotnet run tests/anonymizer.cs`, [described](test-stand.md#anonymizer) and running since stage 21, against Microsoft's pinned and hashed [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases).
+- [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](test-stand.md#anonymizer) and running since stage 21, against Microsoft's pinned and hashed [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases).
   On Windows and Linux, all 26 comparisons pass and the 730 official examples agree or are settled. An unsettled difference fails CI.
   Done when 26 of the tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
   Also when every difference between both tools on the test files is settled.
-- [ ] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `anonymizer/tools.txt`. The later proofs of concept use it too.
+- [ ] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `poc/anonymizer/tools.txt`. The later proofs of concept use it too.
   Built and tested: it refuses a wrong `Host` or `Origin`, loads nothing from the Internet, and runs only tools of that file. In a browser, both tools gave the same result on its example, which has no hashes. Left: a rule with `cryptoHash` in that example.
   Done when a browser shows both tools on that example, with the same hashes.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.

@@ -1,11 +1,11 @@
 #!/usr/bin/env dotnet
-// Compares the anonymizer with the tools of `anonymizer/tools.txt`: `dotnet run tests/anonymizer.cs`.
+// Compares the anonymizer with the tools of `poc/anonymizer/tools.txt`: `dotnet run poc/anonymizer/tests/compare.cs`.
 // Runs Microsoft's own tests through each, then the official R4 examples, and compares the results.
 // Downloads Microsoft's tool, its tests and the examples into target the first time, and checks their hash.
 // Prints UNSETTLED for a test that a tool fails, or a file the tools treat differently, unless it is settled below.
 
-#:include check.cs
-#:include suite.cs
+#:include ../../../tests/check.cs
+#:include ../../../tests/suite.cs
 #:property PublishAot=false
 
 using System.Diagnostics;
@@ -101,7 +101,7 @@ using (var cargo = Process.Start(new ProcessStartInfo("cargo", ["build", "--quie
 }
 // Ironfly first: the others are compared with it.
 List<(string Name, string Command)> tools = [("ironfly", "target/release/anonymize -i {input} -o {output} -c {rules}")];
-tools.AddRange(File.ReadLines(Path.Combine(root, "anonymizer/tools.txt"))
+tools.AddRange(File.ReadLines(Path.Combine(root, "poc/anonymizer/tools.txt"))
     .Where(line => line != "" && !line.StartsWith('#'))
     .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
     .Select(fields => (fields[0], fields[1])));

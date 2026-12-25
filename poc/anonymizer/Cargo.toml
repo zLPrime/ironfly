@@ -10,6 +10,6 @@ publish = false
 workspace = true
 
 [dependencies]
-ironfly = { path = ".." }
+ironfly = { path = "../.." }
 serde_json = { version = "1", features = ["raw_value"] }
 sha2 = { version = "0.11", default-features = false }

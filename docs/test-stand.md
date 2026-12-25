@@ -169,8 +169,8 @@ patient.active().set("yes")   // Must not compile
 microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -i {input} -o {output} -c {rules}
 ```
 
-`anonymizer/tools.txt` has a line for each tool to compare the [anonymizer](spec.md#anonymizer) with: its name, and its command. A new tool needs only a line, if it reads the same rules.
-`dotnet run tests/anonymizer.cs` runs each, and the [web page](spec.md#web-page) shows one beside Ironfly. The program also downloads Microsoft's tool, so run it before the page.
+`poc/anonymizer/tools.txt` has a line for each tool to compare the [anonymizer](spec.md#anonymizer) with: its name, and its command. A new tool needs only a line, if it reads the same rules.
+`dotnet run poc/anonymizer/tests/compare.cs` runs each, and the [web page](spec.md#web-page) shows one beside Ironfly. The program also downloads Microsoft's tool, so run it before the page.
 
 - **Microsoft's own tests,** 38 with R4 rules, pinned to a commit: the result must be the expected one, or an error where they expect one. The inputs of two aren't valid R4, so Ironfly must refuse them.
   One of them, `patient-generalize`, hides a gap: Ironfly already stops at its rules, which turn text such as `en-US` into `en`. Its [`generalize`](spec.md#anonymizer) only takes integers.
@@ -186,7 +186,7 @@ It settles three differences for every example, because R4 allows both or the ot
 
 **Microsoft's tool** is version 4.2.2, for .NET 6. `--roll-forward Major` runs it on .NET 10. Its odd ways, so that nobody has to read its source:
 
-- **One file it can't read ends the run,** with a crash and an exit code other than 0. So each test has a run of its own, and `stops` in `tests/anonymizer.cs` lists the examples left out, such as one with exponents.
+- **One file it can't read ends the run,** with a crash and an exit code other than 0. So each test has a run of its own, and `stops` in `poc/anonymizer/tests/compare.cs` lists the examples left out, such as one with exponents.
 - **It writes what isn't valid R4,** such as an extension without `url`, or a hash as a `birthDate`. Ironfly removes the first, and reports the second.
 - **It changes what no rule names:** spaces around text, and how `meta.lastUpdated` is written.
 - **Without a key** it takes a random one, so its results change with each run. Ironfly reports the missing key.
@@ -199,7 +199,7 @@ It settles three differences for every example, because R4 allows both or the ot
   | `http://x.org\fhir/Patient/23`, with a backslash before the type | `http://x.org\fhir/Patient/c846…` | The hash of the whole text |
   | `http://x.org/fhir/Patient/23/Observation/5`, with another type before | `http://x.org/fhir/Patient/23/Observation/bc49…` | The hash of the whole text |
 
-`cargo test` covers the rest offline: `anonymizer/tests/` has the rules, the command line and the page.
+`cargo test` covers the rest offline: `poc/anonymizer/tests/` has the rules, the command line and the page.
 
 ## Fuzzing
 

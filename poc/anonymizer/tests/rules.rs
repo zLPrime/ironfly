@@ -1,11 +1,11 @@
-//! What each rule does to a small resource. `tests/anonymizer.cs` runs Microsoft's own tests.
+//! What each rule does to a small resource. `poc/anonymizer/tests/compare.cs` runs Microsoft's own tests.
 
 #![allow(clippy::unwrap_used)]
 
 use ironfly_anonymizer::Rules;
 use same_json::same_json;
 
-#[path = "../../tests/same_json/mod.rs"]
+#[path = "../../../tests/same_json/mod.rs"]
 mod same_json;
 
 /// 2026-12-25.
