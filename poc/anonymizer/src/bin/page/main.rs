@@ -1,7 +1,7 @@
 //! A page to try rules on: `cargo run --release --bin page`, then open <http://127.0.0.1:8080>.
 //!
 //! It shows what Ironfly makes of a resource, beside what a tool of `poc/anonymizer/tools.txt` does.
-//! Another port and tools file can follow: `-- 8081 my-tools.txt`. It is only for this computer.
+//! Another port, tools file and time limit in seconds can follow: `-- 8081 my-tools.txt 60`. It is only for this computer.
 
 mod http;
 mod tools;
@@ -21,9 +21,11 @@ fn main() -> io::Result<()> {
     let mut args = std::env::args().skip(1);
     let port = args.next().unwrap_or("8080".into());
     let file = args.next().unwrap_or("poc/anonymizer/tools.txt".into());
+    let seconds = args.next().unwrap_or("30".into());
+    let seconds = seconds.parse().map_err(io::Error::other)?;
     let listener = TcpListener::bind(format!("127.0.0.1:{port}"))?;
     let port = listener.local_addr()?.port();
-    let tools = Arc::new(Tools::new(&file, port)?);
+    let tools = Arc::new(Tools::new(&file, port, seconds)?);
     println!("http://127.0.0.1:{port}");
     for stream in listener.incoming().flatten() {
         let tools = Arc::clone(&tools);

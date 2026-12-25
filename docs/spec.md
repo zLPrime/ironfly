@@ -498,7 +498,7 @@ Both errors are text. The library has no files, network, processes or clock: the
 | `redact` | Removes the value, or leaves the part that a parameter below allows |
 | `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
 | `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`: see [Hashing](#hashing) |
-| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it, except in a nested resource. A decimal needs quotes: `"75.50"` |
+| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it, except in a nested resource. A decimal needs quotes: `"75.50"`. For a whole resource it is an error |
 | `generalize` | Only for an integer: `"cases": { "$this>=0 and $this<20": "20" }`. One without a case is removed |
 
 | Parameter | What `redact` leaves |
@@ -552,6 +552,7 @@ cargo run --release --bin page   # then open http://127.0.0.1:8080
 shows the rules, the input, Ironfly's result and that of another tool side by side, with the lines that differ marked and counted. It runs again after each change.
 
 - **The other tools** are those of `poc/anonymizer/tools.txt`: see the [test stand](test-stand.md#anonymizer). The page can only name one, never send a command.
+  One that runs for over 30 seconds is stopped, and the page says so.
 - **Only for this computer:** it listens on `127.0.0.1`, loads nothing from elsewhere, and refuses a request whose `Host` or `Origin` isn't its own, so another website can't use it.
 - **Patient data** is in `target/` while a tool reads it, and is deleted after the run.
 

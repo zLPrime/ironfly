@@ -28,23 +28,27 @@ impl Drop for Page {
     }
 }
 
-/// Its tools are the command line itself, and two that don't work.
-fn page(name: &str) -> Page {
+/// Its tools are the command line itself, and three that don't work. The one that is stuck is another page.
+fn page(name: &str, seconds: &str) -> Page {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     fs::create_dir_all(&folder).unwrap();
     // A command can't have spaces, but the path to this repository could.
-    fs::copy(
-        env!("CARGO_BIN_EXE_anonymize"),
-        folder.join("anonymize.exe"),
-    )
-    .unwrap();
+    for (program, name) in [
+        (env!("CARGO_BIN_EXE_anonymize"), "anonymize.exe"),
+        (env!("CARGO_BIN_EXE_page"), "stuck.exe"),
+    ] {
+        fs::copy(program, folder.join(name)).unwrap();
+    }
     let tools = "# tool | command\n\
         same    | ./anonymize.exe -i {input} -o {output} -c {rules}\n\
         silent  | ./anonymize.exe\n\
-        missing | ./no-such-program {input}\n";
+        missing | ./no-such-program {input}\n\
+        stuck   | ./stuck.exe 0 tools.txt\n";
     fs::write(folder.join("tools.txt"), tools).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_page"));
-    let command = command.args(["0", "tools.txt"]).current_dir(&folder);
+    let command = command
+        .args(["0", "tools.txt", seconds])
+        .current_dir(&folder);
     let mut server = command.stdout(Stdio::piped()).spawn().unwrap();
     let mut line = String::new();
     let stdout = server.stdout.take().unwrap();
@@ -84,16 +88,16 @@ impl Page {
 
 #[test]
 fn a_tool_runs_beside_ironfly() {
-    let page = page("runs");
+    let page = page("runs", "30");
     let (status, answer) = page.send(&format!("GET / HTTP/1.1\r\nHost: {}\r\n\r\n", page.host));
     assert_eq!(status, 200);
     assert!(answer.contains("Content-Security-Policy: default-src 'self' 'unsafe-inline'\r\n"));
     assert!(answer.contains("Content-Type: text/html; charset=utf-8\r\n"));
     assert!(answer.contains("Cache-Control: no-store\r\n"));
     assert!(!answer.contains("src=") && !answer.contains("url(") && !answer.contains("<link"));
-    assert!(
-        answer.contains("<option>same</option><option>silent</option><option>missing</option>")
-    );
+    assert!(answer.contains(
+        "<option>same</option><option>silent</option><option>missing</option><option>stuck</option>"
+    ));
 
     let ours = page.run("ironfly", RULES, PATIENT);
     assert!(ours.0 == 200 && ours.1.contains("REDACTED") && !ours.1.contains("family"));
@@ -130,10 +134,22 @@ fn a_tool_runs_beside_ironfly() {
     }
 }
 
+#[test]
+fn a_stuck_tool_is_stopped() {
+    let page = page("stuck", "1");
+    let (status, answer) = page.run("stuck", RULES, PATIENT);
+    assert_eq!(status, 422);
+    assert_eq!(answer, "took too long, so it was stopped after 1 s");
+    let files = fs::read_dir(page.folder.join("target")).unwrap().count();
+    assert_eq!(files, 0);
+    // Windows refuses this while it runs.
+    fs::remove_file(page.folder.join("stuck.exe")).unwrap();
+}
+
 /// Another site could otherwise read patient data, or start tools: by its own address made to point here, or by a form.
 #[test]
 fn other_sites_are_refused() {
-    let page = page("refused");
+    let page = page("refused", "30");
     let host = &page.host;
     let port = host.split_once(':').unwrap().1;
     for (headers, status) in [
@@ -166,7 +182,7 @@ fn other_sites_are_refused() {
 
 #[test]
 fn wrong_requests_are_refused() {
-    let page = page("wrong");
+    let page = page("wrong", "30");
     let ours = format!("Host: {0}\r\nOrigin: http://{0}\r\n", page.host);
     for (request, status) in [
         ("nonsense\r\n\r\n".into(), 400),
