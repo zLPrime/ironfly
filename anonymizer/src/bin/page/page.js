@@ -79,7 +79,15 @@ async function compare() {
   }
 }
 
+// Hidden rules still apply.
+function toggleRules() {
+  const hidden = at("rules-column").toggleAttribute("hidden");
+  at("toggle").textContent = hidden ? "Show rules" : "Hide rules";
+  at("toggle").setAttribute("aria-expanded", !hidden);
+}
+
 async function start() {
+  at("toggle").addEventListener("click", toggleRules);
   const names = await (await fetch("/tools")).json();
   at("tool").append(...names.map(name => new Option(name, name)));
   if (names.length) at("tool").value = names[0];

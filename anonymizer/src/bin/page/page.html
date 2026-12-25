@@ -9,11 +9,12 @@
 <header>
   <h1>Ironfly anonymizer</h1>
   <label>Compare with <select id="tool"><option value="">nothing</option></select></label>
+  <button id="toggle" aria-expanded="true" aria-controls="rules-column">Hide rules</button>
   <p id="summary" role="status"></p>
 </header>
 
 <main>
-  <section>
+  <section id="rules-column">
     <h2><label for="rules">Rules</label></h2>
     <textarea id="rules" spellcheck="false">
 {
