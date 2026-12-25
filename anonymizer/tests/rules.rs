@@ -458,17 +458,219 @@ fn redact_can_leave_the_start_of_a_postal_code() {
 /// Microsoft's tool makes up a random one, which nobody can repeat or notice.
 #[test]
 fn a_method_needs_its_key() {
-    let rules = |parameters: &str| {
+    let rules = |method: &str, parameters: &str| {
         format!(
-            r#"{{"fhirPathRules":[{{"path":"Patient","method":"dateShift"}}],"parameters":{{{parameters}}}}}"#
+            r#"{{"fhirPathRules":[{{"path":"Patient.id","method":"{method}"}}],"parameters":{{{parameters}}}}}"#
         )
     };
-    for parameters in ["", r#""dateShiftKey":"""#] {
+    for (method, key) in [
+        ("dateShift", "dateShiftKey"),
+        ("cryptoHash", "cryptoHashKey"),
+    ] {
+        for parameters in ["".into(), format!(r#""{key}":"""#)] {
+            assert_eq!(
+                mistakes(&rules(method, &parameters)),
+                [format!("parameters: {method} needs a {key}")]
+            );
+        }
         assert_eq!(
-            mistakes(&rules(parameters)),
-            ["parameters: dateShift needs a dateShiftKey"]
+            mistakes(&rules(method, &format!(r#""{key}":1"#))),
+            [format!("parameters: {key} isn't text")]
         );
     }
+    let both = all(&["dateShift", "cryptoHash"]
+        .map(|method| format!(r#"{{"path":"Patient.id","method":"{method}"}}"#)));
+    assert_eq!(
+        mistakes(&both),
+        [
+            "parameters: dateShift needs a dateShiftKey",
+            "parameters: cryptoHash needs a cryptoHashKey",
+        ]
+    );
+}
+
+const HASHED: &str = r#""meta":{"security":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationValue","code":"CRYTOHASH","display":"cryptographic hash function"}]}"#;
+
+/// Hashes these paths with the key `123`.
+fn hash(paths: &[&str]) -> String {
+    let paths: Vec<_> = paths.iter().map(|p| format!("{p} cryptoHash")).collect();
+    let paths: Vec<_> = paths.iter().map(String::as_str).collect();
+    rules(&paths).replacen('{', r#"{"parameters":{"cryptoHashKey":"123"},"#, 1)
+}
+
+#[test]
+fn a_hash_replaces_a_text() {
+    let json = r#"{"resourceType":"Patient","id":"23","active":true,"name":[{"text":"Zoë"}]}"#;
+    let expected = format!(
+        r#"{{"resourceType":"Patient",{HASHED},"id":"c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d","active":true,"name":[{{"text":"7eddb366b4025d260413b062ebefee467d5ff819f33645d2845c8cd26918eb9b"}}]}}"#
+    );
+    check(&hash(&["Patient.id", "Patient.name.text"]), json, &expected);
+    // The key is UTF-8 too.
+    let got = run(&hash(&["Patient.id"]).replace("123", "ключ"), json).unwrap();
+    let id = "e893c70e291538d1e93f6b4ae14542a52750d6d5d5aed991123927d6bbec60ae";
+    assert!(got.contains(id), "{got}");
+}
+
+#[test]
+fn a_hashed_reference_still_leads_to_its_resource() {
+    let id = "c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d";
+    let p1 = "a10e6bee4fbeb6a7804153c25688dd4dd7b9c2a005417136026350fc33ac609f";
+    let long = "a".repeat(64);
+    for (reference, expected) in [
+        ("Patient/23", format!("Patient/{id}")),
+        ("Patient/23/_history/2", format!("Patient/{id}/_history/2")),
+        (
+            "http://x.org/fhir/Patient/23/_history/2",
+            format!("http://x.org/fhir/Patient/{id}/_history/2"),
+        ),
+        (
+            "https://x.org:80/a%20$b/Patient/23",
+            format!("https://x.org:80/a%20$b/Patient/{id}"),
+        ),
+        (
+            &format!("Patient/{long}"),
+            "Patient/a37304a0b19814e4f3dce6ef5a19d0f429877b3e314bb1859cc38b77ddf3542c".into(),
+        ),
+        ("#p1", format!("#{p1}")),
+        ("#", "#".into()),
+        (
+            "urn:uuid:c757873d-ec9a-4326-a141-556f43239520",
+            "urn:uuid:24970eb3f915e516a2b5241c0d6979097a6357a13b89612c6a54b8ab5479df34".into(),
+        ),
+        (
+            "urn:oid:1.2.3",
+            "urn:oid:e7ea06ca8045d63c3a4c7355a36ca96926d4664e4160542e882a0e28be422bfb".into(),
+        ),
+        // Any other: the whole text.
+        (
+            "Nonsense/23",
+            "b2426e2776a86a1fe690ea620c288b21c26bb42d1a530ea1a9937b3cd04c976e".into(),
+        ),
+        (
+            "Patient/a_b",
+            "29dfddbf1d2a075f814f37a5a4de7ed0c89f5bbf0afb29efb87e03aed3372e4f".into(),
+        ),
+        (
+            "Patient?identifier=5",
+            "ce707adf35b1d73085d10cd7a13133655803d969df6aa9433d99107c10ea8300".into(),
+        ),
+        (
+            &format!("Patient/{long}a"),
+            "8592b32f834edcff4c5ac9ffec657cef17b9c26876dd0dbbebbed706951f287c".into(),
+        ),
+        (
+            "Patient/23/_history/a_b",
+            "87b8be53cfc213daf90dea588a8764d5d676c09bdab15b9c864a5ce1ce9f8ef4".into(),
+        ),
+        (
+            "/Patient/23",
+            "e1593f05321ed4f2ba273951d9b68f7d2023c74ec83e17bbe6455041de0ea0fa".into(),
+        ),
+        (
+            "ftp://x.org/Patient/23",
+            "3e172271e2119d82f8ffe4b84a929f02fbe47c72484249a45e4050815e976492".into(),
+        ),
+        // A hyphen isn't in the list of the spec.
+        (
+            "http://x-y.org/fhir/Patient/23",
+            "ac4189d786c49584ad28fc9cfed8cd7346d9ac69e33064626ebbf73a3a326735".into(),
+        ),
+    ] {
+        let json = |label: &str, reference: &str| {
+            format!(
+                r#"{{"resourceType":"Observation",{label}"status":"final","subject":{{"reference":"{reference}"}}}}"#
+            )
+        };
+        check(
+            &hash(&["nodesByType('Reference').reference"]),
+            &json("", reference),
+            &json(&format!("{HASHED},"), &expected),
+        );
+    }
+}
+
+#[test]
+fn a_contained_resource_and_its_reference_get_the_same_hash() {
+    let p1 = "a10e6bee4fbeb6a7804153c25688dd4dd7b9c2a005417136026350fc33ac609f";
+    let json = |label: &str, id: &str| {
+        format!(
+            r##"{{"resourceType":"Observation",{label}"status":"final","contained":[{{"resourceType":"Patient","id":"{id}"}}],"subject":{{"reference":"#{id}"}}}}"##
+        )
+    };
+    check(
+        &hash(&["Resource.id", "nodesByType('Reference').reference"]),
+        &json("", "p1"),
+        &json(&format!("{HASHED},"), p1),
+    );
+}
+
+#[test]
+fn a_hash_replaces_each_text_inside_an_element() {
+    check(
+        &hash(&["Observation.subject"]),
+        r#"{"resourceType":"Observation","status":"final","subject":{"reference":"Patient/23","type":"Patient","display":"Ann"}}"#,
+        &format!(
+            r#"{{"resourceType":"Observation",{HASHED},"status":"final","subject":{{"reference":"Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d","type":"bec39219c3666e0d1edb6c5ea079d3ebe18d2b149153cd3f5933bb48f87dea5a","display":"845f706eb991097cf3049f971c3f49e18972c36312889fceb64b0521997ec3a5"}}}}"#
+        ),
+    );
+}
+
+/// A `url` must be absolute: https://hl7.org/fhir/R4/extensibility.html#Extension
+#[test]
+fn an_extension_inside_a_hashed_element_is_an_error() {
+    let json = r#"{"resourceType":"Observation","status":"final","subject":{"display":"Ann","extension":[{"url":"http://example.org/x","valueString":"yes"}]}}"#;
+    assert_eq!(
+        run(&hash(&["Observation.subject"]), json).unwrap_err(),
+        ["INVALID_EXTENSION Observation.subject.extension[0]: the url is not absolute"]
+    );
+    // An earlier rule can keep it.
+    let rules = hash(&["Observation.subject"]).replacen(
+        "[{",
+        r#"[{"path":"Observation.subject.extension","method":"keep"},{"#,
+        1,
+    );
+    assert!(run(&rules, json).is_ok());
+}
+
+/// Microsoft's tool writes `"birthDate": "c846…"`, which isn't R4.
+#[test]
+fn a_date_a_number_or_a_boolean_cannot_hold_a_hash() {
+    for (field, type_name) in [
+        (r#""valueDateTime":"2000-01-01""#, "dateTime"),
+        (r#""valueTime":"12:00:00""#, "time"),
+        (r#""valueInteger":5"#, "integer"),
+        (r#""valueQuantity":{"value":7.5}"#, "decimal"),
+        (r#""valueBoolean":true"#, "boolean"),
+    ] {
+        let json = format!(r#"{{"resourceType":"Observation","status":"final",{field}}}"#);
+        assert_eq!(
+            run(&hash(&["Observation.value"]), &json).unwrap_err(),
+            [format!(
+                "Observation.value: cryptoHash only works on text, not on a {type_name}"
+            )]
+        );
+    }
+    // Without a value there is nothing to hash.
+    let json = r#"{"resourceType":"Patient","_birthDate":{"id":"23"}}"#;
+    check(
+        &hash(&["Patient.birthDate"]),
+        json,
+        &format!(
+            r#"{{"resourceType":"Patient",{HASHED},"_birthDate":{{"id":"c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"}}}}"#
+        ),
+    );
+}
+
+#[test]
+fn the_label_of_a_hash_comes_after_abstracted_and_before_perturbed() {
+    let rules = r#"{"fhirPathRules":[{"path":"Patient.birthDate","method":"dateShift"},{"path":"Patient.id","method":"cryptoHash"},{"path":"Patient.address.postalCode","method":"redact"},{"path":"Patient.name","method":"redact"}],"parameters":{"dateShiftKey":"123","cryptoHashKey":"123","enablePartialZipCodesForRedact":true}}"#;
+    let json = r#"{"resourceType":"Patient","id":"23","name":[{"family":"A"}],"birthDate":"2000-01-01","address":[{"postalCode":"12345"}]}"#;
+    let got = run(rules, json).unwrap();
+    let places = ["REDACTED", "ABSTRED", "CRYTOHASH", "PERTURBED"].map(|code| got.find(code));
+    assert!(
+        places.iter().all(Option::is_some) && places.is_sorted(),
+        "{got}"
+    );
 }
 
 const SUBSTITUTED: &str = r#""meta":{"security":[{"code":"SUBSTITUTED","display":"exact value is replaced with a predefined value"}]}"#;

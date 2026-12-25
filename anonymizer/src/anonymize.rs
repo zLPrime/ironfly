@@ -1,7 +1,7 @@
 //! Applies the rules to a resource.
 
 use crate::{
-    Rules, date, lines,
+    Rules, date, hash, lines,
     node::Node,
     rules::{Method, Rule},
     substitute::substitute,
@@ -13,6 +13,7 @@ use std::collections::BTreeSet;
 enum Label {
     Redacted,
     Abstracted,
+    Hashed,
     Perturbed,
     Substituted,
     Generalized,
@@ -24,6 +25,8 @@ impl Label {
         let (code, display) = match self {
             Label::Redacted => ("REDACTED", "redacted"),
             Label::Abstracted => ("ABSTRED", "abstracted"),
+            // Misspelled in the code system: https://hl7.org/fhir/R4/v3/ObservationValue/cs.html
+            Label::Hashed => ("CRYTOHASH", "cryptographic hash function"),
             Label::Perturbed => (
                 "PERTURBED",
                 "exact value is replaced with another exact value",
@@ -179,6 +182,18 @@ impl Rules {
                     Some(_) => Ok(Some(Label::Perturbed)),
                     None => Ok(Some(self.redact(node, value, context))),
                 }
+            }
+            (Method::CryptoHash, Some(_)) if !node.is_text() => Err(format!(
+                "cryptoHash only works on text, not on a {type_name}"
+            )),
+            (Method::CryptoHash, Some(value)) => {
+                let key = &self.parameters.crypto_hash_key;
+                let is_reference = node.parent_type == "Reference" && node.name == "reference";
+                node.value = Some(match is_reference {
+                    true => hash::reference(&value, key),
+                    false => hash::hmac(key.as_bytes(), value.as_bytes()),
+                });
+                Ok(Some(Label::Hashed))
             }
             (Method::Keep | Method::DateShift, value) => {
                 node.value = value;
