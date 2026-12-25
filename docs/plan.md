@@ -80,14 +80,44 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
 Programs that use Ironfly for a whole job, checked by the end-to-end tests of existing software.
 Each is a crate of its own, so `ironfly` keeps its only dependency. Their tests are downloaded, pinned and hashed, not committed.
 
+**Interactive:** each has a local web page, such as at `http://127.0.0.1:8080`. Change a rule or the input, and the result changes:
+
+```text
+Rules                         Input                       Ironfly, 2 ms     Microsoft, 900 ms
+nodesByType('HumanName')      "name": [{                  "name": [{        "name": [{
+  redact                        "family": "Chalmers" }]     ...               ...
+                                                          Same result
+```
+
+- **More front-ends later:** the job is a library that takes text and gives text, without files, network or processes. The command line and the web page only call it.
+  So a console interface, or a page that runs Ironfly itself as WebAssembly, needs no change to it. Neither is built in this phase.
+- **Only this computer:** the page listens on `127.0.0.1`, refuses requests from other sites, and loads nothing from the Internet, because the input may be real patient data.
+
+**Compare with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code:
+
+```text
+# tool    | command
+microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {output} -c {rules}
+```
+
+- **On the page:** choose a tool to see its result beside Ironfly's, with every difference and both times. The page can only name a tool from the file, never send a command.
+- **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
+  A difference is settled, as with Firely and the validator.
+- **A fair time:** a tool that starts anew for each file, as Microsoft's does on .NET, mostly shows its start. So the test stand also times many files in one run.
+
 - [ ] **21. Anonymizer.** A command-line tool that removes personal data by rules, such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
-  It needs a crate for hashing: ask first.
+  It needs a crate for hashing, HMAC-SHA256 as in Microsoft's: ask first.
+  Compared with Microsoft's own [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases), pinned and hashed. The page comes with this stage, for the later ones to follow.
   Done when 26 of that tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
+  Also when the page shows both tools on an example, and every difference between them on the test files is settled.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It needs the FHIRPath subset under [Later](#later), so that is built first. Views with only plain paths, such as `name.family`, don't need it.
-  Done when every R4 test of SQL on FHIR passes.
+  Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
+  The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
+  Done when every R4 test of SQL on FHIR passes, and the page and the test stand compare.
 - [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21 and 22.
-  No existing tests cover both, so we write the expected tables.
+  No existing tests cover both, so we write the expected tables. The page shows each step: patient data, anonymous data, tables.
+  Compared with Microsoft's tool followed by the one of stage 22.
   Done when Synthea's sample data gives the expected tables, and:
   - **Links survive:** a patient's id and every reference to that patient get matching hashes, so the tables can be joined.
   - **Dates stay useful:** all dates of one patient move by the same number of days.
@@ -144,4 +174,6 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |
 | No full day of fuzzing | The half hour every night goes on from the inputs before it, and is a day in 48 nights |
+| A proof of concept is a library with thin front-ends | The command line and the web page need it now, a console or WebAssembly later |
+| The first interactive front-end is a local web page | It can run other tools beside Ironfly, which WebAssembly in a browser can't |
 | HAPI comes later, if needed | Firely and the validator come first |
