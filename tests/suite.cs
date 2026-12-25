@@ -2,6 +2,7 @@
 
 using System.Diagnostics;
 using System.Security.Cryptography;
+using System.Text;
 using System.Text.RegularExpressions;
 
 static class Suite
@@ -46,6 +47,8 @@ static class Suite
         {
             WorkingDirectory = Path.GetDirectoryName(Check.Tests),
             RedirectStandardOutput = true,
+            // Otherwise it reads `g/cm²` in the terminal's encoding.
+            StandardOutputEncoding = Encoding.UTF8,
         };
         using var cargo = Process.Start(start)!;
         var log = cargo.StandardOutput.ReadToEnd();
