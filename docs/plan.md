@@ -116,7 +116,7 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   - [x] `substitute`, `generalize` and `processingErrors`.
   - [x] The command line.
   - [ ] The tools file and the comparison with Microsoft's tool.
-  - [ ] The page.
+  - [x] The page.
   - [ ] `cryptoHash`, once its crates are approved.
   - [ ] Settle every difference.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.

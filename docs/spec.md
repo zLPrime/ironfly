@@ -523,6 +523,18 @@ anonymizes each `.json` file of a folder. The options are those of Microsoft's t
 - **An error in one file** doesn't stop the others. It gets no result, and the exit code is 1. It is 2 if nothing could start, such as with a wrong rule.
 - **No file is overwritten:** one that exists is an error. So an old result can't pass for a new one, and nobody loses the input by naming one folder twice.
 
+### Web page
+
+```sh
+cargo run --release --bin page   # then open http://127.0.0.1:8080
+```
+
+shows the rules, the input, Ironfly's result and that of another tool side by side, with the time each took and the lines that differ marked. It runs again after each change.
+
+- **The other tools** are those of `anonymizer/tools.txt`, one command each: see the [test stand](test-stand.md#anonymizer). The page can only name one, never send a command.
+- **Only for this computer:** it listens on `127.0.0.1`, loads nothing from elsewhere, and refuses a request whose `Host` or `Origin` isn't its own, so another website can't use it.
+- **Patient data** goes to a temporary folder while a tool reads it, and is deleted after the run.
+
 ## Errors
 
 The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both.

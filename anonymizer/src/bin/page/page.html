@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ironfly anonymizer</title>
+<link rel="stylesheet" href="/page.css">
+<script src="/page.js" defer></script>
+
+<header>
+  <h1>Ironfly anonymizer</h1>
+  <label>Compare with <select id="tool"><option value="">nothing</option></select></label>
+  <p id="summary" role="status"></p>
+</header>
+
+<main>
+  <section>
+    <h2><label for="rules">Rules</label></h2>
+    <textarea id="rules" spellcheck="false">
+{
+  "fhirPathRules": [
+    { "path": "nodesByType('HumanName').use", "method": "keep" },
+    { "path": "nodesByType('HumanName')", "method": "redact" },
+    { "path": "nodesByType('Address').state", "method": "keep" },
+    { "path": "nodesByType('Address')", "method": "redact" },
+    { "path": "nodesByType('ContactPoint')", "method": "redact" },
+    { "path": "nodesByType('Identifier').value", "method": "substitute", "replaceWith": "hidden" },
+    { "path": "nodesByType('date')", "method": "dateShift" },
+    { "path": "nodesByType('dateTime')", "method": "dateShift" }
+  ],
+  "parameters": {
+    "dateShiftKey": "123",
+    "enablePartialDatesForRedact": true,
+    "enablePartialZipCodesForRedact": true,
+    "restrictedZipCodeTabulationAreas": ["036", "059"]
+  }
+}
+</textarea>
+  </section>
+  <section>
+    <h2><label for="input">Input</label></h2>
+    <textarea id="input" spellcheck="false">
+{
+  "resourceType": "Patient",
+  "id": "example",
+  "identifier": [
+    { "system": "http://example.org/hospital", "value": "12345" }
+  ],
+  "active": true,
+  "name": [
+    { "use": "official", "family": "Chalmers", "given": ["Peter", "James"] },
+    { "use": "nickname", "given": ["Jim"] }
+  ],
+  "telecom": [
+    { "system": "phone", "value": "(03) 5555 6473", "use": "work" }
+  ],
+  "gender": "male",
+  "birthDate": "1974-12-25",
+  "_birthDate": {
+    "extension": [
+      {
+        "url": "http://hl7.org/fhir/StructureDefinition/patient-birthTime",
+        "valueDateTime": "1974-12-25T14:35:45-05:00"
+      }
+    ]
+  },
+  "address": [
+    {
+      "line": ["534 Erewhon St"],
+      "city": "PleasantVille",
+      "state": "Vic",
+      "postalCode": "39991",
+      "period": { "start": "1974-12-25" }
+    }
+  ]
+}
+</textarea>
+  </section>
+  <section>
+    <h2>Ironfly <small id="ironfly-time"></small></h2>
+    <pre id="ironfly" tabindex="0"></pre>
+  </section>
+  <section id="other" hidden>
+    <h2><span id="tool-name"></span> <small id="tool-time"></small></h2>
+    <pre id="tool-result" tabindex="0"></pre>
+  </section>
+</main>
+</html>

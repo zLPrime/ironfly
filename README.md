@@ -83,7 +83,7 @@ ironfly = { path = "../ironfly" }
 ironfly-typed = { path = "../ironfly/typed" } # Only for the typed classes
 ```
 
-`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin.
+`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin. `cargo run --release --bin page` starts a page to try [the anonymizer](docs/spec.md#anonymizer), which removes personal data by rules.
 
 ## Test
 
