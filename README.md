@@ -89,7 +89,7 @@ ironfly-typed = { path = "../ironfly/typed" } # Only for the typed classes
 
 ```sh
 cargo test                      # Every case, offline
-dotnet run tests/report.cs      # Every suite but Synthea and fuzzing, with a line for each; about 15 minutes; needs .NET 10 and Java 17
+dotnet run tests/report.cs      # Every suite but Synthea, fuzzing and terminology, with a line for each; about 15 minutes; needs .NET 10 and Java 17
 ```
 
 The validator uses the Java whose path you pass after `--`, else one unpacked into `target/validator/java`, else the one on your `PATH`. Java 17 or later is needed: java.com still offers Java 8. [docs/test-stand.md](docs/test-stand.md) explains the cases, each suite's own command and [the fuzzer](docs/test-stand.md#fuzzing).

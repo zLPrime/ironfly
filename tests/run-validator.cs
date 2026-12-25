@@ -41,7 +41,8 @@ static class Validator
     const string Sha256 = "ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13bd95094c83e5143e37";
 
     /// The errors in each of the files, or null if the validator can't run. Says why, and how far it is.
-    public static Dictionary<string, List<Issue>>? Run(string folder, List<string> files, string? java)
+    /// With a terminology `server`, also its warnings that the server doesn't know a code system, as `UNKNOWN_CODESYSTEM`.
+    public static Dictionary<string, List<Issue>>? Run(string folder, List<string> files, string? java, string? server = null)
     {
         var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
         if (!File.Exists(jar) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(jar))) != Sha256)
@@ -68,12 +69,12 @@ static class Validator
         foreach (var part in parts.SelectMany(part => part.Chunk(1000)))
         {
             if (part.Length < files.Count) Console.Error.WriteLine($"{errors.Count} of {files.Count} files validated");
-            if (!Validate(java, jar, folder, part, errors)) return null;
+            if (!Validate(java, jar, folder, part, errors, server)) return null;
         }
         return errors;
     }
 
-    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors)
+    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors, string? server)
     {
         // Numbered copies, because on Windows, Java can't open a name with an `í` from its command line.
         var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
@@ -82,12 +83,14 @@ static class Validator
         var start = new ProcessStartInfo(java) { WorkingDirectory = copies, RedirectStandardOutput = true };
         string[] options = [
             "-version", "4.0.1", "-output", output,
-            // Use no terminology server, and fetch nothing the files refer to.
-            "-tx", "n/a", "-disable-default-resource-fetcher",
+            // Without a server, it uses none. It fetches nothing the files refer to.
+            "-tx", server ?? "n/a", "-disable-default-resource-fetcher",
             // Read the type in `Patient/1`, as we do.
             "-assumeValidRestReferences",
             // Our files use made-up URLs.
             "-allow-example-urls=true", "-extension", "http://example.org",
+            // It keeps the server's answers there. Without a server, it would still use those of other runs.
+            "-txCache", server is null ? "n/a" : Path.GetFullPath(Path.Combine(Check.Tests, "../target/terminology/validator")),
         ];
         foreach (var arg in new[] { "-Xmx8g", "-jar", jar }.Concat(files.Select((_, i) => $"{i}.json")).Concat(options)) start.ArgumentList.Add(arg);
         using var validator = Process.Start(start)!;
@@ -110,14 +113,20 @@ static class Validator
         {
             var number = files.Length == 1 ? "0" : Path.GetFileNameWithoutExtension(Extension(outcome, "operationoutcome-file"));
             errors[files[int.Parse(number)]] = [.. outcome.GetProperty("issue").EnumerateArray()
-                .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal")
+                .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal"
+                    || server is not null && IsUnknownSystem(issue))
                 // Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
-                .Select(issue => new Issue(Extension(issue, "operationoutcome-message-id").Split('#')[^1],
+                .Select(issue => new Issue(
+                    server is not null && IsUnknownSystem(issue) ? "UNKNOWN_CODESYSTEM" : Extension(issue, "operationoutcome-message-id").Split('#')[^1],
                     issue.TryGetProperty("expression", out var at) ? at[0].GetString()! : "",
                     issue.GetProperty("details").GetProperty("text").GetString()!))];
         }
         return true;
     }
+
+    // Only the first about each code system has an id.
+    static bool IsUnknownSystem(JsonElement issue) =>
+        issue.GetProperty("details").GetProperty("text").GetString()!.StartsWith("A definition for CodeSystem '");
 
     // Such as `target/validator/java/jdk-21.0.13.1+2-jre/bin/java.exe`.
     static string? Unpacked(string folder) =>

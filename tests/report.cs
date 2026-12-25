@@ -1,6 +1,6 @@
 #!/usr/bin/env dotnet
 // Runs every suite and prints a line for each: `dotnet run tests/report.cs`. Fails if any does. It takes about 15 minutes.
-// `target/report` keeps what each printed. The two that take an hour are left out.
+// `target/report` keeps what each printed. Those that take an hour, or need the network, are left out.
 // Given the path of a Java after `--`, the validator uses that one.
 
 #:include check.cs
@@ -27,7 +27,7 @@ Directory.CreateDirectory(logs);
 var failures = new List<string>();
 foreach (var (name, extra) in suites)
 {
-    Console.Write($"{name,-29}  ");
+    Console.Write($"{name,-31}  ");
     var clock = Stopwatch.StartNew();
     var (exitCode, lines) = Run([.. name.Split(' '), .. extra]);
     var log = Path.Combine(logs, Path.GetFileNameWithoutExtension(name.Split(' ')[^1]) + ".log");
@@ -39,8 +39,13 @@ foreach (var (name, extra) in suites)
     Console.WriteLine($"{(passed ? "passed" : "FAILED")}  {clock.Elapsed:mm\\:ss}  {summary}");
     if (!passed) failures.Add($"\nFAILED {name}, see {log}\n{string.Join("\n", Why(lines))}");
 }
-string[] leftOut = ["dotnet run tests/synthea.cs", "dotnet run tests/fuzz.cs"];
-foreach (var name in leftOut) Console.WriteLine($"{name,-29}  left out: it takes about an hour, so run it yourself");
+(string Name, string Why)[] leftOut =
+[
+    ("dotnet run tests/synthea.cs", "it takes about an hour"),
+    ("dotnet run tests/fuzz.cs", "it takes about an hour"),
+    ("dotnet run tests/terminology.cs", "it needs the network"),
+];
+foreach (var (name, why) in leftOut) Console.WriteLine($"{name,-31}  left out: {why}, so run it yourself");
 
 foreach (var failure in failures) Console.WriteLine(failure);
 Console.WriteLine($"\n{suites.Length - failures.Count} suites passed, {failures.Count} failed, {leftOut.Length} left out");

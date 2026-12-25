@@ -56,6 +56,7 @@ dotnet run tests/firely.cs     passed  00:06  394 files, 60 settled, 0 unsettled
 ...
 cargo bench --bench speed      passed  01:13  5 met, 2 unknown: only Linux tells
 dotnet run tests/synthea.cs    left out: it takes about an hour, so run it yourself
+dotnet run tests/terminology.cs  left out: it needs the network, so run it yourself
 ```
 
 - **`cargo test`** counts the cases, then the [mutations](#mutations). Its other tests count only if they fail.
@@ -111,6 +112,12 @@ coding.json | INVALID_CODE Observation.code.coding[0] | R4 Datatypes | a code LO
 
 `tests/terminology/` has its own `cases.txt`, in the same format, for what `validate_with` reports.
 `codes.txt` there answers its questions: a few codes of LOINC, UCUM and others. So `cargo test` stays offline.
+
+`dotnet run tests/terminology.cs` asks [tx.fhir.org](https://tx.fhir.org), HL7's terminology server, instead. It compares what `validate_with` reports with the validator, which asks the same server:
+
+- **Files:** these cases, and official examples: each with a wrong code, and enough others to have every question once.
+- **By hand only:** it needs the network, and an answer can change with a new version of LOINC and the like.
+- **`target/terminology`** keeps the answers. With them it takes about 3 minutes, without about 15. Delete it to ask again.
 
 ## Mutations
 

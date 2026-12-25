@@ -1,7 +1,7 @@
 //! Runs every case in `tests/terminology/cases.txt` through `validate_with`. See `docs/test-stand.md`.
 //! `tests/terminology.cs` asks a real server instead, and needs two more modes:
-//! - `--questions folder` prints each question about the files in a folder once: value set, system, version and code, with tabs between.
-//! - `--answers answers.txt folder` reads such lines, each after `valid`, `invalid` or `unknown`, and prints the errors of each file.
+//! - `--questions folder` prints each question about each file in a folder: the file, value set, system, version and code, with tabs between.
+//! - `--answers answers.txt folder` reads such lines, with `valid`, `invalid` or `unknown` instead of the file, and prints the errors of each file.
 
 #![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
@@ -67,16 +67,19 @@ fn run_cases() -> ExitCode {
 }
 
 fn print_questions(dir: &Path) {
-    let mut lines = BTreeSet::new();
-    for resource in files(dir).iter().filter_map(|f| parse(dir, f)) {
+    for file in files(dir) {
+        let Some(resource) = parse(dir, &file) else {
+            continue;
+        };
+        let mut lines = BTreeSet::new();
         // Whatever the answers, the questions are the same.
         let _ = resource.validate_with(|question| {
             lines.insert(line(question));
             Answer::Unknown
         });
-    }
-    for line in lines {
-        println!("{line}");
+        for line in lines {
+            println!("{file}\t{line}");
+        }
     }
 }
 
