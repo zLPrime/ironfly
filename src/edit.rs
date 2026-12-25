@@ -1,7 +1,7 @@
 //! Creates and changes resources, with the checks of the parser.
 
 use crate::{
-    Error, Input, Object, Resource,
+    Category, Error, Input, Object, Resource,
     input::{self, item, items, url},
     json::MAX_DEPTH,
     meta::{self, Definition, Type},
@@ -135,7 +135,7 @@ impl<'a> Parent<'a> {
         }
         let definition = self.definition(name).map_err(|e| vec![e])?;
         let path = format!("{}.{}", self.path, definition.name);
-        let invalid = |why: &str| Err(vec![error("INVALID_PATH", &path, why)]);
+        let invalid = |why: &str| Err(vec![error(Category::InvalidPath, &path, why)]);
         match (definition.repeats, index, rest, &change) {
             (false, Some(_), ..) | (false, _, None, Change::Add(_)) => {
                 return invalid("doesn't repeat");
@@ -249,7 +249,7 @@ impl<'a> Parent<'a> {
         let depth = self.depth + 1 + usize::from(definition.repeats);
         if depth > MAX_DEPTH {
             let message = format!("nesting over {MAX_DEPTH} levels");
-            return Err(vec![error("TOO_LARGE", &path, &message)]);
+            return Err(vec![error(Category::TooLarge, &path, &message)]);
         }
         let item_path = index.map_or(path.clone(), |i| format!("{path}[{i}]"));
         let t = meta::find(definition.type_name);
@@ -269,7 +269,11 @@ impl<'a> Parent<'a> {
             .as_ref()
             .is_some_and(|e| e.definition.json_name != definition.json_name);
         if is_another_choice && !matches!(change, Change::Remove) {
-            return Err(vec![error("MULTIPLE_CHOICES", &path, "has another type")]);
+            return Err(vec![error(
+                Category::MultipleChoices,
+                &path,
+                "has another type",
+            )]);
         }
         let mut new = Vec::new();
         let Some(item) = item.filter(|_| !is_another_choice) else {
@@ -278,7 +282,7 @@ impl<'a> Parent<'a> {
                     Change::Remove => Ok(false),
                     _ => {
                         let message = "no resource";
-                        Err(vec![error("INVALID_PATH", &item_path, message)])
+                        Err(vec![error(Category::InvalidPath, &item_path, message)])
                     }
                 };
             }
@@ -346,7 +350,7 @@ impl<'a> Parent<'a> {
     fn check(&self) -> Result<(), Error> {
         if self.elements.is_empty() && !self.may_be_empty {
             let message = "must have a value or children (ele-1)";
-            return Err(error("EMPTY_ELEMENT", &self.path, message));
+            return Err(error(Category::EmptyElement, &self.path, message));
         }
         if self.t.shown_name == "Extension" {
             let names: Vec<_> = self.elements.iter().map(|e| e.definition.name).collect();

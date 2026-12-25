@@ -1,6 +1,6 @@
 //! Reads JSON text, keeping what `serde_json`'s own types would lose: duplicate keys and number text.
 
-use crate::Error;
+use crate::{Category, Error};
 use serde_json::{Deserializer, from_str, value::RawValue};
 use std::{collections::HashSet, iter};
 
@@ -48,7 +48,10 @@ fn build<'a>(text: &'a str, depth: usize, values: &mut usize) -> Result<Json<'a>
             while let (Some(key), Some(value)) = (parts.next(), parts.next()) {
                 let key = string(key)?;
                 if !keys.insert(key.clone()) {
-                    return Err(error("DUPLICATE_KEY", format!("duplicate key {key}")));
+                    return Err(error(
+                        Category::DuplicateKey,
+                        format!("duplicate key {key}"),
+                    ));
                 }
                 fields.push((key, build(value, depth + 1, values)?));
             }
@@ -85,14 +88,14 @@ fn parts(text: &str) -> impl Iterator<Item = &str> {
 }
 
 fn malformed(why: impl ToString) -> Error {
-    error("MALFORMED_JSON", why)
+    error(Category::MalformedJson, why)
 }
 
 fn too_large(why: String) -> Error {
-    error("TOO_LARGE", why)
+    error(Category::TooLarge, why)
 }
 
-fn error(category: &'static str, why: impl ToString) -> Error {
+fn error(category: Category, why: impl ToString) -> Error {
     Error {
         category,
         path: String::new(),

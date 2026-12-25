@@ -1,7 +1,7 @@
 //! Checks what R4 asks of a resource beyond what `parse` needs to read it.
 
 use crate::{
-    Error, Resource, meta,
+    Category, Error, Resource, meta,
     model::{Element, Value},
     parser::{error, find_resource},
 };
@@ -13,7 +13,7 @@ impl Resource {
     /// let json = r#"{"resourceType":"Observation","status":"final"}"#;
     /// let errors = ironfly::parse(json).unwrap().validate().unwrap_err();
     /// assert_eq!(errors.len(), 1);
-    /// assert_eq!(errors[0].category, "MISSING_ELEMENT");
+    /// assert_eq!(errors[0].category, ironfly::Category::MissingElement);
     /// assert_eq!(errors[0].path, "Observation.code");
     /// ```
     ///
@@ -38,7 +38,11 @@ fn check(type_name: &str, elements: &[Element], path: &str, errors: &mut Vec<Err
     for name in required {
         if !elements.iter().any(|e| e.definition.name == name) {
             let path = format!("{path}.{name}");
-            errors.push(error("MISSING_ELEMENT", &path, "required, but missing"));
+            errors.push(error(
+                Category::MissingElement,
+                &path,
+                "required, but missing",
+            ));
         }
     }
     for items in elements.chunk_by(|a, b| a.definition.name == b.definition.name) {
@@ -49,11 +53,11 @@ fn check(type_name: &str, elements: &[Element], path: &str, errors: &mut Vec<Err
                 false => format!("{path}.{}", definition.name),
             };
             if let Err(why) = check_reference(item) {
-                errors.push(error("INVALID_REFERENCE", &path, &why));
+                errors.push(error(Category::InvalidReference, &path, &why));
             }
             if !has_allowed_code(item) {
                 let why = format!("not in the value set {}", definition.allowed);
-                errors.push(error("INVALID_CODE", &path, &why));
+                errors.push(error(Category::InvalidCode, &path, &why));
             }
             let halves = [
                 (definition.type_name, &item.value),

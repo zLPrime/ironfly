@@ -69,7 +69,7 @@ fn main() -> ExitCode {
                     // Those of `definitions` lack every other element.
                     let errors = errors
                         .iter()
-                        .filter(|e| file != R4 || e.category != "MISSING_ELEMENT");
+                        .filter(|e| file != R4 || e.category != ironfly::Category::MissingElement);
                     let errors = errors.map(|e| format!("{} {}", e.category, e.path));
                     errors.collect::<Vec<_>>().join(", ")
                 }

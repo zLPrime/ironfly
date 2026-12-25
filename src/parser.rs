@@ -4,7 +4,7 @@
 //! and the other items of its array, are.
 
 use crate::{
-    Error, Resource,
+    Category, Error, Resource,
     json::{self, Json, Kind},
     meta::{self, Definition, Type},
     model::{Element, Value},
@@ -50,15 +50,19 @@ fn resource_type<'a, 'b>(
     path: &'b str,
 ) -> Result<(&'static Type, &'b Fields<'a>, &'b str), Error> {
     let Kind::Object(fields) = &json.kind else {
-        return Err(error("INVALID_TYPE", path, "not an object"));
+        return Err(error(Category::InvalidType, path, "not an object"));
     };
     let Some((_, json)) = fields.iter().find(|(key, _)| key == "resourceType") else {
-        return Err(error("MISSING_RESOURCE_TYPE", path, "no resourceType"));
+        return Err(error(
+            Category::MissingResourceType,
+            path,
+            "no resourceType",
+        ));
     };
     let Kind::String(name) = &json.kind else {
         let path = format!("{path}.resourceType");
         return Err(error(
-            "INVALID_TYPE",
+            Category::InvalidType,
             path.trim_start_matches('.'),
             "not a string",
         ));
@@ -72,7 +76,7 @@ pub fn find_resource(type_name: &str, path: &str) -> Result<&'static Type, Error
         Some(t) if t.is_resource && !t.is_abstract => Ok(t),
         _ => {
             let message = format!("{type_name} is not a resource, or is abstract");
-            Err(error("UNKNOWN_RESOURCE", path, &message))
+            Err(error(Category::UnknownResource, path, &message))
         }
     }
 }
@@ -106,7 +110,11 @@ fn parse_fields(
         let is_another_choice = seen.iter().any(|d| d.name == name);
         seen.push(definition);
         if is_another_choice {
-            errors.push(error("MULTIPLE_CHOICES", &path, &format!("also {key}")));
+            errors.push(error(
+                Category::MultipleChoices,
+                &path,
+                &format!("also {key}"),
+            ));
             continue;
         }
         parse_element(definition, fields, &path, &mut elements, errors);
@@ -134,7 +142,7 @@ fn parse_element(
     };
     if !values.is_empty() && !metadata.is_empty() && values.len() != metadata.len() {
         let message = format!("{} values, {} metadata", values.len(), metadata.len());
-        errors.push(error("METADATA_MISMATCH", path, &message));
+        errors.push(error(Category::MetadataMismatch, path, &message));
         return;
     }
     let type_name = definition.type_name;
@@ -192,11 +200,11 @@ pub fn not_found(choice: Option<&Definition>, key: &str, path: &str) -> Error {
                 true => format!("needs a type, such as {}", d.json_name),
                 false => format!("{key} is not allowed"),
             };
-            error("INVALID_CHOICE", &path, &message)
+            error(Category::InvalidChoice, &path, &message)
         }
         None => {
             let path = format!("{path}.{key}");
-            error("UNKNOWN_ELEMENT", &path, "not in the metadata")
+            error(Category::UnknownElement, &path, "not in the metadata")
         }
     }
 }
@@ -210,11 +218,11 @@ fn items<'a, 'b>(
     let Some(json) = json else {
         return Ok(&[]);
     };
-    let wrong_count = |message| Err(error("INVALID_CARDINALITY", path, message));
+    let wrong_count = |message| Err(error(Category::InvalidCardinality, path, message));
     match (&json.kind, definition.repeats) {
-        (Kind::Null, _) => Err(error("INVALID_TYPE", path, "null")),
+        (Kind::Null, _) => Err(error(Category::InvalidType, path, "null")),
         (Kind::Array(items), true) if items.is_empty() => {
-            Err(error("EMPTY_ELEMENT", path, "an empty array"))
+            Err(error(Category::EmptyElement, path, "an empty array"))
         }
         (Kind::Array(items), true) => Ok(items),
         (_, true) => wrong_count("not an array"),
@@ -242,7 +250,7 @@ fn parse_item(
 
 fn parse_value(type_name: &str, json: &Json, path: &str, errors: &mut Vec<Error>) -> Option<Value> {
     if matches!(json.kind, Kind::Null) {
-        errors.push(error("INVALID_TYPE", path, "null"));
+        errors.push(error(Category::InvalidType, path, "null"));
         return None;
     }
     // Before ele-1, so that `{}` is a resource with no resourceType.
@@ -274,18 +282,18 @@ fn parse_value(type_name: &str, json: &Json, path: &str, errors: &mut Vec<Error>
 
 /// A primitive value. Anything else here, even `{}`, is an error.
 pub fn parse_primitive(type_name: &str, json: &Json, path: &str) -> Result<Value, Error> {
-    let wrong_type = || error("INVALID_TYPE", path, &format!("not a {type_name}"));
+    let wrong_type = || error(Category::InvalidType, path, &format!("not a {type_name}"));
     let fits = primitive::fits(type_name, &json.kind);
     // An object is the wrong type for a primitive, even if it is empty.
     if fits.is_none() && matches!(&json.kind, Kind::Object(fields) if fields.is_empty()) {
         let message = "must have a value or children (ele-1)";
-        return Err(error("EMPTY_ELEMENT", path, message));
+        return Err(error(Category::EmptyElement, path, message));
     }
     let text = json.text.to_string();
     match fits {
         Some(true) if !primitive::is_valid(type_name, json) => {
             let message = format!("not a valid {type_name}");
-            Err(error("INVALID_PRIMITIVE", path, &message))
+            Err(error(Category::InvalidPrimitive, path, &message))
         }
         Some(true) => Ok(Value::Primitive(text)),
         // `None`: a complex type that isn't an object.
@@ -296,7 +304,7 @@ pub fn parse_primitive(type_name: &str, json: &Json, path: &str) -> Result<Value
 /// `names` are its elements, such as `value[x]`. `url` is `None` if it already has an error.
 pub fn check_extension(names: &[&str], url: Option<&str>, path: &str) -> Result<(), Error> {
     let has = |name| names.contains(&name);
-    let invalid = |message| Err(error("INVALID_EXTENSION", path, message));
+    let invalid = |message| Err(error(Category::InvalidExtension, path, message));
     match (has("url"), has("value[x]"), has("extension")) {
         (false, _, _) => invalid("no url"),
         (_, true, true) => invalid("both a value and nested extensions"),
@@ -311,7 +319,7 @@ fn check_url(url: &str, path: &str) -> Result<(), Error> {
     // Such as `Patient.extension[0].extension[1]`.
     let parent = path.rsplit('.').nth(1).unwrap_or_default();
     let is_part = parent.starts_with("extension[") || parent.starts_with("modifierExtension[");
-    let invalid = |message| Err(error("INVALID_EXTENSION", path, message));
+    let invalid = |message| Err(error(Category::InvalidExtension, path, message));
     match primitive::scheme(url) {
         Some(scheme) if scheme.eq_ignore_ascii_case("urn") => invalid("the url is a URN"),
         None if !is_part => invalid("the url is not absolute"),
@@ -324,7 +332,7 @@ pub fn keep<T>(result: Result<T, Error>, errors: &mut Vec<Error>) -> Option<T> {
     result.map_err(|e| errors.push(e)).ok()
 }
 
-pub fn error(category: &'static str, path: &str, message: &str) -> Error {
+pub fn error(category: Category, path: &str, message: &str) -> Error {
     Error {
         category,
         path: path.into(),

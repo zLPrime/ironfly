@@ -353,11 +353,13 @@ The parser reports every error in one run, and never repairs or drops input: it 
 
 ```rust
 pub fn parse(json: &str) -> Result<Resource, Vec<Error>>;
-pub struct Error { pub category: &'static str, pub path: String, pub message: String }
+pub struct Error { pub category: Category, pub path: String, pub message: String }
+pub enum Category { MalformedJson, DuplicateKey, .. } // Prints as MALFORMED_JSON
 ```
 
 Each error has a category, a path, and a message. A path counts items from 0: `Bundle.entry[3].resource.name[0].given[1]`.
 Errors come in the order of the JSON.
+The categories are ours, not FHIR's. A new one breaks a `match` over all of them, so that none is missed.
 
 - **Malformed JSON** stops the parser at once: after it, positions mean nothing. So does a duplicate key, or JSON over a [limit](#limits).
 - **An element with an error** isn't checked further, but the elements beside it, and the other items of its array, are.

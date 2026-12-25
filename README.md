@@ -64,7 +64,7 @@ The parser reports every error at once, and never repairs or drops input. It ret
 let json = r#"{"resourceType":"Patient","active":"yes","birthDate":"yesterday"}"#;
 let errors = ironfly::parse(json).unwrap_err();
 assert_eq!(errors.len(), 2);
-assert_eq!(errors[1].category, "INVALID_PRIMITIVE");
+assert_eq!(errors[1].category, ironfly::Category::InvalidPrimitive);
 assert_eq!(errors[1].path, "Patient.birthDate");
 ```
 

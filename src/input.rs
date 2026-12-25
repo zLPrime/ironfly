@@ -1,7 +1,7 @@
 //! New values from code, turned into elements with the checks of the parser.
 
 use crate::{
-    Error, Resource,
+    Category, Error, Resource,
     json::{self, Kind, MAX_DEPTH},
     meta::{self, Definition, Type},
     model::{Element, Value},
@@ -132,9 +132,9 @@ pub fn items(
             });
             return items.collect();
         }
-        (Data::Array(_), true) => ("EMPTY_ELEMENT", "an empty array"),
-        (_, true) => ("INVALID_CARDINALITY", "not an array"),
-        (Data::Array(_), false) => ("INVALID_CARDINALITY", "an array"),
+        (Data::Array(_), true) => (Category::EmptyElement, "an empty array"),
+        (_, true) => (Category::InvalidCardinality, "not an array"),
+        (Data::Array(_), false) => (Category::InvalidCardinality, "an array"),
         (input, false) => {
             let item = item(definition, Input(input), path, depth, errors);
             return item.into_iter().collect();
@@ -167,7 +167,7 @@ pub fn item(
     };
     if depth + own_depth > MAX_DEPTH {
         let message = format!("nesting over {MAX_DEPTH} levels");
-        errors.push(error("TOO_LARGE", path, &message));
+        errors.push(error(Category::TooLarge, path, &message));
         return None;
     }
     match (input.0, t) {
@@ -176,7 +176,7 @@ pub fn item(
             element.value = Some(Value::Resource(resource));
         }
         (Data::Object(_), Some(t)) if t.is_resource => {
-            errors.push(error("MISSING_RESOURCE_TYPE", path, "not a Resource"));
+            errors.push(error(Category::MissingResourceType, path, "not a Resource"));
             return None;
         }
         (Data::Object(object), Some(t)) => {
@@ -188,7 +188,11 @@ pub fn item(
         }
         (data, None) => element.value = Some(keep(from_code(type_name, data, path), errors)?),
         _ => {
-            errors.push(error("INVALID_TYPE", path, &format!("not a {type_name}")));
+            errors.push(error(
+                Category::InvalidType,
+                path,
+                &format!("not a {type_name}"),
+            ));
             return None;
         }
     }
@@ -205,7 +209,7 @@ pub fn elements(
 ) -> Vec<Element> {
     if object.0.is_empty() && !t.is_resource {
         let message = "must have a value or children (ele-1)";
-        errors.push(error("EMPTY_ELEMENT", path, message));
+        errors.push(error(Category::EmptyElement, path, message));
         return Vec::new();
     }
     let mut elements = Vec::new();
@@ -217,9 +221,17 @@ pub fn elements(
         };
         let path = format!("{path}.{}", definition.name);
         if seen.iter().any(|d| d.json_name == name) {
-            errors.push(error("DUPLICATE_KEY", &path, &format!("duplicate {name}")));
+            errors.push(error(
+                Category::DuplicateKey,
+                &path,
+                &format!("duplicate {name}"),
+            ));
         } else if seen.iter().any(|d| d.name == definition.name) {
-            errors.push(error("MULTIPLE_CHOICES", &path, &format!("also {name}")));
+            errors.push(error(
+                Category::MultipleChoices,
+                &path,
+                &format!("also {name}"),
+            ));
         } else {
             elements.extend(items(definition, input, &path, depth, errors));
         }
@@ -248,15 +260,21 @@ fn from_code(type_name: &str, data: Data, path: &str) -> Result<Value, Error> {
         Data::Text(text) => text,
         Data::Boolean(value) => value.to_string(),
         Data::Integer(value) => value.to_string(),
-        _ => return Err(error("INVALID_TYPE", path, &format!("not a {type_name}"))),
+        _ => {
+            return Err(error(
+                Category::InvalidType,
+                path,
+                &format!("not a {type_name}"),
+            ));
+        }
     };
     match json::read(&text) {
         // Not if it had spaces around it.
         Ok(json) if json.text == text => parse_primitive(type_name, &json, path),
-        Err(e) if e.category == "TOO_LARGE" => Err(error(e.category, path, &e.message)),
+        Err(e) if e.category == Category::TooLarge => Err(error(e.category, path, &e.message)),
         _ => {
             let message = format!("not a valid {type_name}");
-            Err(error("INVALID_PRIMITIVE", path, &message))
+            Err(error(Category::InvalidPrimitive, path, &message))
         }
     }
 }
