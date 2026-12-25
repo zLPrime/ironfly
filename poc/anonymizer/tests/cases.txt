@@ -25,6 +25,8 @@ out   Observation "meta":{"security":[@REDACTED]},"status":"final"
 rules Observation.component.value redact
 in    Observation "valueString":"x","component":[{"id":"a","valueString":"x"}]
 out   Observation "meta":{"security":[@REDACTED]},"valueString":"x","component":[{"id":"a"}]
+in    Observation "valueQuantity":{"value":75.50},"component":[{"id":"a","valueQuantity":{"value":75.50}}]
+out   Observation "meta":{"security":[@REDACTED]},"valueQuantity":{"value":75.50},"component":[{"id":"a"}]
 rules Observation.valueString redact
 in    Observation "status":"final","valueString":"x"
 out   Observation "meta":{"security":[@REDACTED]},"status":"final"
@@ -37,6 +39,10 @@ out   Patient "meta":{"security":[@REDACTED]},"address":[{"city":"KeepTest","lin
 rules Patient.address.where(city.exists()).line redact
 in    Patient "address":[{"city":"KeepTest","line":["1"]},{"line":["3"]}]
 out   Patient "meta":{"security":[@REDACTED]},"address":[{"city":"KeepTest"},{"line":["3"]}]
+# Not only a text, though in FHIRPath a date never equals one.
+rules Patient.where(birthDate='2000').name redact
+in    Patient "birthDate":"2000","name":[{"family":"A"}]
+out   Patient "meta":{"security":[@REDACTED]},"birthDate":"2000"
 # As in FHIRPath, several never equal one.
 rules Patient.name.where(given='A') redact
 in    Patient "name":[{"given":["A","B"]},{"given":["A"]}]
@@ -151,6 +157,24 @@ in    Patient "id":"23","name":[{"family":"A"}],"birthDate":"2000-01-01","addres
 out   Patient "meta":{"security":[@REDACTED,@ABSTRED,@CRYTOHASH,@PERTURBED]},"id":"c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d","address":[{"postalCode":"12300"}],"birthDate":"2000-01-27"
 
 # Unsupported rules.
+json  {"fhirPathRules":[{"path":"","method":"redact"}]}
+error path isn't supported
+json  {"fhirPathRules":[{"path":"nodesByType(\"HumanName\")","method":"redact"}]}
+error path isn't supported
+rules Patient.deceased.ofType(boolean) redact
+error path isn't supported
+rules Patient.name custom
+error method isn't supported
+json  {"fhirPathRules":[{"path":"Patient","method":"generalize"}]}
+error no cases
+json  {"fhirPathRules":[{"path":"Patient","method":"generalize","cases":{},"otherValues":"keep"}]}
+error otherValues isn't supported
+json  {"fhirPathRules":[]}
+error no fhirPathRules
+json  {"fhirPathRules":[{"path":"Patient.id","method":"dateShift"}],"parameters":{"dateShiftKey":1}}
+error dateShiftKey: 1 isn't supported
+json  {"fhirPathRules":[{"path":"Patient.id","method":"cryptoHash"}],"parameters":{"cryptoHashKey":1}}
+error cryptoHashKey: 1 isn't supported
 rules name redact
 error path isn't supported
 rules Patient.name[0] redact
@@ -228,6 +252,10 @@ error colour: 1 isn't supported
 # Microsoft's tool makes up a random key, which nobody can repeat or notice.
 json  {"fhirPathRules":[{"path":"Patient.id","method":"dateShift"}]}
 error dateShift needs a dateShiftKey
+json  {"fhirPathRules":[{"path":"Patient.id","method":"dateShift"}],"parameters":{"dateShiftKey":""}}
+error dateShift needs a dateShiftKey
+json  {"fhirPathRules":[{"path":"Patient.id","method":"cryptoHash"}]}
+error cryptoHash needs a cryptoHashKey
 json  {"fhirPathRules":[{"path":"Patient.id","method":"cryptoHash"}],"parameters":{"cryptoHashKey":""}}
 error cryptoHash needs a cryptoHashKey
 
@@ -245,6 +273,8 @@ in    Patient "id":"example","birthDate":"2023-12-31"
 out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2024-02-10"
 in    Patient "id":"example","birthDate":"2024-01-31"
 out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2024-03-12"
+in    Patient "id":"example","birthDate":"2023-01-31"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2023-03-13"
 in    Patient "id":"other","birthDate":"2000-01-01"
 out   Patient "meta":{"security":[@PERTURBED]},"id":"other","birthDate":"2000-02-01"
 # An earlier rule can have changed the id.
@@ -268,9 +298,15 @@ out   Patient "meta":{"security":[@PERTURBED]},"id":"example","deceasedDateTime"
 rules Patient.birthDate dateShift
 in    Patient "id":"example","birthDate":"2000-01"
 out   Patient "meta":{"security":[@REDACTED]},"id":"example"
+in    Patient "id":"example","birthDate":"2000"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example"
+in    Patient "id":"example","birthDate":"1936-12-25"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example"
 rules Patient.birthDate dateShift
 with  "enablePartialDatesForRedact":true
 in    Patient "id":"example","birthDate":"2000-01"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example","birthDate":"2000"
+in    Patient "id":"example","birthDate":"2000"
 out   Patient "meta":{"security":[@REDACTED]},"id":"example","birthDate":"2000"
 in    Patient "id":"example","birthDate":"1936-12-25"
 out   Patient "meta":{"security":[@REDACTED]},"id":"example"
@@ -282,6 +318,8 @@ rules Resource redact
 with  "enablePartialDatesForRedact":true
 in    Patient "birthDate":"2000-05-06","meta":{"lastUpdated":"2020-01-01T00:00:00Z"},"deceasedDateTime":"2020-01-01T00:00:00Z"
 out   Patient "meta":{"security":[@REDACTED]},"birthDate":"2000","deceasedDateTime":"2020"
+in    Patient "birthDate":"2000"
+out   Patient "meta":{"security":[@REDACTED]},"birthDate":"2000"
 in    Patient "birthDate":"1936-12-26"
 out   Patient "meta":{"security":[@REDACTED]},"birthDate":"1936"
 in    Patient "birthDate":"1936-12-25"
@@ -298,6 +336,8 @@ out   Condition "meta":{"security":[@REDACTED]},"onsetAge":{"value":4.50}
 in    Condition "onsetAge":{"value":89}
 out   Condition "meta":{"security":[@REDACTED]},"onsetAge":{"value":89}
 in    Condition "onsetAge":{"value":89.5}
+out   Condition "meta":{"security":[@REDACTED]}
+in    Condition "onsetAge":{"value":90}
 out   Condition "meta":{"security":[@REDACTED]}
 in    Condition "onsetAge":{"value":1e2}
 out   Condition "meta":{"security":[@REDACTED]}
@@ -377,6 +417,9 @@ out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"given":["B","z"]}]
 rules Patient.name.given keep; Patient.name substitute {"family":"x"}
 in    Patient "name":[{"text":"A","given":["B","C"]}]
 out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"family":"x","given":["B","C"]}]
+rules Patient.name.period.start keep; Patient.name.given keep; Patient.name substitute {"given":["y","z"]}
+in    Patient "name":[{"text":"A","given":["B"],"period":{"start":"2002","end":"2003"}}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"given":["B","z"],"period":{"start":"2002"}}]
 rules Patient.name substitute {"family":"x"}; Patient.name.family substitute "y"
 in    Patient "name":[{"text":"A"},{"family":"B"}]
 out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"family":"x"},{"family":"x"}]
@@ -384,6 +427,9 @@ out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"family":"x"},{"family
 rules Patient.name.family redact; Patient.name substitute {"family":"x","text":"y"}
 in    Patient "name":[{"family":"A"}]
 out   Patient "meta":{"security":[@REDACTED,@SUBSTITUTED]},"name":[{"text":"y"}]
+rules Patient.text substitute {"status":"empty","div":"<div/>"}
+in    Patient "text":{"status":"generated","div":"<div>A</div>"}
+out   Patient "meta":{"security":[@SUBSTITUTED]},"text":{"status":"empty","div":"<div/>"}
 # The replacement must fit.
 rules Patient.active substitute "x"
 in    Patient "active":true
@@ -422,6 +468,9 @@ rules Patient.multipleBirth generalize {"$this>1":"$this+1"}
 error cases aren't supported
 rules Patient.multipleBirth generalize []
 error cases aren't supported
+rules Patient.telecom.rank generalize {"$this>=0 and $this<20":"20"}
+in    Patient "telecom":[{"id":"a","rank":7}]
+out   Patient "meta":{"security":[@GENERALIZED]},"telecom":[{"id":"a","rank":20}]
 # A result that isn't R4: a rank is at least 1.
 rules Patient.telecom.rank generalize {"$this>0":"0"}
 in    Patient "telecom":[{"rank":1}]

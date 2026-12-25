@@ -35,6 +35,7 @@ fn anonymizes_a_folder() {
     // Nothing starts with a wrong argument or rule.
     for (args, expected) in [
         ("-i in -o out", "usage: anonymize -i <folder>"),
+        ("-i in -o out -x rules.json", "usage: "),
         ("-i in -o out -c none.json", "none.json: "),
         ("-i none -o out -c rules.json", "none: "),
         (
@@ -64,7 +65,8 @@ fn anonymizes_a_folder() {
     );
 
     // No file is overwritten, such as when both folders are the same.
-    assert_eq!(anonymize(&folder, "-i in -o in -c rules.json").0, 1);
+    let (code, error) = anonymize(&folder, "-i in -o in -c rules.json");
+    assert!(code == 1 && error.contains("a.json: "), "{error}");
     assert_eq!(
         fs::read_to_string(folder.join("in/a.json")).unwrap(),
         PATIENT

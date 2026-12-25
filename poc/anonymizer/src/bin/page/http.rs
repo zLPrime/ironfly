@@ -43,7 +43,8 @@ pub fn read(stream: &TcpStream) -> Option<Request> {
         .header("content-length")
         .unwrap_or("0")
         .parse()
-        .ok()?;
+        .ok()
+        .filter(|length| *length <= MAX_BYTES)?;
     lines.take(length).read_to_string(&mut request.body).ok()?;
     (request.body.len() as u64 == length).then_some(request)
 }
@@ -63,8 +64,10 @@ impl Request {
         let Some(host) = self.header("host").filter(|h| names.iter().any(|n| n == h)) else {
             return false;
         };
-        let origin = self.header("origin");
-        self.target.starts_with("GET ") || origin == Some(&format!("http://{host}"))
+        match self.header("origin") {
+            Some(origin) => origin == format!("http://{host}"),
+            None => self.target.starts_with("GET "),
+        }
     }
 }
 
@@ -81,6 +84,7 @@ pub fn answer(mut stream: &TcpStream, status: &str, body: &str) -> io::Result<()
         Content-Type: text/{kind}; charset=utf-8\r\n\
         Content-Length: {}\r\n\
         Content-Security-Policy: default-src 'self' 'unsafe-inline'\r\n\
+        Cache-Control: no-store\r\n\
         X-Content-Type-Options: nosniff\r\n\
         Connection: close\r\n\r\n{body}",
         body.len()

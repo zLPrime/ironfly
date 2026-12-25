@@ -88,6 +88,9 @@ fn a_tool_runs_beside_ironfly() {
     let (status, answer) = page.send(&format!("GET / HTTP/1.1\r\nHost: {}\r\n\r\n", page.host));
     assert_eq!(status, 200);
     assert!(answer.contains("Content-Security-Policy: default-src 'self' 'unsafe-inline'\r\n"));
+    assert!(answer.contains("Content-Type: text/html; charset=utf-8\r\n"));
+    assert!(answer.contains("Cache-Control: no-store\r\n"));
+    assert!(!answer.contains("src=") && !answer.contains("url(") && !answer.contains("<link"));
     assert!(
         answer.contains("<option>same</option><option>silent</option><option>missing</option>")
     );
@@ -104,6 +107,12 @@ fn a_tool_runs_beside_ironfly() {
         ),
         ("ironfly", "{}", PATIENT, "no fhirPathRules"),
         ("silent", RULES, PATIENT, "usage: anonymize"),
+        (
+            "same",
+            RULES,
+            r#"{"resourceType":"Patient","active":1}"#,
+            "INVALID_TYPE Patient.active",
+        ),
         ("missing", RULES, PATIENT, "./no-such-program: "),
         // Only a name from the file, never a command.
         (
@@ -134,6 +143,10 @@ fn other_sites_are_refused() {
         ("Host: 127.0.0.1\r\n".into(), 403),
         (String::new(), 403),
         (format!("Host: {host}\r\nHost: example.org\r\n"), 403),
+        (
+            format!("Host: {host}\r\nOrigin: http://example.org\r\n"),
+            403,
+        ),
     ] {
         let request = format!("GET / HTTP/1.1\r\n{headers}\r\n");
         assert_eq!(page.send(&request).0, status, "{headers}");
@@ -149,5 +162,28 @@ fn other_sites_are_refused() {
         let headers = format!("Host: {host}\r\n{origin}");
         assert_eq!(page.post(&headers, &body).0, status, "{origin}");
     }
-    assert_eq!(page.send("nonsense\r\n\r\n").0, 400);
+}
+
+#[test]
+fn wrong_requests_are_refused() {
+    let page = page("wrong");
+    let ours = format!("Host: {0}\r\nOrigin: http://{0}\r\n", page.host);
+    for (request, status) in [
+        ("nonsense\r\n\r\n".into(), 400),
+        (format!("GET /other HTTP/1.1\r\n{ours}\r\n"), 404),
+        (format!("PUT / HTTP/1.1\r\n{ours}\r\n"), 404),
+        (format!("POST /run HTTP/1.1\r\n{ours}\r\n"), 422),
+        (
+            format!("POST /run HTTP/1.1\r\n{ours}Content-Length: x\r\n\r\n"),
+            400,
+        ),
+        // Without waiting for all of it.
+        (
+            format!("POST /run HTTP/1.1\r\n{ours}Content-Length: 99999999999\r\n\r\n"),
+            400,
+        ),
+    ] {
+        assert_eq!(page.send(&request).0, status, "{request}");
+    }
+    assert_eq!(page.post(&ours, "{}").0, 422);
 }
