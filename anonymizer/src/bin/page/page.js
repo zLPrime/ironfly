@@ -28,10 +28,9 @@ function show(id, result) {
   at(id).classList.remove("old");
 }
 
+// Only what the columns don't show at a glance.
 function summary({ ironfly, tool, differences }) {
-  if (ironfly.errors && tool.errors) return "Both give an error";
-  if (ironfly.errors || tool.errors) return `Only ${ironfly.errors ? "Ironfly" : at("tool").value} gives an error`;
-  if (differences === 0) return "Same result";
+  if (ironfly.errors || tool.errors || differences === 0) return "";
   return differences === 1 ? "1 difference" : `${differences} differences`;
 }
 
@@ -41,7 +40,7 @@ async function changed() {
   at("other").hidden = !tool;
   at("tool-name").textContent = tool;
   at("tool-result").classList.add("old");
-  at("summary").textContent = tool ? "Comparing…" : "";
+  at("summary").textContent = "";
   clearTimeout(pause);
   if (tool) pause = setTimeout(compare, 400);
   try {
@@ -75,8 +74,8 @@ async function compare() {
 
 // Hidden rules still apply.
 function toggleRules() {
-  const hidden = at("rules-column").toggleAttribute("hidden");
-  at("toggle").textContent = hidden ? "Show rules" : "Hide rules";
+  const hidden = at("rules").toggleAttribute("hidden");
+  at("toggle").textContent = hidden ? "Show" : "Hide";
   at("toggle").setAttribute("aria-expanded", !hidden);
 }
 

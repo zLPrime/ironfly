@@ -86,7 +86,6 @@ Each is a crate of its own, so `ironfly` keeps its only dependency. Their tests 
 Rules                         Input                       Ironfly           Microsoft
 nodesByType('HumanName')      "name": [{                  "name": [{        "name": [{
   redact                        "family": "Chalmers" }]     ...               ...
-                                                          Same result
 ```
 
 - **More front-ends later:** the job is a library that takes text and gives text, without files, network or processes. The command line and the web page only call it.
