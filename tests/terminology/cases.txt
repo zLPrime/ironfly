@@ -18,6 +18,8 @@ quantity-in-range.json | INVALID_CODE Observation.referenceRange[0].high | R4 Da
 duration.json | INVALID_CODE Encounter.length | R4 Datatypes | a type based on Quantity
 mime-type.json | INVALID_CODE Patient.photo[1].contentType | R4 Terminologies | a code whose value set R4 doesn't list
 mime-type-only-extension.json | ok | R4 Extensibility | no code to ask about
+format.json | INVALID_CODE CapabilityStatement.format[4] | R4 CapabilityStatement | "xml", "json" and "ttl" are allowed too: https://hl7.org/fhir/R4/capabilitystatement-definitions.html#CapabilityStatement.format
+signature-format.json | INVALID_CODE Bundle.signature.sigFormat | R4 Datatypes | the same, but only for targetFormat
 currency.json | INVALID_CODE Invoice.totalNet.currency | R4 Terminologies | another such value set
 concept.json | ok | R4 Terminologies | one coding of the value set is enough
 concept-outside.json | INVALID_CODE MolecularSequence.structureVariant[0].variantType | R4 Terminologies | a LOINC code, but not of the value set

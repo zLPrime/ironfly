@@ -29,7 +29,8 @@ pub struct Definition {
     /// Its minimum is 1.
     pub is_required: bool,
     pub type_name: &'static str,
-    /// Such as `Patient|Group` in `Reference(Patient|Group)`, or a value set as in `code(administrative-gender)`. Or empty.
+    /// Such as `Patient|Group` in `Reference(Patient|Group)`, or a value set as in `code(administrative-gender)`.
+    /// Codes after it are allowed too, as in `code(mimetypes|xml|json|ttl)`. Or empty.
     pub allowed: &'static str,
 }
 

@@ -57,6 +57,8 @@ A value set whose codes R4 doesn't list has its URL instead, and the code system
   urn:ietf:bcp:13
 ```
 
+`code(mimetypes|xml|json|ttl)` allows three more codes. R4 says so in the comment of [`CapabilityStatement.format`](https://hl7.org/fhir/R4/capabilitystatement-definitions.html#CapabilityStatement.format) and `Signature.targetFormat`.
+
 ## Scope
 
 - **Resources:** every R4 resource, alone or nested, as in `contained` or `Bundle.entry.resource`.
@@ -294,7 +296,7 @@ The fields are the parameters of a server's [`ValueSet/$validate-code`](https://
 |---|---|
 | A `Coding` anywhere, with a `system` and `code` | Is the code in the system? |
 | A `Quantity` with a `system` and `code`, such as `[lb_av]` of UCUM | The same |
-| A `code` whose required value set R4 doesn't list: `"contentType": "png"` | Is it in `mimetypes`? The `system` is the one the value set names, `urn:ietf:bcp:13` |
+| A `code` whose required value set R4 doesn't list: `"contentType": "png"` | Is it in `mimetypes`? The `system` is the one the value set names, `urn:ietf:bcp:13`. Not about a code R4 allows beside it, such as `json` as a `CapabilityStatement.format` |
 | A `CodeableConcept` with such a value set: `variantType`, and three units | For each `coding`: is it in the value set? One must be |
 
 **What it reports**

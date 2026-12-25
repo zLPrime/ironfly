@@ -142,7 +142,8 @@ impl Checker<'_> {
 
     /// Whether its code is in its value set, if it has one.
     fn in_value_set(&mut self, item: &Element) -> Answer {
-        let name = item.definition.allowed;
+        let mut allowed = item.definition.allowed.split('|');
+        let name = allowed.next().unwrap_or_default();
         let answer = match (meta::value_set(name), &mut self.ask) {
             (Some(set @ ValueSet { url: None, .. }), _) => has_listed_code(item, set),
             (
@@ -154,6 +155,9 @@ impl Checker<'_> {
             ) => {
                 let system = systems.first().and_then(|s| s.first());
                 return match item.type_name {
+                    "code" if allowed.any(|code| item.text().is_some_and(|t| t == code)) => {
+                        Answer::Valid
+                    }
                     "code" => ask_about_code(item, url, system, ask),
                     _ => ask_about_concept(item, url, ask),
                 };

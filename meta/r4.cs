@@ -9,6 +9,7 @@ using System.Runtime.CompilerServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 
 const string Url = "https://hl7.org/fhir/R4/definitions.json.zip";
 const string Sha256 = "ecd74b1d57d86869992b4171e490d1a3fcebb8877110756b73f7be0f7159f534";
@@ -57,6 +58,7 @@ var output = new StringBuilder("""
     # A choice, such as value[x], has several types.
     # A reference may point to the types in brackets, or to any without them.
     # A code must be of the value set in brackets. Those are at the end, each with its code systems and their codes.
+    # Codes after its name, as in code(mimetypes|xml), are allowed too.
     # One with a URL has codes that R4 doesn't list, so only its code system follows, if R4 names one.
     # An element with @, such as @url, can't have metadata, such as _url.
     # A type with a dot, such as Patient.contact, is shown as its base type.
@@ -141,12 +143,21 @@ static string TypeName(string path, JsonElement type)
 // Such as `(Patient|Group)` for a reference, `(administrative-gender)` for a code, or nothing if anything will do.
 string Allowed(string type, JsonElement element)
 {
-    if (type is "code" or "CodeableConcept") return ValueSet(element) is { } name ? $"({name})" : "";
+    if (type is "code" or "CodeableConcept") return ValueSet(element) is { } name ? $"({name}{AlsoAllowed(element)})" : "";
     if (type != "Reference") return "";
     var reference = element.GetProperty("type").EnumerateArray().Single(t => Text("code")(t) == "Reference");
     if (!reference.TryGetProperty("targetProfile", out var profiles)) return "";
     var targets = profiles.EnumerateArray().Select(p => p.GetString()!.Split('/')[^1]).ToList();
     return targets is ["Resource"] ? "" : $"({string.Join('|', targets)})";
+}
+
+// Such as `|xml|json|ttl`, where the comment allows codes outside the value set: `"xml", "json" and "ttl" are allowed`.
+// https://hl7.org/fhir/R4/capabilitystatement-definitions.html#CapabilityStatement.format
+static string AlsoAllowed(JsonElement element)
+{
+    var comment = element.TryGetProperty("comment", out var text) ? text.GetString()! : "";
+    var codes = Regex.Match(comment, """^((, | and )?"(?<code>\w+)")+ are allowed""").Groups["code"].Captures;
+    return string.Concat(codes.Select(code => $"|{code.Value}"));
 }
 
 // The name of the value set its codes must be from.

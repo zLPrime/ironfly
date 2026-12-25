@@ -3,6 +3,7 @@
 # A choice, such as value[x], has several types.
 # A reference may point to the types in brackets, or to any without them.
 # A code must be of the value set in brackets. Those are at the end, each with its code systems and their codes.
+# Codes after its name, as in code(mimetypes|xml), are allowed too.
 # One with a URL has codes that R4 doesn't list, so only its code system follows, if R4 names one.
 # An element with @, such as @url, can't have metadata, such as _url.
 # A type with a dot, such as Patient.contact, is shown as its base type.
@@ -338,7 +339,7 @@ Signature  Element
   when          1..1  instant
   who           1..1  Reference(Practitioner|PractitionerRole|RelatedPerson|Patient|Device|Organization)
   onBehalfOf    0..1  Reference(Practitioner|PractitionerRole|RelatedPerson|Patient|Device|Organization)
-  targetFormat  0..1  code(mimetypes)
+  targetFormat  0..1  code(mimetypes|xml|json|ttl)
   sigFormat     0..1  code(mimetypes)
   data          0..1  base64Binary
 
@@ -742,7 +743,7 @@ CapabilityStatement  DomainResource
   software             0..1  CapabilityStatement.software
   implementation       0..1  CapabilityStatement.implementation
   fhirVersion          1..1  code(FHIR-version)
-  format               1..*  code(mimetypes)
+  format               1..*  code(mimetypes|xml|json|ttl)
   patchFormat          0..*  code(mimetypes)
   implementationGuide  0..*  canonical
   rest                 0..*  CapabilityStatement.rest

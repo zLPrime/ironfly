@@ -1,0 +1,8 @@
+{
+  "resourceType": "CapabilityStatement",
+  "status": "active",
+  "date": "2026-12-25",
+  "kind": "requirements",
+  "fhirVersion": "4.0.1",
+  "format": ["xml", "json", "ttl", "image/png", "yaml"]
+}
