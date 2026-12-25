@@ -125,6 +125,9 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
 Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
 
 1. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
+   When it is there, the anonymizer uses it instead of its own `path.rs`, and for the cases of `generalize`, such as `$this>=0 and $this<20`.
+   Only `nodesByType('Address')` stays in the anonymizer, as it is Microsoft's own function and not FHIRPath.
+   Done when `path.rs` is gone or holds only that, and the comparison with Microsoft's tool gives the same results as before.
 2. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
 3. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
 
