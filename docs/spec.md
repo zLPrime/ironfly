@@ -477,6 +477,7 @@ Both errors are text. The library has no files, network, processes or clock: the
 - **The first rule that matches an element decides,** also for everything inside it. Later rules skip it.
 - **Each nested resource** has the rules applied on its own: `Patient.name` also means the Patients in a Bundle.
   Paths from the resources around it, such as `Bundle.entry.resource.name`, go first, wherever they are in the list: after `Patient.name` with `redact`, `Bundle.entry.resource.name` with `keep` still keeps the names in a Bundle. Microsoft's tool does so too.
+- **Redacting what is around a resource doesn't redact the resource:** after `Bundle.entry` with `redact`, the Patient in it still has its name. Use rules for what is inside, such as `nodesByType('HumanName')`. Microsoft's tool does the same.
 - **An element left empty** is removed, and so is an extension left without its `url` or value, which R4 [doesn't allow](https://hl7.org/fhir/R4/extensibility.html#Extension).
 - **`meta.security`** of each resource, except contained ones, tells what was done to it, such as `REDACTED`. What `Bundle.entry.resource.name` did is only told in the Bundle, as in Microsoft's tool.
 

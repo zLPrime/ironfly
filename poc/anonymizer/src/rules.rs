@@ -6,6 +6,8 @@ use serde_json::Value;
 
 /// Rules that say what to remove, such as `{"fhirPathRules":[{"path":"Patient.name","method":"redact"}]}`,
 /// and their parameters, which `docs/spec.md` describes.
+///
+/// A rule for `Bundle.entry` doesn't reach the resource in it: that needs its own, such as `nodesByType('HumanName')`.
 #[derive(Default)]
 pub struct Rules {
     pub(crate) rules: Vec<Rule>,

@@ -127,6 +127,9 @@ rules Bundle.entry.resource.name substitute {"text":"x"}; Patient.name redact
 in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
 out   Bundle "meta":{"security":[@REDACTED,@SUBSTITUTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"text":"x"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
 # What a rule decided around a nested resource doesn't decide what is inside.
+rules Bundle.entry redact
+in    Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Patient","id":"1","name":[{"family":"A"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1","name":[{"family":"A"}]}}]
 rules Bundle.entry keep; Bundle.entry.resource.name redact
 in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
 out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
