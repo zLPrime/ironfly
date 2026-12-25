@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 21b is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 21c is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -109,8 +109,8 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
 - [x] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references.
   It adds one crate, `sha2`, only to the anonymizer. HMAC is written by hand, about 15 lines.
   Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
-- [ ] **21b. Comparison with Microsoft's tool.** `dotnet run tests/anonymizer.cs`, [described](test-stand.md#anonymizer) and running since stage 21, against Microsoft's pinned and hashed [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases).
-  With hashing, on Windows, all 26 comparisons pass and the 730 official examples agree or are settled. Left: see its new CI job pass on Linux, without its `continue-on-error`.
+- [x] **21b. Comparison with Microsoft's tool.** `dotnet run tests/anonymizer.cs`, [described](test-stand.md#anonymizer) and running since stage 21, against Microsoft's pinned and hashed [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases).
+  On Windows and Linux, all 26 comparisons pass and the 730 official examples agree or are settled. An unsettled difference fails CI.
   Done when 26 of the tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
   Also when every difference between both tools on the test files is settled.
 - [ ] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `anonymizer/tools.txt`. The later proofs of concept use it too.
