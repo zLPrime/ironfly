@@ -23,7 +23,7 @@ use std::slice;
 /// ```
 ///
 /// Returns the resource, or every error in the order of the JSON, never both.
-/// Malformed JSON, or a text over a limit, is always the only error.
+/// Malformed JSON, a duplicate key, or a text over a limit, is always the only error.
 pub fn parse(text: &str) -> Result<Resource, Vec<Error>> {
     let json = json::read(text).map_err(|e| vec![e])?;
     let mut errors = Vec::new();
@@ -50,7 +50,7 @@ fn resource_type<'a, 'b>(
     path: &'b str,
 ) -> Result<(&'static Type, &'b Fields<'a>, &'b str), Error> {
     let Kind::Object(fields) = &json.kind else {
-        return Err(error("MISSING_RESOURCE_TYPE", path, "not an object"));
+        return Err(error("INVALID_TYPE", path, "not an object"));
     };
     let Some((_, json)) = fields.iter().find(|(key, _)| key == "resourceType") else {
         return Err(error("MISSING_RESOURCE_TYPE", path, "no resourceType"));
@@ -72,7 +72,7 @@ pub fn find_resource(type_name: &str, path: &str) -> Result<&'static Type, Error
         Some(t) if t.is_resource && !t.is_abstract => Ok(t),
         _ => {
             let message = format!("{type_name} is not a resource, or is abstract");
-            Err(error("UNSUPPORTED_RESOURCE", path, &message))
+            Err(error("UNKNOWN_RESOURCE", path, &message))
         }
     }
 }
@@ -134,7 +134,7 @@ fn parse_element(
     };
     if !values.is_empty() && !metadata.is_empty() && values.len() != metadata.len() {
         let message = format!("{} values, {} metadata", values.len(), metadata.len());
-        errors.push(error("INVALID_CARDINALITY", path, &message));
+        errors.push(error("METADATA_MISMATCH", path, &message));
         return;
     }
     let type_name = definition.type_name;
@@ -167,7 +167,7 @@ fn parse_element(
 }
 
 /// The definition `key` names. If there is none, the choice element it would be, if any,
-/// such as `value[x]` for `valueAddress` on Observation.
+/// such as `value[x]` for `valueAddress` on Observation, or for `value`, which lacks a type.
 pub fn find(
     parent: &'static Type,
     key: &str,
@@ -179,7 +179,7 @@ pub fn find(
     let is_choice = |d: &&Definition| {
         let prefix = d.name.strip_suffix("[x]");
         let type_name = prefix.and_then(|p| key.strip_prefix(p));
-        type_name.is_some_and(|t| t.starts_with(char::is_uppercase))
+        type_name.is_some_and(|t| matches!(t, "" | "[x]") || t.starts_with(char::is_uppercase))
     };
     Err(parent.elements.iter().find(is_choice))
 }
@@ -188,7 +188,11 @@ pub fn not_found(choice: Option<&Definition>, key: &str, path: &str) -> Error {
     match choice {
         Some(d) => {
             let path = format!("{path}.{}", d.name);
-            error("INVALID_CHOICE", &path, &format!("{key} is not allowed"))
+            let message = match key == d.name || d.name.strip_suffix("[x]") == Some(key) {
+                true => format!("needs a type, such as {}", d.json_name),
+                false => format!("{key} is not allowed"),
+            };
+            error("INVALID_CHOICE", &path, &message)
         }
         None => {
             let path = format!("{path}.{key}");
@@ -209,7 +213,9 @@ fn items<'a, 'b>(
     let wrong_count = |message| Err(error("INVALID_CARDINALITY", path, message));
     match (&json.kind, definition.repeats) {
         (Kind::Null, _) => Err(error("INVALID_TYPE", path, "null")),
-        (Kind::Array(items), true) if items.is_empty() => wrong_count("an empty array"),
+        (Kind::Array(items), true) if items.is_empty() => {
+            Err(error("EMPTY_ELEMENT", path, "an empty array"))
+        }
         (Kind::Array(items), true) => Ok(items),
         (_, true) => wrong_count("not an array"),
         (Kind::Array(_), false) => wrong_count("an array"),

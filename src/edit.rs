@@ -135,14 +135,14 @@ impl<'a> Parent<'a> {
         }
         let definition = self.definition(name).map_err(|e| vec![e])?;
         let path = format!("{}.{}", self.path, definition.name);
-        let wrong_count = |why: &str| Err(vec![error("INVALID_CARDINALITY", &path, why)]);
+        let invalid = |why: &str| Err(vec![error("INVALID_PATH", &path, why)]);
         match (definition.repeats, index, rest, &change) {
             (false, Some(_), ..) | (false, _, None, Change::Add(_)) => {
-                return wrong_count("doesn't repeat");
+                return invalid("doesn't repeat");
             }
-            (true, None, Some(_), _) => return wrong_count("needs an index, such as [0]"),
+            (true, None, Some(_), _) => return invalid("needs an index, such as [0]"),
             (true, Some(_), None, Change::Add(_)) => {
-                return wrong_count("an index, but add has none");
+                return invalid("an index, but add has none");
             }
             _ => {}
         }
@@ -164,7 +164,7 @@ impl<'a> Parent<'a> {
         };
         let is_missing = index.is_some_and(|i| i >= count);
         if is_missing && !matches!(change, Change::Remove) {
-            return wrong_count(&format!("has only {count} items"));
+            return invalid(&format!("has only {count} items"));
         }
         match rest {
             Some(rest) => self.enter(place, path, rest, change),
@@ -278,7 +278,7 @@ impl<'a> Parent<'a> {
                     Change::Remove => Ok(false),
                     _ => {
                         let message = "no resource";
-                        Err(vec![error("MISSING_RESOURCE_TYPE", &item_path, message)])
+                        Err(vec![error("INVALID_PATH", &item_path, message)])
                     }
                 };
             }

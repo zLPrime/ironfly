@@ -22,6 +22,6 @@ fn size() {
 #[test]
 fn values() {
     let array = |values: usize| format!("[{}]", vec!["0"; values - 1].join(","));
-    assert_eq!(category(&array(3_000_000)), "MISSING_RESOURCE_TYPE");
+    assert_eq!(category(&array(3_000_000)), "INVALID_TYPE");
     assert_eq!(category(&array(3_000_001)), "TOO_LARGE");
 }

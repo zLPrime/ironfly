@@ -59,7 +59,7 @@ var settled = new HashSet<string>
 
     // Errors it misses in the files with several.
     // Resource is abstract, so nothing is a Resource itself: https://hl7.org/fhir/R4/resource.profile.json
-    "invalid/unsupported-resources-in-contained.json UNSUPPORTED_RESOURCE Patient.contained[2]",
+    "invalid/unsupported-resources-in-contained.json UNKNOWN_RESOURCE Patient.contained[2]",
     // "String property values can never be empty", even with metadata: https://hl7.org/fhir/R4/json.html
     "invalid/value-and-metadata-errors.json INVALID_PRIMITIVE Patient.name[0].given[0]",
     // "Markdown is a string, and subject to the same rules (e.g. length limit)": https://hl7.org/fhir/R4/datatypes.html#markdown

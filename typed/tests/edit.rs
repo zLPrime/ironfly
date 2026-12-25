@@ -248,11 +248,11 @@ fn an_edit_with_an_error_changes_nothing() {
     let results = [
         (
             patient.name().at(2).set(text()),
-            "INVALID_CARDINALITY Patient.name",
+            "INVALID_PATH Patient.name",
         ),
         (
             patient.photo().at(0).title().set("A"),
-            "INVALID_CARDINALITY Patient.photo",
+            "INVALID_PATH Patient.photo",
         ),
         (
             patient.name().add(HumanName::new()),
@@ -260,7 +260,7 @@ fn an_edit_with_an_error_changes_nothing() {
         ),
         (
             patient.name().set(Vec::<New<HumanName>>::new()),
-            "INVALID_CARDINALITY Patient.name",
+            "EMPTY_ELEMENT Patient.name",
         ),
         (
             patient.meta().last_updated().set("today"),
@@ -276,7 +276,7 @@ fn an_edit_with_an_error_changes_nothing() {
         ),
         (
             patient.marital_status().set(concept),
-            "MALFORMED_JSON Patient.maritalStatus.text",
+            "DUPLICATE_KEY Patient.maritalStatus.text",
         ),
     ];
     for (result, expected) in results {

@@ -48,7 +48,7 @@ fn build<'a>(text: &'a str, depth: usize, values: &mut usize) -> Result<Json<'a>
             while let (Some(key), Some(value)) = (parts.next(), parts.next()) {
                 let key = string(key)?;
                 if !keys.insert(key.clone()) {
-                    return Err(malformed(format!("duplicate key {key}")));
+                    return Err(error("DUPLICATE_KEY", format!("duplicate key {key}")));
                 }
                 fields.push((key, build(value, depth + 1, values)?));
             }

@@ -248,8 +248,8 @@ impl<'a> Mutants<'a> {
                 _ => "duplicate-key",
             };
             let twice = format!(r#"{{"{key}":{value},{inside}"#);
-            self.add(duplicate, json, &twice, "MALFORMED_JSON", "");
-            // MALFORMED_JSON has no path.
+            self.add(duplicate, json, &twice, "DUPLICATE_KEY", "");
+            // DUPLICATE_KEY has no path.
             self.found.last_mut().unwrap().place = format!("{path}.{key}");
             if key == "resourceType" {
                 let at = format!("{parent}.resourceType");
@@ -265,7 +265,7 @@ impl<'a> Mutants<'a> {
                     "unknown-resource",
                     value,
                     r#""Ironfly""#,
-                    "UNSUPPORTED_RESOURCE",
+                    "UNKNOWN_RESOURCE",
                     at,
                 );
                 continue;
@@ -333,7 +333,7 @@ impl<'a> Mutants<'a> {
             self.item(json, path, items[0], is_metadata);
             return;
         }
-        self.add("empty-array", json, "[]", "INVALID_CARDINALITY", path);
+        self.add("empty-array", json, "[]", "EMPTY_ELEMENT", path);
         let values: Vec<&RawValue> = from_str(json).unwrap();
         self.add(
             "no-array",
@@ -364,12 +364,12 @@ impl<'a> Mutants<'a> {
             }
             return;
         }
-        let (empty, wrong) = match nested {
-            Some(_) => ("MISSING_RESOURCE_TYPE", "MISSING_RESOURCE_TYPE"),
-            None => ("EMPTY_ELEMENT", "INVALID_TYPE"),
+        let empty = match nested {
+            Some(_) => "MISSING_RESOURCE_TYPE",
+            None => "EMPTY_ELEMENT",
         };
         self.add("empty-object", json, "{}", empty, path);
-        self.add("other-type", json, r#""1""#, wrong, path);
+        self.add("other-type", json, r#""1""#, "INVALID_TYPE", path);
         match nested {
             Some(resource) => {
                 self.object(json, path, path, &resource.children().collect::<Vec<_>>())

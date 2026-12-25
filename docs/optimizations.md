@@ -61,7 +61,7 @@ Read one object's fields, parse them, free them, then go on.
 
 **Gain:** the peak falls to little more than the `Resource`: about 25 MB after the two above. This is an estimate, not tried.
 
-**Watch for:** a duplicate key anywhere must still give only `MALFORMED_JSON`. So the whole text must be checked first, which costs time.
+**Watch for:** a duplicate key anywhere must still give only `DUPLICATE_KEY`. So the whole text must be checked first, which costs time.
 Decide this together with the next one, as both replace `json::build`.
 
 ## Scan the text once

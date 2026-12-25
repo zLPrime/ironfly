@@ -24,7 +24,7 @@ fn a_new_resource_has_only_a_type() {
 #[test]
 fn a_new_resource_needs_a_type_of_r4() {
     for name in ["Patients", "HumanName", "DomainResource", ""] {
-        let expected = format!("UNSUPPORTED_RESOURCE {name}");
+        let expected = format!("UNKNOWN_RESOURCE {name}");
         assert_eq!(errors(Resource::new(name)), [expected]);
     }
 }
@@ -70,13 +70,13 @@ fn a_resource_is_built_from_an_object() {
         [
             "INVALID_PRIMITIVE Patient.birthDate",
             "EMPTY_ELEMENT Patient.name[0]",
-            "MALFORMED_JSON Patient.active",
+            "DUPLICATE_KEY Patient.active",
             "MULTIPLE_CHOICES Patient.deceased[x]",
         ]
     );
     assert_eq!(
         errors(Resource::from_object("HumanName", wrong)),
-        ["UNSUPPORTED_RESOURCE HumanName"]
+        ["UNKNOWN_RESOURCE HumanName"]
     );
 }
 
@@ -212,7 +212,7 @@ fn a_new_value_is_checked_like_json() {
     check(
         "name",
         Vec::<Object>::new().into(),
-        &["INVALID_CARDINALITY Patient.name"],
+        &["EMPTY_ELEMENT Patient.name"],
     );
     check("name", [["A"]].into(), &["INVALID_TYPE Patient.name[0]"]);
     // Complex types and resources
@@ -232,6 +232,11 @@ fn a_new_value_is_checked_like_json() {
         [object().with("id", "a")].into(),
         &["MISSING_RESOURCE_TYPE Patient.contained[0]"],
     );
+    check(
+        "contained",
+        ["a"].into(),
+        &["INVALID_TYPE Patient.contained[0]"],
+    );
     // Every error at once
     let name = object()
         .with("family", 5)
@@ -245,7 +250,7 @@ fn a_new_value_is_checked_like_json() {
             "INVALID_TYPE Patient.name[0].family",
             "UNKNOWN_ELEMENT Patient.name[0].colour",
             "INVALID_PRIMITIVE Patient.name[0].given[1]",
-            "MALFORMED_JSON Patient.name[0].family",
+            "DUPLICATE_KEY Patient.name[0].family",
         ],
     );
 }
@@ -481,7 +486,7 @@ fn a_path_enters_a_nested_resource() {
         .unwrap();
     assert_eq!(
         errors(bundle.set("entry[1].resource.birthDate", "1980")),
-        ["MISSING_RESOURCE_TYPE Bundle.entry[1].resource"]
+        ["INVALID_PATH Bundle.entry[1].resource"]
     );
     assert!(!bundle.remove("entry[1].resource.birthDate").unwrap());
 }
@@ -599,38 +604,29 @@ fn an_edit_with_an_error_changes_nothing() {
     let text = || Object::new().with("text", "A");
 
     let results = [
-        (
-            patient.set("name[2]", text()),
-            "INVALID_CARDINALITY Patient.name",
-        ),
+        (patient.set("name[2]", text()), "INVALID_PATH Patient.name"),
         (
             patient.set("name[2].text", "A"),
-            "INVALID_CARDINALITY Patient.name",
+            "INVALID_PATH Patient.name",
         ),
-        (
-            patient.set("name.text", "A"),
-            "INVALID_CARDINALITY Patient.name",
-        ),
+        (patient.set("name.text", "A"), "INVALID_PATH Patient.name"),
         (
             patient.set("photo[0].title", "A"),
-            "INVALID_CARDINALITY Patient.photo",
+            "INVALID_PATH Patient.photo",
         ),
         (
             patient.set("birthDate[0]", "1974"),
-            "INVALID_CARDINALITY Patient.birthDate",
+            "INVALID_PATH Patient.birthDate",
         ),
         (
             patient.set("maritalStatus[0].text", "A"),
-            "INVALID_CARDINALITY Patient.maritalStatus",
+            "INVALID_PATH Patient.maritalStatus",
         ),
         (
             patient.add("birthDate", "1974"),
-            "INVALID_CARDINALITY Patient.birthDate",
+            "INVALID_PATH Patient.birthDate",
         ),
-        (
-            patient.add("name[0]", text()),
-            "INVALID_CARDINALITY Patient.name",
-        ),
+        (patient.add("name[0]", text()), "INVALID_PATH Patient.name"),
         (
             patient.add("name", Object::new()),
             "EMPTY_ELEMENT Patient.name[2]",
@@ -653,7 +649,7 @@ fn an_edit_with_an_error_changes_nothing() {
         ),
         (
             patient.remove("birthDate[0]").map(drop),
-            "INVALID_CARDINALITY Patient.birthDate",
+            "INVALID_PATH Patient.birthDate",
         ),
         (
             patient.remove("extension[0].url").map(drop),
@@ -720,7 +716,7 @@ fn a_huge_index_is_only_missing() {
     assert!(!patient.remove(&format!("name[{index}]")).unwrap());
     assert!(!patient.remove(&format!("name[{index}].text")).unwrap());
     let result = patient.set(&format!("name[{index}].text"), "A");
-    assert_eq!(errors(result), ["INVALID_CARDINALITY Patient.name"]);
+    assert_eq!(errors(result), ["INVALID_PATH Patient.name"]);
 }
 
 /// Such as `Identifier.assigner.identifier.assigner...`, which has no end.

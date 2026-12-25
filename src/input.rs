@@ -102,14 +102,6 @@ impl<T: Into<Input>, const N: usize> From<[T; N]> for Input {
 
 /// The definition of an element named as in JSON, but not `_birthDate`.
 pub fn definition(t: &'static Type, name: &str, path: &str) -> Result<&'static Definition, Error> {
-    if let Some(d) = t
-        .elements
-        .iter()
-        .find(|d| d.name == name && name.ends_with("[x]"))
-    {
-        let message = format!("needs a type, such as {}", d.json_name);
-        return Err(error("INVALID_CHOICE", &format!("{path}.{name}"), &message));
-    }
     match find(t, name) {
         Ok(d) if d.json_name == name => Ok(d),
         Ok(_) => Err(not_found(None, name, path)),
@@ -126,7 +118,7 @@ pub fn items(
     depth: usize,
     errors: &mut Vec<Error>,
 ) -> Vec<Element> {
-    let message = match (input.0, definition.repeats) {
+    let (category, message) = match (input.0, definition.repeats) {
         (Data::Array(inputs), true) if !inputs.is_empty() => {
             let items = inputs.into_iter().enumerate();
             let items = items.filter_map(|(i, input)| {
@@ -140,15 +132,15 @@ pub fn items(
             });
             return items.collect();
         }
-        (Data::Array(_), true) => "an empty array",
-        (_, true) => "not an array",
-        (Data::Array(_), false) => "an array",
+        (Data::Array(_), true) => ("EMPTY_ELEMENT", "an empty array"),
+        (_, true) => ("INVALID_CARDINALITY", "not an array"),
+        (Data::Array(_), false) => ("INVALID_CARDINALITY", "an array"),
         (input, false) => {
             let item = item(definition, Input(input), path, depth, errors);
             return item.into_iter().collect();
         }
     };
-    errors.push(error("INVALID_CARDINALITY", path, message));
+    errors.push(error(category, path, message));
     Vec::new()
 }
 
@@ -183,7 +175,7 @@ pub fn item(
             element.type_name = resource.type_name;
             element.value = Some(Value::Resource(resource));
         }
-        (_, Some(t)) if t.is_resource => {
+        (Data::Object(_), Some(t)) if t.is_resource => {
             errors.push(error("MISSING_RESOURCE_TYPE", path, "not a Resource"));
             return None;
         }
@@ -225,7 +217,7 @@ pub fn elements(
         };
         let path = format!("{path}.{}", definition.name);
         if seen.iter().any(|d| d.json_name == name) {
-            errors.push(error("MALFORMED_JSON", &path, &format!("duplicate {name}")));
+            errors.push(error("DUPLICATE_KEY", &path, &format!("duplicate {name}")));
         } else if seen.iter().any(|d| d.name == definition.name) {
             errors.push(error("MULTIPLE_CHOICES", &path, &format!("also {name}")));
         } else {

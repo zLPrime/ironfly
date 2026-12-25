@@ -158,9 +158,9 @@ pub struct Input { .. }
 
 **Paths** are those of errors, without the type: `name[0].given[1]`, or `entry[3].resource.birthDate` inside a nested resource.
 
-- A missing parent is created if it doesn't repeat, such as `meta`. An item must exist: `name[0].family` on a Patient without names is `INVALID_CARDINALITY`.
+- A missing parent is created if it doesn't repeat, such as `meta`. An item must exist: `name[0].family` on a Patient without names is `INVALID_PATH`.
 - A repeating element without an index means all its items: `set` takes an array, and `remove` removes them all.
-- `add` on an element that doesn't repeat, such as `birthDate`, is `INVALID_CARDINALITY`.
+- `add` on an element that doesn't repeat, such as `birthDate`, is `INVALID_PATH`.
 - A new choice needs its type, such as `valueQuantity`. `value[x]` finds the one that is there.
 - A path into a choice of another type, such as `valuePeriod.start` where there is a `valueQuantity`, is `MULTIPLE_CHOICES`.
 
@@ -168,7 +168,7 @@ pub struct Input { .. }
 
 - Text works for every primitive, just as `text()` returns it: `"75.50"` for a decimal, `"true"` for a boolean. `bool` and `i32` work only for their own types, and `i32` for a decimal.
   There is no `f64`: it would turn `75.50` into `75.5`.
-- The same name twice in an `Object` is `MALFORMED_JSON`, like a duplicate key.
+- The same name twice in an `Object` is `DUPLICATE_KEY`, as in JSON.
 - An `Object` for a primitive is its metadata, as `children()` reads it. There is no `_birthDate` and no `null`:
 
 ```rust
@@ -359,7 +359,7 @@ pub struct Error { pub category: &'static str, pub path: String, pub message: St
 Each error has a category, a path, and a message. A path counts items from 0: `Bundle.entry[3].resource.name[0].given[1]`.
 Errors come in the order of the JSON.
 
-- **Malformed JSON** stops the parser at once: after it, positions mean nothing. So does JSON over a [limit](#limits).
+- **Malformed JSON** stops the parser at once: after it, positions mean nothing. So does a duplicate key, or JSON over a [limit](#limits).
 - **An element with an error** isn't checked further, but the elements beside it, and the other items of its array, are.
 - **A resource without a valid `resourceType`** isn't checked at all: without a type, its elements mean nothing.
 - **One error per mistake:** a second choice is `MULTIPLE_CHOICES`, and its value isn't checked.
@@ -367,18 +367,26 @@ Errors come in the order of the JSON.
 
 | Category | Example |
 |---|---|
-| `MALFORMED_JSON` | Bad syntax, a duplicate key |
+| `MALFORMED_JSON` | Bad syntax |
+| `DUPLICATE_KEY` | `"active": true, "active": true` |
 | `TOO_LARGE` | Nesting over 100 levels, or over another [limit](#limits) |
 | `MISSING_RESOURCE_TYPE` | No `resourceType` |
-| `UNSUPPORTED_RESOURCE` | `"resourceType": "Patients"` |
+| `UNKNOWN_RESOURCE` | `"resourceType": "Patients"` |
 | `UNKNOWN_ELEMENT` | `favouriteColour` on Patient |
-| `INVALID_TYPE` | `"active": "true"` |
-| `EMPTY_ELEMENT` | `"name": [{}]` |
-| `INVALID_CHOICE` | `valueAddress` on Observation |
+| `INVALID_TYPE` | `"active": "true"`, or `"contained": ["x"]` |
+| `EMPTY_ELEMENT` | `"name": [{}]`, or `"name": []` |
+| `INVALID_CHOICE` | `valueAddress` on Observation, or `value` without a type |
 | `MULTIPLE_CHOICES` | `valueString` and `valueInteger` together |
 | `INVALID_CARDINALITY` | An array for `birthDate`, or an object for `name` |
+| `METADATA_MISMATCH` | Two `given`, but one `_given` |
 | `INVALID_PRIMITIVE` | `"birthDate": "yesterday"` |
 | `INVALID_EXTENSION` | No `url`, or `"url": "race"` outside a complex extension |
+
+Edits have one more:
+
+| Category | Example |
+|---|---|
+| `INVALID_PATH` | `name[0].family` on a Patient without names, or `add` on `birthDate` |
 
 `validate` has its own:
 
