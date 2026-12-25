@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** no stage is in progress. Phase 6 is done, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** no stage is in progress. Phase 6 is done, phase 7 is planned, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -74,6 +74,25 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
 
 - [x] **20. Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. `validate_with` asks it about each code that `validate` can't check. The team reviews the API before it is built.
   Done when each kind of question and answer has a case, `cargo test` stays offline, and every difference with the validator on the official examples, both using tx.fhir.org, is settled.
+
+## Phase 7: Proofs of concept
+
+Programs that use Ironfly for a whole job, checked by the end-to-end tests of existing software.
+Each is a crate of its own, so `ironfly` keeps its only dependency. Their tests are downloaded, pinned and hashed, not committed.
+
+- [ ] **21. Anonymizer.** A command-line tool that removes personal data by rules, such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
+  It needs a crate for hashing: ask first.
+  Done when 26 of that tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
+- [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
+  It needs the FHIRPath subset under [Later](#later), so that is built first. Views with only plain paths, such as `name.family`, don't need it.
+  Done when every R4 test of SQL on FHIR passes.
+- [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21 and 22.
+  No existing tests cover both, so we write the expected tables.
+  Done when Synthea's sample data gives the expected tables, and:
+  - **Links survive:** a patient's id and every reference to that patient get matching hashes, so the tables can be joined.
+  - **Dates stay useful:** all dates of one patient move by the same number of days.
+  - **Nothing leaks:** no table has a name, address or identifier from the input.
+  - **Size is no problem:** all 557 Bundles go through, within a time and memory target agreed at the start of the stage.
 
 ## Later
 
