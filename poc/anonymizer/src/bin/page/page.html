@@ -6,11 +6,12 @@
   :root { color-scheme: light dark; }
   * { box-sizing: border-box; }
   body { display: flex; gap: 12px; height: 100vh; margin: 0; padding: 12px; font: 15px system-ui, sans-serif; }
-  section, details[open] { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-  details[open]::details-content { flex: 1; display: flex; }
-  h2, summary { height: 28px; margin: 0; font-size: 15px; font-weight: bold; white-space: nowrap; }
-  summary { cursor: pointer; }
-  details:not([open]) summary { height: 100%; writing-mode: vertical-rl; }
+  section { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  details { display: flex; }
+  details[open] { flex: 1 0 32px; } /* The strip and a gap, so that the rules are as wide as the others. */
+  details[open]::details-content { flex: 1; display: flex; margin-left: 12px; }
+  summary { width: 20px; writing-mode: vertical-rl; font-weight: bold; cursor: pointer; }
+  h2 { height: 28px; margin: 0; overflow: hidden; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
   #tool { text-transform: capitalize; }
   #summary { margin-left: 8px; font-weight: normal; }
   textarea, pre {
@@ -125,7 +126,7 @@ async function changed() {
     show("ironfly", ours, theirs);
     show("other", theirs, ours, ours);
     const count = document.querySelectorAll("mark").length;
-    at("summary").textContent = ours.json && theirs.json ? `differing lines: ${count}` : "";
+    at("summary").textContent = ours.json && theirs.json ? `${count} differing` : "";
   }, 400);
 }
 
