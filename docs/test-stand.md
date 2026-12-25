@@ -178,6 +178,14 @@ microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -
 
 It settles three differences for every example, because R4 allows both or the other tool's isn't valid: spaces around text, which Microsoft's tool removes, an instant written `+00:00` for `Z`, and an extension that lost its `url`.
 
+**Microsoft's tool** is version 4.2.2, for .NET 6. `--roll-forward Major` runs it on .NET 10. Its odd ways, so that nobody has to read its source:
+
+- **One file it can't read ends the run,** with a crash and an exit code other than 0. So each test has a run of its own, and `stops` in `tests/anonymizer.cs` lists the examples left out, such as one with exponents.
+- **It writes what isn't valid R4,** such as an extension without `url`, or a hash as a `birthDate`. Ironfly removes the first, and reports the second.
+- **It changes what no rule names:** spaces around text, and how `meta.lastUpdated` is written.
+- **Without a key** it takes a random one, so its results change with each run. Ironfly reports the missing key.
+- **It doesn't know a choice by its name in JSON,** such as `Observation.valueQuantity`. Ironfly does.
+
 `cargo test` covers the rest offline: `anonymizer/tests/` has the rules, the command line and the page.
 
 ## Fuzzing

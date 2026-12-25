@@ -499,7 +499,7 @@ A name R4 doesn't have, such as `Patient.nmae`, matches nothing, as in Microsoft
 | `keep` | Nothing |
 | `redact` | Removes the value. It leaves a part if the parameters below say so |
 | `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
-| `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`, in hex. In `Reference.reference` only of the id: `Patient/23` becomes `Patient/c846…`, like that Patient's own hashed id |
+| `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`, in hex: see [Hashing](#hashing). Not built yet, so an error |
 | `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it |
 | `generalize` | Compares an integer: `"cases": { "$this>=0 and $this<20": "20" }`. `otherValues` is `redact` or `keep` |
 
@@ -511,6 +511,29 @@ A name R4 doesn't have, such as `Patient.nmae`, matches nothing, as in Microsoft
 
 - **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
 - **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
+
+### Hashing
+
+```text
+"id": "23"                      ->   "id": "c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"
+"reference": "Patient/23"       ->   "reference": "Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"
+```
+
+with the `cryptoHashKey` `123`. It is HMAC-SHA256 of the text, with the key as UTF-8, in lowercase hex. So a reference still leads to its resource.
+
+In `Reference.reference`, only the id is hashed, and the rest stays:
+
+| Reference | Result |
+|---|---|
+| `Patient/23`, `http://x.org/fhir/Patient/23/_history/2` | `Patient/c846…`, `http://x.org/fhir/Patient/c846…/_history/2` |
+| `#p1`, but `#` alone stays | `#a10e…`, the hash of `p1` |
+| `urn:uuid:c757…`, `urn:oid:1.2.3` | `urn:uuid:2497…`, `urn:oid:e7ea…`, the hash of what follows the second colon |
+| Any other, such as `Nonsense/23`, `Patient/a_b` or `Patient?identifier=5` | The hash of the whole text |
+
+- **The first row** needs a type that R4 has, and a valid id: 1 to 64 letters, digits, `-` and `.`. Before them only `http://` or `https://` and `A-Za-z0-9/.:%$` may stand.
+- **On an element with others inside,** such as `Observation.subject`, it hashes each value inside: also `type`, `display`, and an extension's `url`.
+- **A date, a number or a boolean** can't hold a hash. Microsoft's tool writes one anyway, which isn't valid R4, so ours is an error.
+- **The label** is `CRYTOHASH`, spelled so, with the display `cryptographic hash function` and the system of `REDACTED`. It comes after `ABSTRED` and before `PERTURBED`.
 
 ### Command line
 

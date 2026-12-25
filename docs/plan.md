@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 21 is in progress. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 21a is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -105,26 +105,23 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   A difference is settled, as with Firely and the validator.
 - **A fair time:** a tool that starts anew for each file, as Microsoft's does on .NET, mostly shows its start. So the test stand also times many files in one run.
 
-- [ ] **21. Anonymizer.** A command-line tool that removes personal data by rules, such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
-  It needs a crate for hashing, HMAC-SHA256 as in Microsoft's: ask first.
-  Compared with Microsoft's own [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases), pinned and hashed. The page comes with this stage, for the later ones to follow.
-  Done when 26 of that tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
-  Also when the page shows both tools on an example, and every difference between them on the test files is settled.
-  - [x] Spec: [Anonymizer](spec.md#anonymizer).
-  - [x] The crate: rules, their paths, `keep` and `redact`, and the security labels.
-  - [x] `dateShift`, and the parts of dates, ages and postal codes that `redact` can leave.
-  - [x] `substitute`, `generalize` and `processingErrors`.
-  - [x] The command line.
-  - [x] The tools file and the comparison with Microsoft's tool.
-  - [x] The page.
-  - [ ] `cryptoHash`, once its crates are approved.
-  - [ ] Settle every difference.
+- [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by rules, such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
+  Done when [the spec](spec.md#anonymizer) describes the rules, every method but `cryptoHash` works, what it can't follow is an error, and 24 of that tool's 38 tests pass. Of the other 14, 12 need `cryptoHash`, and 2 have inputs that aren't valid R4.
+- [ ] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references. `cryptoHashKey` is accepted but unused so far: it is needed once a rule hashes.
+  It adds one crate, `sha2`, only to the anonymizer. HMAC is written by hand, about 15 lines.
+  Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
+- [ ] **21b. Comparison with Microsoft's tool.** `dotnet run tests/anonymizer.cs`, [described](test-stand.md#anonymizer) and running since stage 21, against Microsoft's pinned and hashed [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases). It needs stage 21a: until then Ironfly refuses the rules for the official examples, so all 730 differ.
+  With `redact` in place of `cryptoHash`, the 730 agreed or were settled. Left: run it with hashing, settle what that brings, and see its new CI job pass on Linux.
+  Done when 26 of the tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
+  Also when every difference between both tools on the test files is settled.
+- [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `anonymizer/tools.txt`. The later proofs of concept use it too.
+  Done when it shows both tools on an example, and tests show that it refuses a wrong `Host` or `Origin`, loads nothing from the Internet, and runs only tools of that file.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It needs the FHIRPath subset under [Later](#later), so that is built first. Views with only plain paths, such as `name.family`, don't need it.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
   Done when every R4 test of SQL on FHIR passes, and the page and the test stand compare.
-- [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21 and 22.
+- [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21b and 22.
   No existing tests cover both, so we write the expected tables. The page shows each step: patient data, anonymous data, tables.
   Compared with Microsoft's tool followed by the one of stage 22.
   Done when Synthea's sample data gives the expected tables, and:
@@ -185,4 +182,5 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | No full day of fuzzing | The half hour every night goes on from the inputs before it, and is a day in 48 nights |
 | A proof of concept is a library with thin front-ends | The command line and the web page need it now, a console or WebAssembly later |
 | The first interactive front-end is a local web page | It can run other tools beside Ironfly, which WebAssembly in a browser can't |
+| The anonymizer uses `sha2`, and HMAC is written by hand | HMAC is about 15 lines, checked with the values of RFC 4231, and saves the crate `hmac` |
 | HAPI comes later, if needed | Firely and the validator come first |
