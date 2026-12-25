@@ -1,6 +1,7 @@
 //! Reads the rules. Whatever it doesn't know is an error, as ignoring it would leak what it hides.
 
 use crate::{
+    generalize::Case,
     json::{self, Json, Kind},
     lines,
     path::Path,
@@ -10,6 +11,8 @@ use crate::{
 pub struct Rules {
     pub(crate) rules: Vec<Rule>,
     pub(crate) parameters: Parameters,
+    /// If a rule can't do its work, give an empty resource instead of an error.
+    pub(crate) skips_errors: bool,
 }
 
 pub(crate) struct Rule {
@@ -21,6 +24,12 @@ pub(crate) enum Method {
     Keep,
     Redact,
     DateShift,
+    /// The JSON of the new value.
+    Substitute(String),
+    Generalize {
+        cases: Vec<Case>,
+        keeps_others: bool,
+    },
 }
 
 /// See `docs/spec.md`.
@@ -52,6 +61,7 @@ impl Rules {
         let mut rules = Rules {
             rules: Vec::new(),
             parameters: Parameters::default(),
+            skips_errors: false,
         };
         let mut errors = Vec::new();
         if !fields.iter().any(|(name, _)| name == "fhirPathRules") {
@@ -82,6 +92,13 @@ impl Rules {
                             errors.push(format!("parameters: {name} {why}"));
                         }
                     }
+                }
+                ("processingErrors", Kind::String(text)) if text == "raise" => {}
+                ("processingErrors", Kind::String(text)) if text == "skip" => {
+                    rules.skips_errors = true;
+                }
+                ("processingErrors", _) => {
+                    errors.push("processingErrors isn't raise or skip".into());
                 }
                 ("parameters", _) => errors.push("parameters isn't an object".into()),
                 _ => errors.push(format!("{name} isn't supported")),
@@ -122,6 +139,26 @@ fn rule(json: &Json) -> Result<Rule, String> {
         "keep" => (Method::Keep, &[]),
         "redact" => (Method::Redact, &[]),
         "dateshift" => (Method::DateShift, &[]),
+        "substitute" => {
+            let new = get("replaceWith").ok_or(": no replaceWith")?;
+            (Method::Substitute(new.text.into()), &["replaceWith"])
+        }
+        "generalize" => {
+            let cases = cases(get("cases").ok_or(": no cases")?)?;
+            let others =
+                get("otherValues").map_or("redact".into(), |o| shown(o).to_ascii_lowercase());
+            if !["redact", "keep"].contains(&others.as_str()) {
+                return Err(": otherValues isn't redact or keep".into());
+            }
+            let keeps_others = others == "keep";
+            (
+                Method::Generalize {
+                    cases,
+                    keeps_others,
+                },
+                &["cases", "otherValues"],
+            )
+        }
         _ => return Err(format!(": method {method} isn't supported")),
     };
     for (name, _) in fields {
@@ -131,6 +168,20 @@ fn rule(json: &Json) -> Result<Rule, String> {
     }
     let path = Path::new(path).ok_or(format!(": path {path} isn't supported"))?;
     Ok(Rule { path, method })
+}
+
+fn cases(json: &Json) -> Result<Vec<Case>, String> {
+    let Kind::Object(fields) = &json.kind else {
+        return Err(": cases isn't an object".into());
+    };
+    let case = |(when, then): &(String, Json)| {
+        let then = shown(then);
+        let result = then
+            .parse()
+            .map_err(|_| format!(": case {when} gives {then}, which isn't an integer"))?;
+        Case::new(when, result).ok_or(format!(": case {when} isn't supported"))
+    };
+    fields.iter().map(case).collect()
 }
 
 impl Parameters {

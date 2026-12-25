@@ -47,6 +47,12 @@ impl Node {
         value.ok_or("no value".into())
     }
 
+    /// Also everything inside it.
+    pub fn decide(&mut self) {
+        self.is_decided = true;
+        self.children.iter_mut().for_each(Node::decide);
+    }
+
     /// Its own `id`, or empty without one.
     pub fn id(&self) -> String {
         let id = self.children.iter().find(|c| c.name == "id");

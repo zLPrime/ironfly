@@ -113,7 +113,7 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   - [x] Spec: [Anonymizer](spec.md#anonymizer).
   - [x] The crate: rules, their paths, `keep` and `redact`, and the security labels.
   - [x] `dateShift`, and the parts of dates, ages and postal codes that `redact` can leave.
-  - [ ] `substitute`, `generalize` and `processingErrors`.
+  - [x] `substitute`, `generalize` and `processingErrors`.
   - [ ] The command line.
   - [ ] The tools file and the comparison with Microsoft's tool.
   - [ ] The page.

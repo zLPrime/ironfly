@@ -470,3 +470,202 @@ fn a_method_needs_its_key() {
         );
     }
 }
+
+const SUBSTITUTED: &str = r#""meta":{"security":[{"code":"SUBSTITUTED","display":"exact value is replaced with a predefined value"}]}"#;
+
+fn substitute(path: &str, with: &str) -> String {
+    format!(r#"{{"path":"{path}","method":"substitute","replaceWith":{with}}}"#)
+}
+
+fn all(rules: &[String]) -> String {
+    format!(r#"{{"fhirPathRules":[{}]}}"#, rules.join(","))
+}
+
+#[test]
+fn substitute_replaces_a_value_and_all_inside_it() {
+    let json = r#"{"resourceType":"Patient","multipleBirthInteger":3,"name":[{"use":"official","family":"A","_family":{"id":"f"},"given":["B","C","D"]},{"text":"E"}]}"#;
+    let names = |name: &str| {
+        r#"{"resourceType":"Patient",LABEL,"multipleBirthInteger":3,"name":[NAMES]}"#
+            .replace("LABEL", SUBSTITUTED)
+            .replace("NAMES", name)
+    };
+    check(
+        &all(&[substitute(
+            "Patient.name",
+            r#"{"family":"x","given":["y","z"]}"#,
+        )]),
+        json,
+        &names(r#"{"family":"x","given":["y","z"]},{"family":"x","given":["y","z"]}"#),
+    );
+    check(
+        &all(&[substitute("Patient.name.family", r#""x""#)]),
+        json,
+        &names(r#"{"use":"official","family":"x","given":["B","C","D"]},{"text":"E"}"#),
+    );
+    check(
+        &all(&[substitute("Patient.multipleBirth", "1")]),
+        json,
+        &r#"{"resourceType":"Patient",LABEL,"multipleBirthInteger":1,"name":[{"use":"official","family":"A","_family":{"id":"f"},"given":["B","C","D"]},{"text":"E"}]}"#
+            .replace("LABEL", SUBSTITUTED),
+    );
+}
+
+#[test]
+fn substitute_keeps_what_an_earlier_rule_decided() {
+    let keep = r#"{"path":"Patient.name.period.start","method":"keep"}"#.to_string();
+    let given = r#"{"path":"Patient.name.given","method":"keep"}"#.to_string();
+    let json = r#"{"resourceType":"Patient","name":[{"text":"A","given":["B"],"period":{"start":"2002","end":"2003"}}]}"#;
+    for (rules, expected) in [
+        (
+            vec![keep.clone()],
+            r#""given":["y","z"],"period":{"start":"2002"}"#,
+        ),
+        (vec![given.clone()], r#""given":["B","z"]"#),
+        (
+            vec![keep, given],
+            r#""given":["B","z"],"period":{"start":"2002"}"#,
+        ),
+    ] {
+        let rules = [
+            rules,
+            vec![substitute("Patient.name", r#"{"given":["y","z"]}"#)],
+        ]
+        .concat();
+        check(
+            &all(&rules),
+            json,
+            &format!(r#"{{"resourceType":"Patient",{SUBSTITUTED},"name":[{{{expected}}}]}}"#),
+        );
+    }
+    // The reverse: the outer rule came first.
+    check(
+        &all(&[
+            substitute("Patient.name", r#"{"family":"x"}"#),
+            substitute("Patient.name.family", r#""y""#),
+        ]),
+        json,
+        &format!(r#"{{"resourceType":"Patient",{SUBSTITUTED},"name":[{{"family":"x"}}]}}"#),
+    );
+}
+
+#[test]
+fn a_replacement_must_fit() {
+    let json = r#"{"resourceType":"Patient","active":true,"text":{"status":"generated","div":"<div/>"},"name":[{"family":"A"}]}"#;
+    for (path, with, error) in [
+        ("Patient.active", r#""x""#, "INVALID_TYPE"),
+        ("Patient.name", r#"{"colour":"x"}"#, "UNKNOWN_ELEMENT"),
+        ("Patient.name", "null", "INVALID_TYPE"),
+        // R4 allows no Narrative in `value[x]`, which is how its JSON is read.
+        ("Patient.text", r#"{"status":"empty"}"#, "INVALID_CHOICE"),
+    ] {
+        let errors = run(&all(&[substitute(path, with)]), json).unwrap_err();
+        assert_eq!(errors.len(), 1);
+        let expected = format!("{path}: replaceWith doesn't fit a ");
+        assert!(errors.concat().starts_with(&expected), "{errors:?}");
+        assert!(errors.concat().contains(error), "{errors:?}");
+    }
+}
+
+fn generalize(path: &str, settings: &str) -> String {
+    format!(r#"{{"path":"{path}","method":"generalize",{settings}}}"#)
+}
+
+const TWENTIES: &str = r#""cases":{"$this>=0 and $this<20":"20","$this >= 20":"30"}"#;
+
+#[test]
+fn generalize_puts_an_integer_into_a_range() {
+    let label = r#""meta":{"security":[{"code":"GENERALIZED","display":"exact value is replaced with a general value"}]}"#;
+    let path = "Patient.telecom.rank";
+    for (others, before, after) in [
+        ("", 19, r#""rank":20"#),
+        ("", 20, r#""rank":30"#),
+        (r#","otherValues":"keep""#, 7, r#""rank":20"#),
+    ] {
+        check(
+            &all(&[generalize(path, &format!("{TWENTIES}{others}"))]),
+            &format!(r#"{{"resourceType":"Patient","telecom":[{{"id":"a","rank":{before}}}]}}"#),
+            &format!(r#"{{"resourceType":"Patient",{label},"telecom":[{{"id":"a",{after}}}]}}"#),
+        );
+    }
+    let json = r#"{"resourceType":"Patient","multipleBirthInteger":-1}"#;
+    for (others, after) in [
+        ("", ""),
+        (r#","otherValues":"redact""#, ""),
+        (r#","otherValues":"Keep""#, r#","multipleBirthInteger":-1"#),
+    ] {
+        check(
+            &all(&[generalize(
+                "Patient.multipleBirth",
+                &format!("{TWENTIES}{others}"),
+            )]),
+            json,
+            &format!(r#"{{"resourceType":"Patient",{label}{after}}}"#),
+        );
+    }
+}
+
+/// FHIRPath can't compare text with a number: https://hl7.org/fhirpath/N1/#comparison
+#[test]
+fn a_rule_that_cannot_do_its_work_is_an_error_or_leaves_nothing() {
+    let path = "nodesByType('HumanName').family";
+    let rules = |processing: &str| all(&[generalize(path, TWENTIES)]).replacen('{', processing, 1);
+    let json = r#"{"resourceType":"Patient","id":"1","name":[{"family":"A"}]}"#;
+    for processing in ["{", r#"{"processingErrors":"raise","#] {
+        assert_eq!(
+            run(&rules(processing), json).unwrap_err(),
+            [format!(
+                "{path}: generalize only works on integers, not on a string"
+            )]
+        );
+    }
+    let skip = rules(r#"{"processingErrors":"skip","#);
+    check(&skip, json, r#"{"resourceType":"Patient",REDACTED}"#);
+    let without_name = r#"{"resourceType":"Patient","id":"1"}"#;
+    check(&skip, without_name, without_name);
+    // Not a rule's fault.
+    assert!(run(&skip, r#"{"resourceType":"Patient","active":1}"#).is_err());
+}
+
+#[test]
+fn what_generalize_and_substitute_cannot_follow_is_an_error() {
+    for (rule, error) in [
+        (
+            r#"{"path":"Patient","method":"substitute"}"#,
+            ": no replaceWith",
+        ),
+        (r#"{"path":"Patient","method":"generalize"}"#, ": no cases"),
+        (
+            &generalize("Patient", r#""cases":[]"#),
+            ": cases isn't an object",
+        ),
+        (
+            &generalize("Patient", r#""cases":{"$this in ('a' | 'b')":"1"}"#),
+            ": case $this in ('a' | 'b') isn't supported",
+        ),
+        (
+            &generalize("Patient", r#""cases":{"$this>1 or $this<0":"1"}"#),
+            ": case $this>1 or $this<0 isn't supported",
+        ),
+        (
+            &generalize("Patient", r#""cases":{"$this>1":"$this+1"}"#),
+            ": case $this>1 gives $this+1, which isn't an integer",
+        ),
+        (
+            &generalize("Patient", r#""cases":{},"otherValues":"hide""#),
+            ": otherValues isn't redact or keep",
+        ),
+        (
+            r#"{"path":"Patient","method":"redact","cases":{}}"#,
+            ": cases isn't supported",
+        ),
+    ] {
+        assert_eq!(
+            mistakes(&all(&[rule.into()])),
+            [format!("fhirPathRules[0]{error}")]
+        );
+    }
+    assert_eq!(
+        mistakes(r#"{"fhirPathRules":[],"processingErrors":"ignore"}"#),
+        ["processingErrors isn't raise or skip"]
+    );
+}

@@ -4,6 +4,7 @@ use crate::{
     Rules, date, lines,
     node::Node,
     rules::{Method, Rule},
+    substitute::substitute,
 };
 use std::collections::BTreeSet;
 
@@ -13,6 +14,8 @@ enum Label {
     Redacted,
     Abstracted,
     Perturbed,
+    Substituted,
+    Generalized,
 }
 
 impl Label {
@@ -21,27 +24,54 @@ impl Label {
         let (code, display) = match self {
             Label::Redacted => ("REDACTED", "redacted"),
             Label::Abstracted => ("ABSTRED", "abstracted"),
-            // These have no code system.
-            Label::Perturbed => {
-                let display = "exact value is replaced with another exact value";
-                return format!(r#"{{"code":"PERTURBED","display":"{display}"}}"#);
-            }
+            Label::Perturbed => (
+                "PERTURBED",
+                "exact value is replaced with another exact value",
+            ),
+            Label::Substituted => (
+                "SUBSTITUTED",
+                "exact value is replaced with a predefined value",
+            ),
+            Label::Generalized => (
+                "GENERALIZED",
+                "exact value is replaced with a general value",
+            ),
         };
-        format!(r#"{{"system":"{OBSERVATION_VALUE}","code":"{code}","display":"{display}"}}"#)
+        // The last three aren't in any code system.
+        let system = match self < Label::Perturbed {
+            true => r#""system":"http://terminology.hl7.org/CodeSystem/v3-ObservationValue","#,
+            false => "",
+        };
+        format!(r#"{{{system}"code":"{code}","display":"{display}"}}"#)
     }
 }
 
-const OBSERVATION_VALUE: &str = "http://terminology.hl7.org/CodeSystem/v3-ObservationValue";
+struct Context<'a> {
+    /// Of the outermost resource, as the rules so far left it.
+    id: &'a str,
+    today: i64,
+}
 
 impl Rules {
     /// The resource without what the rules remove, or every error in it.
     /// `today` is the number of days since 1970-01-01. It tells who is over 89.
     pub fn anonymize(&self, json: &str, today: i64) -> Result<String, Vec<String>> {
         let mut root = Node::new(&ironfly::parse(json).map_err(lines)?);
-        self.resource(&mut root, None, today)
-            .map_err(|why| vec![why])?;
+        match self.apply_all(&mut root, today) {
+            Err(_) if self.skips_errors => {
+                root.children.clear();
+                let labels = BTreeSet::from([Label::Redacted]);
+                add_labels(&mut root, &labels).map_err(|why| vec![why])?;
+                Ok(root.to_json())
+            }
+            result => result,
+        }
+    }
+
+    fn apply_all(&self, root: &mut Node, today: i64) -> Result<String, Vec<String>> {
+        self.resource(root, None, today).map_err(|why| vec![why])?;
         root.remove_empty();
-        // A rule can leave what isn't R4, such as a hash as a boolean.
+        // A rule can leave what isn't R4, such as a `rank` of 0.
         let result = ironfly::parse(&root.to_json()).map_err(lines)?;
         Ok(result.to_json())
     }
@@ -62,8 +92,7 @@ impl Rules {
             rule.path.visit(resource, act)?;
         }
         let id = outer_id.map_or_else(|| resource.id(), Into::into);
-        let context = Context { id: &id, today };
-        self.nested(resource, &context, &mut labels)?;
+        self.nested(resource, &Context { id: &id, today }, &mut labels)?;
         if resource.name != "contained" && !labels.is_empty() {
             add_labels(resource, &labels)?;
         }
@@ -111,33 +140,55 @@ impl Rules {
         method: &Method,
         context: &Context,
     ) -> Result<Option<Label>, String> {
-        let Some(value) = node.value.as_deref() else {
-            return Ok(None);
-        };
-        Ok(match method {
-            Method::Keep => None,
-            Method::Redact => Some(self.redact(node, context)),
-            Method::DateShift
-                if !["date", "dateTime", "instant"].contains(&node.type_name.as_str()) =>
-            {
-                None
+        let type_name = node.type_name.as_str();
+        match (method, node.value.take()) {
+            (Method::Substitute(json), _) => {
+                let new = Node::of_type(type_name, json);
+                let new = new.map_err(|e| format!("replaceWith doesn't fit a {type_name}: {e}"))?;
+                substitute(node, &new);
+                Ok(Some(Label::Substituted))
             }
-            Method::DateShift => {
+            (Method::Generalize { .. }, _)
+                if !["integer", "positiveInt", "unsignedInt"].contains(&type_name) =>
+            {
+                let why = "generalize only works on integers, not on a";
+                Err(format!("{why} {type_name}"))
+            }
+            (_, None) => Ok(None),
+            (
+                Method::Generalize {
+                    cases,
+                    keeps_others,
+                },
+                Some(value),
+            ) => {
+                let number = value.parse().map_err(|_| "not an integer")?;
+                node.value = match cases.iter().find(|c| c.holds(number)) {
+                    Some(case) => Some(case.result.to_string()),
+                    None => keeps_others.then_some(value),
+                };
+                Ok(Some(Label::Generalized))
+            }
+            (Method::Redact, Some(value)) => Ok(Some(self.redact(node, value, context))),
+            (Method::DateShift, Some(value))
+                if ["date", "dateTime", "instant"].contains(&type_name) =>
+            {
                 let days = date::shift_days(context.id, &self.parameters.date_shift_key);
-                match date::shift(value, days, context.today) {
-                    Some(shifted) => {
-                        node.value = Some(shifted);
-                        Some(Label::Perturbed)
-                    }
-                    None => Some(self.redact(node, context)),
+                node.value = date::shift(&value, days, context.today);
+                match node.value {
+                    Some(_) => Ok(Some(Label::Perturbed)),
+                    None => Ok(Some(self.redact(node, value, context))),
                 }
             }
-        })
+            (Method::Keep | Method::DateShift, value) => {
+                node.value = value;
+                Ok(None)
+            }
+        }
     }
 
-    /// Removes a value, or leaves the part of it that the parameters allow.
-    fn redact(&self, node: &mut Node, context: &Context) -> Label {
-        let value = node.value.take().unwrap_or_default();
+    /// Leaves nothing of a value, or the part of it that the parameters allow.
+    fn redact(&self, node: &mut Node, value: String, context: &Context) -> Label {
         let parameters = &self.parameters;
         match node.type_name.as_str() {
             // Not an instant, which needs a time: https://hl7.org/fhir/R4/datatypes.html#instant
@@ -166,12 +217,6 @@ impl Rules {
     }
 }
 
-struct Context<'a> {
-    /// Of the outermost resource, as the rules so far left it.
-    id: &'a str,
-    today: i64,
-}
-
 fn add_labels(resource: &mut Node, labels: &BTreeSet<Label>) -> Result<(), String> {
     let codings: Vec<_> = labels.iter().map(|label| label.coding()).collect();
     let new = Node::of_type(
@@ -185,11 +230,8 @@ fn add_labels(resource: &mut Node, labels: &BTreeSet<Label>) -> Result<(), Strin
     };
     for coding in new.children {
         let json = coding.to_json();
-        if !meta
-            .children
-            .iter()
-            .any(|c| c.name == "security" && c.to_json() == json)
-        {
+        let is_same = |c: &Node| c.name == "security" && c.to_json() == json;
+        if !meta.children.iter().any(is_same) {
             meta.children.push(coding);
         }
     }
