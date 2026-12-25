@@ -16,6 +16,7 @@ Write "not measured" rather than guess the gain. When one is done, delete its se
 | [Write into one string](#write-into-one-string) | Time | Not measured |
 | [Find an item without counting](#find-an-item-without-counting) | Time | At most 0.3 s of adding 10,000 entries |
 | [Validate without path text](#validate-without-path-text) | Time | Not measured |
+| [Ask without copying text](#ask-without-copying-text) | Time | Not measured |
 | [Edit with classes without path text](#edit-with-classes-without-path-text) | Time | Not measured |
 
 ## How the numbers were measured
@@ -129,6 +130,16 @@ Search from the end in `Parent::change`, and count the items only for an error o
 Pass the parent's path as a chain of names and indexes, and write it out only for an error. Keep each type's required names in `meta::Type`.
 
 **Gain:** not measured. **Watch for:** the paths must stay those of `parse`.
+
+## Ask without copying text
+
+`validate_with` copies the system and code of each `Coding` into a new `Question`: 108,142 times for one of Synthea's Bundles, though only 338 differ.
+
+Let a `Question` borrow its text, as a `Cow<str>`.
+
+**Gain:** not measured.
+
+**Watch for:** it changes the API. To keep a question, as when collecting them, the caller must then copy it.
 
 ## Edit with classes without path text
 

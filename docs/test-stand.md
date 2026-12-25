@@ -103,6 +103,15 @@ The test cases record what the validator found, so it doesn't run. Only its erro
 
 `dotnet run tests/synthea.cs` runs the validator on Synthea's Bundles. CI doesn't: it takes about an hour, and nothing it reads changes.
 
+## Terminology
+
+```text
+coding.json | INVALID_CODE Observation.code.coding[0] | R4 Datatypes | a code LOINC doesn't have
+```
+
+`tests/terminology/` has its own `cases.txt`, in the same format, for what `validate_with` reports.
+`codes.txt` there answers its questions: a few codes of LOINC, UCUM and others. So `cargo test` stays offline.
+
 ## Mutations
 
 ```text
@@ -154,7 +163,7 @@ A fuzzer mutates the test files into new texts, and keeps those that reach new c
 
 - `parse` never panics, and takes at most 10 seconds.
 - A text that parses is written as the same JSON, which parses to the same tree.
-- Reading its values, and `validate`, never panic.
+- Reading its values, `validate` and `validate_with` never panic.
 
 CI does this for half an hour every night. To run it here:
 

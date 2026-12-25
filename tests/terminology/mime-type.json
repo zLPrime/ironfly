@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "photo": [{"contentType": "image/png"}, {"contentType": "kilogram"}]
+}

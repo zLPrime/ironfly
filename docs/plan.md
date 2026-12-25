@@ -76,9 +76,9 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
   Done when each kind of question and answer has a case, `cargo test` stays offline, and every difference with the validator on the official examples, both using tx.fhir.org, is settled.
   - [x] Proposal: the API in the spec's [Terminology](spec.md#terminology) section.
   - [x] Review of the proposal.
-  - [ ] Usage tests and cases, with answers from a small file.
+  - [x] Usage tests and cases, with answers from a small file.
   - [x] The generator adds the required value sets R4 doesn't list, such as MIME types.
-  - [ ] `validate_with`.
+  - [x] `validate_with`.
   - [ ] A suite that compares with the validator, run by hand, as it needs the network.
   - [ ] README: an example.
 

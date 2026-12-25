@@ -1,0 +1,12 @@
+# What the terminology of the cases knows, as tx.fhir.org answers. `tests/terminology.cs` compares them.
+# A code system it knows, or a value set, then its codes. Another code of the same system is Invalid.
+# One that isn't here, such as http://hospital.example/codes, is Unknown.
+
+http://loinc.org  29463-7 LA6692-3
+http://unitsofmeasure.org  kg
+http://terminology.hl7.org/CodeSystem/v3-ActCode  AMB
+http://terminology.hl7.org/CodeSystem/condition-clinical  active
+
+http://hl7.org/fhir/ValueSet/mimetypes  image/png
+http://hl7.org/fhir/ValueSet/currencies  EUR
+http://loinc.org/vs/LL379-9  LA6692-3

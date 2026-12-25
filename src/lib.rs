@@ -9,12 +9,14 @@ mod model;
 mod parser;
 mod primitive;
 mod read;
+mod terminology;
 mod validate;
 
 pub use input::{Input, Object};
 pub use model::{Element, Resource};
 pub use parser::parse;
 pub use primitive::{DateTime, Time};
+pub use terminology::{Answer, Question};
 
 use std::fmt;
 
@@ -83,8 +85,10 @@ pub enum Category {
     MissingElement,
     /// A Medication as the `subject` of an Observation.
     InvalidReference,
-    /// `"gender": "M"`.
+    /// `"gender": "M"`, or a code LOINC doesn't have.
     InvalidCode,
+    /// A code that [`Resource::validate_with`] got no answer about.
+    UncheckedCode,
 }
 
 impl fmt::Display for Category {
@@ -108,6 +112,7 @@ impl fmt::Display for Category {
             Category::MissingElement => "MISSING_ELEMENT",
             Category::InvalidReference => "INVALID_REFERENCE",
             Category::InvalidCode => "INVALID_CODE",
+            Category::UncheckedCode => "UNCHECKED_CODE",
         })
     }
 }

@@ -1,0 +1,7 @@
+{
+  "resourceType": "Condition",
+  "clinicalStatus": {
+    "coding": [{"system": "http://terminology.hl7.org/CodeSystem/condition-clinical", "code": "going-on"}]
+  },
+  "subject": {"reference": "Patient/1"}
+}

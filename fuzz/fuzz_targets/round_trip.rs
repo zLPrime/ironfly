@@ -2,7 +2,7 @@
 
 #![no_main]
 
-use ironfly::{Element, parse};
+use ironfly::{Answer, Element, parse};
 use libfuzzer_sys::fuzz_target;
 use same_json::same_json;
 use std::panic;
@@ -20,6 +20,7 @@ fuzz_target!(init: save_input_on_panic(), |json: &str| {
     assert_eq!(again.to_string(), resource.to_string());
     resource.children().for_each(read);
     let _ = resource.validate();
+    let _ = resource.validate_with(|_| Answer::Unknown);
 });
 
 /// Every way to read a value, none of which may panic.

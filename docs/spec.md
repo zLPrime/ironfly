@@ -244,12 +244,10 @@ is `INVALID_REFERENCE Observation.subject`: only a Patient, Group, Device or Loc
 - **A `code` with only an extension** has no code to check, so it is fine.
 - **A `CodeableConcept`,** such as `Condition.clinicalStatus`, needs a `coding` with a `system` and `code` of the value set. Others may stand beside it, but only a `text` or an extension isn't enough.
 - **Abstract codes** only group others, so they are left out: `question` as a `Questionnaire.item.type`.
-- **Not checked,** as R4 doesn't list their codes: MIME types, currencies, UCUM units, and LOINC's `LL379-9` for `MolecularSequence.structureVariant.variantType`.
+- **Only [`validate_with`](#terminology) checks,** as R4 doesn't list their codes: MIME types, currencies, UCUM units, and LOINC's `LL379-9` for `MolecularSequence.structureVariant.variantType`.
 - **Not checked either:** bindings that aren't required, such as that of `Patient.maritalStatus`.
 
 ### Terminology
-
-Proposed in stage 20, not built yet.
 
 ```json
 "code": { "coding": [{ "system": "http://loinc.org", "code": "29463-8" }] }
@@ -303,7 +301,7 @@ The fields are the parameters of a server's [`ValueSet/$validate-code`](https://
 
 - **`Invalid`** is `INVALID_CODE`.
 - **`Unknown`** is `UNCHECKED_CODE`, so `Ok` means that every code asked about is right. Real files have codes no server knows, such as a hospital's own. To accept those, skip that category.
-- **A `CodeableConcept` outside its value set** is one error. Its codings aren't reported too.
+- **A `CodeableConcept` outside its value set** is one error, `INVALID_CODE`. Its codings aren't reported too.
 
 **Many codes at once**
 
@@ -482,7 +480,7 @@ Edits have one more:
 | `MISSING_ELEMENT` | No `status` on Observation |
 | `INVALID_REFERENCE` | A Medication as the `subject` of an Observation |
 | `INVALID_CODE` | `"gender": "M"` |
-| `UNCHECKED_CODE` | Proposed: a code [`validate_with`](#terminology) got no answer about |
+| `UNCHECKED_CODE` | A hospital's own code, which the server [`validate_with`](#terminology) asks doesn't know |
 
 ## Limits
 

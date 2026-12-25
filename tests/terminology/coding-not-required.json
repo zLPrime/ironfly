@@ -1,0 +1,4 @@
+{
+  "resourceType": "Patient",
+  "maritalStatus": {"coding": [{"system": "http://loinc.org", "code": "29463-8"}]}
+}

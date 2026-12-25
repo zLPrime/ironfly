@@ -1,9 +1,12 @@
 //! Reads parsed resources the way a gateway or a pipeline would, with the public API only.
 
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::indexing_slicing, clippy::unwrap_used)]
 
-use ironfly::{DateTime, Element, Resource, Time};
-use std::borrow::Cow;
+use ironfly::{Answer, Category, DateTime, Element, Question, Resource, Time};
+use std::{
+    borrow::Cow,
+    collections::{HashMap, HashSet},
+};
 
 const OBSERVATION: &str = r#"{
   "resourceType": "Observation",
@@ -407,4 +410,111 @@ fn pipeline_walks_every_element() {
     let mut found = Vec::new();
     decimals(observation.children(), &mut found);
     assert_eq!(found, ["185.50", "100.0", "200"]);
+}
+
+/// What a gateway's terminology server would say.
+fn ask_server(question: &Question) -> Answer {
+    match (question.system.as_str(), question.code.as_str()) {
+        ("http://loinc.org", "29463-7") => Answer::Valid,
+        ("http://loinc.org", code) => Answer::Invalid(format!("LOINC has no {code}")),
+        _ => Answer::Unknown,
+    }
+}
+
+const CODES: &str = r#"{
+  "resourceType": "Observation",
+  "status": "final",
+  "code": {
+    "coding": [
+      {"system": "http://loinc.org", "code": "29463-8"},
+      {"system": "http://loinc.org", "code": "29463-7"},
+      {"system": "http://loinc.org", "code": "29463-7"},
+      {"system": "http://hospital.example/codes", "code": "W1"}
+    ]
+  }
+}"#;
+
+#[test]
+fn gateway_rejects_codes_its_server_does_not_have() {
+    let observation = parse(CODES);
+    assert!(observation.validate().is_ok());
+
+    let mut errors = observation.validate_with(ask_server).unwrap_err();
+    assert_eq!(errors[1].category, Category::UncheckedCode);
+    assert_eq!(errors[1].path, "Observation.code.coding[3]");
+    // A hospital's own codes are fine here.
+    errors.retain(|e| e.category != Category::UncheckedCode);
+    assert_eq!(errors.len(), 1);
+    assert_eq!(errors[0].category, Category::InvalidCode);
+    assert_eq!(errors[0].path, "Observation.code.coding[0]");
+    assert_eq!(errors[0].message, "LOINC has no 29463-8");
+}
+
+#[test]
+fn pipeline_asks_once_for_many_resources() {
+    let resources = [parse(CODES), parse(CODES)];
+
+    let mut questions = HashSet::new();
+    for resource in &resources {
+        let _ = resource.validate_with(|question| {
+            questions.insert(question.clone());
+            Answer::Unknown
+        });
+    }
+    assert_eq!(questions.len(), 3); // Of eight.
+
+    // One request for all of them could go here.
+    let answers: HashMap<Question, Answer> = questions
+        .into_iter()
+        .map(|question| {
+            let answer = ask_server(&question);
+            (question, answer)
+        })
+        .collect();
+    for resource in &resources {
+        let answer = |q: &Question| answers.get(q).cloned().unwrap_or(Answer::Unknown);
+        assert_eq!(resource.validate_with(answer).unwrap_err().len(), 2);
+    }
+}
+
+#[test]
+fn a_question_has_what_a_server_needs() {
+    let resource = parse(
+        r#"{
+          "resourceType": "MolecularSequence",
+          "meta": {"tag": [{"system": "http://loinc.org", "version": "2.62", "code": "29463-7"}]},
+          "coordinateSystem": 0,
+          "structureVariant": [{
+            "variantType": {"coding": [{"system": "http://loinc.org", "code": "LA6692-3"}]},
+            "extension": [{"url": "http://example.org/x", "valueAttachment": {"contentType": "image/png"}}]
+          }]
+        }"#,
+    );
+    let mut questions = Vec::new();
+    let errors = resource.validate_with(|question| {
+        questions.push(question.clone());
+        Answer::Unknown
+    });
+    let question = |value_set: Option<&str>, system: &str, version: Option<&str>, code: &str| {
+        let (value_set, version) = (value_set.map(Into::into), version.map(Into::into));
+        let (system, code) = (system.into(), code.into());
+        Question {
+            value_set,
+            system,
+            version,
+            code,
+        }
+    };
+    let loinc = "http://loinc.org";
+    let variant_types = Some("http://loinc.org/vs/LL379-9");
+    let mime_types = Some("http://hl7.org/fhir/ValueSet/mimetypes");
+    let expected = [
+        question(None, loinc, Some("2.62"), "29463-7"),
+        question(variant_types, loinc, None, "LA6692-3"),
+        question(None, loinc, None, "LA6692-3"),
+        question(mime_types, "urn:ietf:bcp:13", None, "image/png"),
+    ];
+    assert_eq!(questions, expected);
+    // The concept, its coding, and the others.
+    assert_eq!(errors.unwrap_err().len(), 4);
 }
