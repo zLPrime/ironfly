@@ -1,4 +1,4 @@
-//! Anonymizes each `.json` file of a folder, with the options of Microsoft's tool:
+//! Anonymizes each `.json` file of a folder, with the options of Microsoft's tool, in this order:
 //!
 //! ```sh
 //! cargo run --release --bin anonymize -- -i patients -o anonymous -c rules.json
@@ -10,83 +10,54 @@ use ironfly_anonymizer::Rules;
 use std::{
     fs::{self, File},
     io::Write,
-    path::{Path, PathBuf},
+    path::Path,
     process::ExitCode,
-    time::{SystemTime, UNIX_EPOCH},
+    time::UNIX_EPOCH,
 };
 
 fn main() -> ExitCode {
-    let started = start();
-    let (rules, files, output) = match started {
-        Ok(started) => started,
-        Err(errors) => {
-            errors.iter().for_each(|error| eprintln!("{error}"));
-            return ExitCode::from(2);
-        }
-    };
-    let now = SystemTime::now().duration_since(UNIX_EPOCH);
-    let today = now.unwrap_or_default().as_secs() / 86_400;
-    let mut code = ExitCode::SUCCESS;
-    for file in files {
-        let name = file.file_name().unwrap_or_default();
-        if let Err(errors) = anonymize(&rules, &file, &output.join(name), today as i64) {
-            code = ExitCode::from(1);
-            for error in errors {
-                eprintln!("{}: {error}", name.display());
-            }
+    match run() {
+        Ok(true) => ExitCode::SUCCESS,
+        Ok(false) => ExitCode::from(1),
+        Err(error) => {
+            eprintln!("{error}");
+            ExitCode::from(2)
         }
     }
-    code
 }
 
-/// The rules, the files to read, and the folder to write to.
-fn start() -> Result<(Rules, Vec<PathBuf>, PathBuf), Vec<String>> {
+/// Whether every file went well.
+fn run() -> Result<bool, String> {
     let args: Vec<_> = std::env::args().skip(1).collect();
-    let (mut input, mut output, mut rules) = (None, None, None);
-    let mut is_known = true;
-    for pair in args.chunks(2) {
-        match pair {
-            [flag, value] if flag == "-i" => input = Some(value),
-            [flag, value] if flag == "-o" => output = Some(value),
-            [flag, value] if flag == "-c" => rules = Some(value),
-            _ => is_known = false,
-        }
-    }
-    let (true, Some(input), Some(output), Some(path)) = (is_known, input, output, rules) else {
-        return Err(vec![
-            "usage: anonymize -i <folder> -o <folder> -c <rules file>".into(),
-        ]);
+    let args: Vec<_> = args.iter().map(String::as_str).collect();
+    let ["-i", input, "-o", output, "-c", rules] = args[..] else {
+        return Err("usage: anonymize -i <folder> -o <folder> -c <rules file>".into());
     };
-    let failed = |path: &str| {
-        let path = path.to_string();
-        move |e: std::io::Error| vec![format!("{path}: {e}")]
-    };
-    let text = fs::read_to_string(path).map_err(failed(path))?;
-    let rules = Rules::new(&text).map_err(|e| vec![format!("{path}: {e}")])?;
-    let mut files = Vec::new();
-    for entry in fs::read_dir(input).map_err(failed(input))? {
-        let file = entry.map_err(failed(input))?.path();
-        match file.extension().is_some_and(|e| e == "json") {
-            true => files.push(file),
-            false => eprintln!(
-                "{}: left out, as it isn't .json",
-                file.file_name().unwrap_or_default().display()
-            ),
-        }
-    }
-    if files.is_empty() {
-        return Err(vec![format!("{input}: no .json files")]);
-    }
-    files.sort();
+    let failed = |path| move |e| format!("{path}: {e}");
+    let text = fs::read_to_string(rules).map_err(failed(rules))?;
+    let rules = Rules::new(&text).map_err(|e| format!("{rules}: {e}"))?;
+    let files = fs::read_dir(input).map_err(failed(input))?;
     fs::create_dir_all(output).map_err(failed(output))?;
-    Ok((rules, files, output.into()))
+    let mut is_ok = true;
+    for file in files {
+        let file = file.map_err(failed(input))?;
+        let name = file.file_name();
+        let to = Path::new(output).join(&name);
+        if file.path().extension().is_none_or(|e| e != "json") {
+            eprintln!("{}: left out, as it isn't .json", name.display());
+        } else if let Err(error) = anonymize(&rules, &file.path(), &to) {
+            is_ok = false;
+            eprintln!("{}: {error}", name.display());
+        }
+    }
+    Ok(is_ok)
 }
 
-fn anonymize(rules: &Rules, from: &Path, to: &Path, today: i64) -> Result<(), Vec<String>> {
-    let failed = |e: std::io::Error| vec![e.to_string()];
-    let text = fs::read_to_string(from).map_err(failed)?;
-    let text = rules.anonymize(&text, today).map_err(|e| vec![e])?;
+fn anonymize(rules: &Rules, from: &Path, to: &Path) -> Result<(), String> {
+    let text = fs::read_to_string(from).map_err(|e| e.to_string())?;
+    let today = UNIX_EPOCH.elapsed().unwrap_or_default().as_secs() / 86_400;
+    let text = rules.anonymize(&text, today as i64)?;
     // Fails if the file exists, such as when both folders are the same.
-    let mut file = File::create_new(to).map_err(failed)?;
-    file.write_all(text.as_bytes()).map_err(failed)
+    let file = File::create_new(to).and_then(|mut file| file.write_all(text.as_bytes()));
+    file.map_err(|e| e.to_string())
 }
