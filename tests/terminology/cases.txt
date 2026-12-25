@@ -11,6 +11,8 @@ coding-in-nested-resources.json | INVALID_CODE Bundle.entry[0].resource.containe
 coding-unknown-system.json | UNCHECKED_CODE Observation.code.coding[1] | Our spec | a hospital's own code
 coding-no-system.json | ok | R4 Datatypes | without a system, a code has no known meaning
 coding-no-code.json | ok | R4 Datatypes | no code to ask about
+coding-listed.json | ok | Our spec | R4 lists these codes, so nobody is asked, though codes.txt doesn't know their systems
+coding-not-listed.json | INVALID_CODE Patient.maritalStatus.coding[0] | R4 Datatypes | R4 lists other codes of the system, but not this one
 coding-not-required.json | INVALID_CODE Patient.maritalStatus.coding[0] | R4 Terminologies | whatever the binding, the code must be in its system
 quantity.json | INVALID_CODE Observation.value[x] | R4 Datatypes | a unit UCUM doesn't have
 quantity-no-system.json | ok | R4 Datatypes | only a unit for people

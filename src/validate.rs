@@ -42,8 +42,9 @@ impl Resource {
     /// assert_eq!(errors[0].path, "Observation.code.coding[0]");
     /// ```
     ///
-    /// It asks about each Coding and Quantity with a `system` and `code`, and about each code whose required value set
-    /// R4 doesn't list, such as MIME types. [`Answer::Unknown`] is an error too, [`Category::UncheckedCode`].
+    /// It asks about each Coding and Quantity with a `system` and `code`, unless R4 lists that code, and about each code
+    /// whose required value set R4 doesn't list, such as MIME types.
+    /// [`Answer::Unknown`] is an error too, [`Category::UncheckedCode`].
     ///
     /// It asks again about a code it has seen, and its questions never depend on the answers.
     /// So to ask a server only once, collect the questions first, then validate with its answers.
@@ -170,7 +171,7 @@ impl Checker<'_> {
         }
     }
 
-    /// Whether the code of a Coding or Quantity is in its code system.
+    /// Whether the code of a Coding or Quantity is in its code system. It doesn't ask about a code R4 lists.
     fn in_system(&mut self, item: &Element) -> Answer {
         // `ValueSet.expansion.contains` has a system and a code too, but is neither.
         let Some(ask) = self
@@ -180,7 +181,9 @@ impl Checker<'_> {
         else {
             return Answer::Valid;
         };
-        Question::about(item, None).map_or(Answer::Valid, |question| ask(&question))
+        Question::about(item, None)
+            .filter(|q| !meta::lists(&q.system, &q.code))
+            .map_or(Answer::Valid, |question| ask(&question))
     }
 }
 

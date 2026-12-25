@@ -133,7 +133,7 @@ Pass the parent's path as a chain of names and indexes, and write it out only fo
 
 ## Ask without copying text
 
-`validate_with` copies the system and code of each `Coding` into a new `Question`: 108,142 times for one of Synthea's Bundles, though only 338 differ.
+`validate_with` copies the system and code of each `Coding` into a new `Question`: 107,486 times for one of Synthea's Bundles, though only 335 differ.
 
 Let a `Question` borrow its text, as a `Cow<str>`.
 

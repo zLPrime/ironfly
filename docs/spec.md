@@ -294,7 +294,7 @@ The fields are the parameters of a server's [`ValueSet/$validate-code`](https://
 
 | In the JSON | Question |
 |---|---|
-| A `Coding` anywhere, with a `system` and `code` | Is the code in the system? |
+| A `Coding` anywhere, with a `system` and `code` | Is the code in the system? Not about a code R4 lists for that system, whatever the `version`: `active` of `condition-clinical` |
 | A `Quantity` with a `system` and `code`, such as `[lb_av]` of UCUM | The same |
 | A `code` whose required value set R4 doesn't list: `"contentType": "png"` | Is it in `mimetypes`? The `system` is the one the value set names, `urn:ietf:bcp:13`. Not about a code R4 allows beside it, such as `json` as a `CapabilityStatement.format` |
 | A `CodeableConcept` with such a value set: `variantType`, and three units | For each `coding`: is it in the value set? One must be |
@@ -319,7 +319,7 @@ if let Some(error) = failure { return Err(error); } // `result` means nothing th
 
 **Many codes at once**
 
-The function is called for each code, also for one it has seen. Synthea's 557 Bundles have 2,523,670 questions, but only 1,237 different ones; the Bundle with the most has 108,142, and 338 different ones. So collect them first, ask in one batch, async if you like, then validate:
+The function is called for each code, also for one it has seen. Synthea's 557 Bundles have 2,487,311 questions, but only 1,230 different ones; the Bundle with the most has 107,486, and 335 different ones. So collect them first, ask in one batch, async if you like, then validate:
 
 ```rust
 let mut questions = HashSet::new();

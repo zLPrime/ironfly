@@ -1,6 +1,9 @@
 //! Reads `meta/r4.txt`.
 
-use std::{collections::HashMap, sync::LazyLock};
+use std::{
+    collections::{HashMap, HashSet},
+    sync::LazyLock,
+};
 
 /// Each type, then each value set, which starts with a `(`.
 const R4: &str = include_str!("../meta/r4.txt");
@@ -51,6 +54,20 @@ pub struct ValueSet {
 pub fn value_set(name: &str) -> Option<&'static ValueSet> {
     static VALUE_SETS: LazyLock<HashMap<&str, ValueSet>> = LazyLock::new(load_value_sets);
     VALUE_SETS.get(name)
+}
+
+/// Whether a value set lists this code of this code system, given by its URL.
+pub fn lists(system: &str, code: &str) -> bool {
+    static CODES: LazyLock<HashSet<(&str, &str)>> = LazyLock::new(|| {
+        let mut all = HashSet::new();
+        for words in load_value_sets().into_values().flat_map(|v| v.systems) {
+            if let Some((system, codes)) = words.split_first() {
+                all.extend(codes.iter().map(|code| (*system, *code)));
+            }
+        }
+        all
+    });
+    CODES.contains(&(system, code))
 }
 
 fn load_value_sets() -> HashMap<&'static str, ValueSet> {
