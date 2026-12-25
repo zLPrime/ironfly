@@ -191,12 +191,13 @@ It settles three differences for every example, because R4 allows both or the ot
 - **It changes what no rule names:** spaces around text, and how `meta.lastUpdated` is written.
 - **Without a key** it takes a random one, so its results change with each run. Ironfly reports the missing key.
 - **It doesn't know a choice by its name in JSON,** such as `Observation.valueQuantity`. Ironfly does.
-- **It hashes two odd references differently,** though neither tool leaks the id:
+- **It hashes three odd references differently,** and leaks an id in the last:
 
   | Reference | Microsoft's tool | Ironfly |
   |---|---|---|
   | `urn:uuid:` or `urn:oid:`, with nothing after it | The hash of the whole text | `urn:uuid:6d6c…`, so the prefix stays |
   | `http://x.org\fhir/Patient/23`, with a backslash before the type | `http://x.org\fhir/Patient/c846…` | The hash of the whole text |
+  | `http://x.org/fhir/Patient/23/Observation/5`, with another type before | `http://x.org/fhir/Patient/23/Observation/bc49…` | The hash of the whole text |
 
 `cargo test` covers the rest offline: `anonymizer/tests/` has the rules, the command line and the page.
 

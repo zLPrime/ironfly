@@ -570,6 +570,11 @@ fn a_hashed_reference_still_leads_to_its_resource() {
             "ftp://x.org/Patient/23",
             "3e172271e2119d82f8ffe4b84a929f02fbe47c72484249a45e4050815e976492".into(),
         ),
+        // Otherwise the first id stays readable.
+        (
+            "http://x.org/fhir/Patient/23/Observation/5",
+            "29884a64df737edf2ea81d41aeac1545c085be24333e49c28ea57cabc8ae1955".into(),
+        ),
         // A hyphen isn't in the list of the spec.
         (
             "http://x-y.org/fhir/Patient/23",

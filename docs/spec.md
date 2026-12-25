@@ -529,8 +529,9 @@ In `Reference.reference`, only the id is hashed, and the rest stays:
 | `#p1`, but `#` alone stays | `#a10e…`, the hash of `p1` |
 | `urn:uuid:c757…`, `urn:oid:1.2.3` | `urn:uuid:2497…`, `urn:oid:e7ea…`, the hash of what follows the second colon |
 | Any other, such as `Nonsense/23`, `Patient/a_b` or `Patient?identifier=5` | The hash of the whole text |
+| `http://x.org/fhir/Patient/23/Observation/5`, with another type before | The hash of the whole text, or `23` would stay readable |
 
-- **The first row** needs a type that R4 has, and a valid id: 1 to 64 letters, digits, `-` and `.`. Before them only `http://` or `https://` and `A-Za-z0-9/.:%$` may stand.
+- **The first row** needs a type that R4 has, and a valid id: 1 to 64 letters, digits, `-` and `.`. Before them only `http://` or `https://` and `A-Za-z0-9/.:%$` may stand, and no other type.
 - **On an element with others inside,** such as `Observation.subject`, it hashes each value inside: also `type` and `display`. An extension inside is an error, unless an earlier rule keeps or redacts it: Microsoft's tool also hashes its `url`, which R4 [needs absolute](https://hl7.org/fhir/R4/extensibility.html#Extension).
 - **A date, a number or a boolean** can't hold a hash. Microsoft's tool writes one anyway, which isn't valid R4, so ours is an error.
 - **The label** is `CRYTOHASH`, spelled so, with the display `cryptographic hash function` and the system of `REDACTED`. It comes after `ABSTRED` and before `PERTURBED`.

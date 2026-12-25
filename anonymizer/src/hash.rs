@@ -31,6 +31,7 @@ fn split(text: &str) -> Option<(&str, &str, &str)> {
                 .chars()
                 .all(|c| c.is_ascii_alphanumeric() || "-.".contains(c))
     };
+    let is_type = |name: &str| Resource::new(name).is_ok();
     let (current, end) = match text.split_once("/_history/") {
         Some((current, version)) if is_id(version) => (current, text.strip_prefix(current)?),
         Some(_) => return None,
@@ -44,10 +45,12 @@ fn split(text: &str) -> Option<(&str, &str, &str)> {
             base.strip_prefix(scheme).is_some_and(|rest| {
                 rest.chars()
                     .all(|c| c.is_ascii_alphanumeric() || "/.:%$".contains(c))
+                    // The id after another type would stay readable.
+                    && !rest.split('/').any(is_type)
             })
         });
     let start = current.strip_suffix(id)?;
-    (is_id(id) && is_base && Resource::new(type_name).is_ok()).then_some((start, id, end))
+    (is_id(id) && is_base && is_type(type_name)).then_some((start, id, end))
 }
 
 /// HMAC-SHA256 in lowercase hex: <https://www.rfc-editor.org/rfc/rfc2104#section-2>
