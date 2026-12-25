@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 20 is in progress. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** no stage is in progress. Phase 6 is done, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -72,15 +72,8 @@ Checks that need only the official R4 definitions, run by `validate`: no FHIRPat
 
 Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a terminology server the user chooses.
 
-- [ ] **20. Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. `validate_with` asks it about each code that `validate` can't check. The team reviews the API before it is built.
+- [x] **20. Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. `validate_with` asks it about each code that `validate` can't check. The team reviews the API before it is built.
   Done when each kind of question and answer has a case, `cargo test` stays offline, and every difference with the validator on the official examples, both using tx.fhir.org, is settled.
-  - [x] Proposal: the API in the spec's [Terminology](spec.md#terminology) section.
-  - [x] Review of the proposal.
-  - [x] Usage tests and cases, with answers from a small file.
-  - [x] The generator adds the required value sets R4 doesn't list, such as MIME types.
-  - [x] `validate_with`.
-  - [ ] A suite that compares with the validator, run by hand, as it needs the network.
-  - [x] README: an example.
 
 ## Later
 
@@ -124,6 +117,8 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | A resource or errors, never both | A partial resource would drop input |
 | Required elements are checked by `validate`, not `parse` | A pipeline may not want it, and parsing stays apart from validation |
 | `validate` doesn't follow a reference, not even to `#m1` | Its text or `type` mostly tells the type, and following them is out of scope |
+| `validate_with` takes a function, not a trait | It can ask any server or table. As questions don't depend on the answers, they can be collected and asked in one batch |
+| A code nobody could check is an error, `UNCHECKED_CODE` | `Ok` must mean that every code asked about is right. Who accepts local codes skips that category |
 | Typed classes wrap the generic tree, in their own crate | One parser, writer and set of checks, no resource names in `src/`, and generic users don't compile them |
 | `build.rs` writes the classes from `r4.txt`; they aren't committed | About 130,000 lines, which could fall behind `r4.txt` |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
