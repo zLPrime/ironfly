@@ -24,6 +24,7 @@ pub(crate) enum Method {
     Keep,
     Redact,
     DateShift,
+    CryptoHash,
     /// The JSON of the new value.
     Substitute(String),
     Generalize {
@@ -36,6 +37,7 @@ pub(crate) enum Method {
 #[derive(Default)]
 pub(crate) struct Parameters {
     pub date_shift_key: String,
+    pub crypto_hash_key: String,
     pub leaves_years: bool,
     pub leaves_ages: bool,
     pub leaves_zip_codes: bool,
@@ -105,12 +107,29 @@ impl Rules {
             }
         }
         // Without one, anybody could undo it.
-        let shifts = |rule: &Rule| matches!(rule.method, Method::DateShift);
-        if errors.is_empty()
-            && rules.parameters.date_shift_key.is_empty()
-            && rules.rules.iter().any(shifts)
-        {
-            errors.push("parameters: dateShift needs a dateShiftKey".into());
+        if errors.is_empty() {
+            let has = |is: fn(&Method) -> bool| rules.rules.iter().any(|rule| is(&rule.method));
+            let Parameters {
+                date_shift_key,
+                crypto_hash_key,
+                ..
+            } = &rules.parameters;
+            for (method, key, is_used) in [
+                (
+                    "dateShift",
+                    date_shift_key,
+                    has(|m| matches!(m, Method::DateShift)),
+                ),
+                (
+                    "cryptoHash",
+                    crypto_hash_key,
+                    has(|m| matches!(m, Method::CryptoHash)),
+                ),
+            ] {
+                if is_used && key.is_empty() {
+                    errors.push(format!("parameters: {method} needs a {method}Key"));
+                }
+            }
         }
         match errors.is_empty() {
             true => Ok(rules),
@@ -139,6 +158,7 @@ fn rule(json: &Json) -> Result<Rule, String> {
         "keep" => (Method::Keep, &[]),
         "redact" => (Method::Redact, &[]),
         "dateshift" => (Method::DateShift, &[]),
+        "cryptohash" => (Method::CryptoHash, &[]),
         "substitute" => {
             let new = get("replaceWith").ok_or(": no replaceWith")?;
             (Method::Substitute(new.text.into()), &["replaceWith"])
@@ -200,8 +220,9 @@ impl Parameters {
             "dateShiftScope" => {
                 return Err(format!("{} isn't supported, only resource", shown(value)));
             }
-            // Unused, as the methods that need them are errors.
-            "encryptKey" | "cryptoHashKey" => {}
+            "cryptoHashKey" => self.crypto_hash_key = text(value).ok_or("isn't text")?,
+            // Unused, as the method that needs it is an error.
+            "encryptKey" => {}
             "enablePartialDatesForRedact" => self.leaves_years = boolean()?,
             "enablePartialAgesForRedact" => self.leaves_ages = boolean()?,
             "enablePartialZipCodesForRedact" => self.leaves_zip_codes = boolean()?,

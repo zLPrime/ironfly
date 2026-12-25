@@ -16,6 +16,7 @@
 mod anonymize;
 mod date;
 mod generalize;
+mod hash;
 #[path = "../../src/json.rs"]
 mod json; // Ironfly's own: it reports a duplicate key, of which `serde_json` would drop one.
 mod node;

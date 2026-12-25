@@ -14,7 +14,8 @@ static class Suite
         if (!File.Exists(zip))
         {
             Directory.CreateDirectory(Path.GetDirectoryName(zip)!);
-            using var http = new HttpClient();
+            // hl7.org can take longer than the default 100 seconds.
+            using var http = new HttpClient { Timeout = TimeSpan.FromMinutes(10) };
             // hl7.org refuses a request without one.
             http.DefaultRequestHeaders.UserAgent.ParseAdd("ironfly-tests");
             File.WriteAllBytes(zip, await http.GetByteArrayAsync(url));

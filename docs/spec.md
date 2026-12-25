@@ -499,9 +499,9 @@ A name R4 doesn't have, such as `Patient.nmae`, matches nothing, as in Microsoft
 | `keep` | Nothing |
 | `redact` | Removes the value. It leaves a part if the parameters below say so |
 | `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
-| `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`, in hex: see [Hashing](#hashing). Not built yet, so an error |
+| `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`, in hex: see [Hashing](#hashing) |
 | `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it |
-| `generalize` | Compares an integer: `"cases": { "$this>=0 and $this<20": "20" }`. `otherValues` is `redact` or `keep` |
+| `generalize` | Compares an integer: `"cases": { "$this>=0 and $this<20": "20" }`. `otherValues` is `redact` or `keep`. Microsoft's tool also takes text and dates, such as `en-US` to `en`. Here, such a rule is an error |
 
 | Parameter | What `redact` leaves |
 |---|---|
@@ -531,7 +531,7 @@ In `Reference.reference`, only the id is hashed, and the rest stays:
 | Any other, such as `Nonsense/23`, `Patient/a_b` or `Patient?identifier=5` | The hash of the whole text |
 
 - **The first row** needs a type that R4 has, and a valid id: 1 to 64 letters, digits, `-` and `.`. Before them only `http://` or `https://` and `A-Za-z0-9/.:%$` may stand.
-- **On an element with others inside,** such as `Observation.subject`, it hashes each value inside: also `type`, `display`, and an extension's `url`.
+- **On an element with others inside,** such as `Observation.subject`, it hashes each value inside: also `type` and `display`. An extension inside is an error, unless an earlier rule keeps or redacts it: Microsoft's tool also hashes its `url`, which R4 [needs absolute](https://hl7.org/fhir/R4/extensibility.html#Extension).
 - **A date, a number or a boolean** can't hold a hash. Microsoft's tool writes one anyway, which isn't valid R4, so ours is an error.
 - **The label** is `CRYTOHASH`, spelled so, with the display `cryptographic hash function` and the system of `REDACTED`. It comes after `ABSTRED` and before `PERTURBED`.
 
