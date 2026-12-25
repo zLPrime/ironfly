@@ -110,7 +110,7 @@ microsoft | Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool -i {input} -o {o
   It adds one crate, `sha2`, only to the anonymizer. HMAC is written by hand, about 15 lines.
   Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
 - [ ] **21b. Comparison with Microsoft's tool.** `dotnet run tests/anonymizer.cs`, [described](test-stand.md#anonymizer) and running since stage 21, against Microsoft's pinned and hashed [release](https://github.com/microsoft/Tools-for-Health-Data-Anonymization/releases). It needs stage 21a: until then Ironfly refuses the rules for the official examples, so all 730 differ.
-  With `redact` in place of `cryptoHash`, the 730 agreed or were settled. Left: run it with hashing, settle what that brings, and see its new CI job pass on Linux.
+  With `redact` in place of `cryptoHash`, the 730 agreed or were settled. Left: run it with hashing, settle what that brings, and see its new CI job pass on Linux, without its `continue-on-error`.
   Done when 26 of the tool's 28 R4 comparisons give the expected JSON, and its 4 error tests give an error. The inputs of the other two, `patient-generalize.json` and `patient-special-content.json`, aren't valid R4: `parse` must reject them.
   Also when every difference between both tools on the test files is settled.
 - [ ] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `anonymizer/tools.txt`. The later proofs of concept use it too.
