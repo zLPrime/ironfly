@@ -33,6 +33,9 @@ A FHIR R4 JSON parser and resource model in Rust.
 ## Stages
 
 - Start each stage of the plan in a new session, so it has a fresh context. What it needs to know is in the documents, not in an old conversation.
+- One result per stage, such as "the library passes 26 comparisons". Split a stage that has two.
+- Research other software in a subagent. What it finds goes into the spec, so nobody reads that source again.
+- Search first, then read the function you need, not the whole file. `docs/spec.md` has the public API.
 
 ## Commits
 
