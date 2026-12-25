@@ -43,7 +43,7 @@ A FHIR R4 JSON parser and resource model in Rust.
 - Use a new branch for each feature, from the latest remote `main`.
 - Commit to it after each finished step in the plan, without asking.
 - Ask before pushing.
-- One small pull request per stage, merged before the next stage starts.
+- One pull request per finished feature, such as the whole anonymizer, however large. None for a part of one.
 - Once the branch is merged into remote `main`, delete the local one.
 
 ## Conflicts
