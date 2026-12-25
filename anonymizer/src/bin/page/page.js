@@ -74,9 +74,9 @@ async function compare() {
 
 // Hidden rules still apply.
 function toggleRules() {
-  const folded = at("rules-column").classList.toggle("folded");
-  at("toggle").title = at("toggle").ariaLabel = `${folded ? "Show" : "Hide"} the rules`;
-  at("toggle").ariaExpanded = !folded;
+  const hidden = at("rules-column").toggleAttribute("hidden");
+  at("toggle").title = at("toggle").ariaLabel = `${hidden ? "Show" : "Hide"} the rules`;
+  at("toggle").ariaExpanded = !hidden;
 }
 
 async function start() {
