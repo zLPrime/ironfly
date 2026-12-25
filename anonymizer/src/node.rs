@@ -47,6 +47,12 @@ impl Node {
         value.ok_or("no value".into())
     }
 
+    /// Its own `id`, or empty without one.
+    pub fn id(&self) -> String {
+        let id = self.children.iter().find(|c| c.name == "id");
+        id.and_then(|c| c.value.clone()).unwrap_or_default()
+    }
+
     /// `value`, `value[x]` or `valueQuantity`.
     pub fn is_named(&self, name: &str) -> bool {
         self.name.strip_suffix("[x]").unwrap_or(&self.name) == name

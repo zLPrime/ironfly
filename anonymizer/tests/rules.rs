@@ -8,6 +8,9 @@ use same_json::same_json;
 #[path = "../../tests/same_json/mod.rs"]
 mod same_json;
 
+/// 2026-12-25.
+const TODAY: i64 = 20812;
+
 const REDACTED: &str = r#""meta":{"security":[{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationValue","code":"REDACTED","display":"redacted"}]}"#;
 
 /// Rules without parameters: `Patient.name redact`.
@@ -21,7 +24,7 @@ fn rules(rules: &[&str]) -> String {
 }
 
 fn run(rules: &str, json: &str) -> Result<String, Vec<String>> {
-    Rules::new(rules).unwrap().anonymize(json)
+    Rules::new(rules).unwrap().anonymize(json, TODAY)
 }
 
 /// `Rules` has no `Debug`, as it holds keys, so no `unwrap_err` either.
@@ -227,7 +230,7 @@ fn what_it_cannot_follow_is_an_error() {
 #[test]
 fn every_mistake_in_the_rules_is_reported() {
     let errors = mistakes(
-        r#"{"fhirVersion":"STU3","fhirPathRules":[{"path":"Patient.name"},{"path":5,"method":"keep"},{"path":"Patient","method":"keep","where":"x"}],"rules":[]}"#,
+        r#"{"fhirVersion":"STU3","fhirPathRules":[{"path":"Patient.name"},{"path":5,"method":"keep"},{"path":"Patient","method":"keep","where":"x"}],"parameters":{"dateShiftScope":"folder","enablePartialAgesForRedact":"yes","dateShiftKey":1,"restrictedZipCodeTabulationAreas":[1],"colour":1},"rules":[]}"#,
     );
     assert_eq!(
         errors,
@@ -236,6 +239,11 @@ fn every_mistake_in_the_rules_is_reported() {
             "fhirPathRules[0]: no method",
             "fhirPathRules[1]: path isn't text",
             "fhirPathRules[2]: where isn't supported",
+            "parameters: dateShiftScope folder isn't supported, only resource",
+            "parameters: enablePartialAgesForRedact isn't true or false",
+            "parameters: dateShiftKey isn't text",
+            "parameters: restrictedZipCodeTabulationAreas isn't an array of text",
+            "parameters: colour isn't supported",
             "rules isn't supported",
         ]
     );
@@ -286,4 +294,179 @@ fn a_wrong_resource_is_an_error() {
             "INVALID_PRIMITIVE Patient.birthDate: not a valid date",
         ]
     );
+}
+
+const PERTURBED: &str = r#""meta":{"security":[{"code":"PERTURBED","display":"exact value is replaced with another exact value"}]}"#;
+
+const PARTS: &str = r#"{"fhirPathRules":[{"path":"Resource","method":"redact"}],"parameters":{"enablePartialDatesForRedact":true,"enablePartialAgesForRedact":true,"enablePartialZipCodesForRedact":true,"restrictedZipCodeTabulationAreas":["036","059"]}}"#;
+
+fn shift(path: &str) -> String {
+    format!(
+        r#"{{"fhirPathRules":[{{"path":"{path}","method":"dateShift"}}],"parameters":{{"dateShiftKey":"123","dateShiftScope":"resource"}}}}"#
+    )
+}
+
+/// What the rules make of it.
+fn birth_date(rules: &str, date: &str) -> Option<String> {
+    let json = format!(r#"{{"resourceType":"Patient","id":"example","birthDate":"{date}"}}"#);
+    let got = ironfly::parse(&run(rules, &json).unwrap()).unwrap();
+    got.get("birthDate").map(|d| d.text().unwrap().into_owned())
+}
+
+/// Microsoft's tests have the id `example`, this key, and 41 days.
+#[test]
+fn a_date_moves_by_days_that_depend_on_the_id_and_the_key() {
+    let rules = shift("Patient.birthDate");
+    for (before, after) in [
+        ("2000-01-01", "2000-02-11"),
+        ("2023-12-31", "2024-02-10"),
+        ("2024-01-31", "2024-03-12"),
+        ("2023-01-31", "2023-03-13"),
+    ] {
+        assert_eq!(birth_date(&rules, before).unwrap(), after);
+    }
+    check(
+        &rules,
+        r#"{"resourceType":"Patient","id":"other","birthDate":"2000-01-01"}"#,
+        &r#"{"resourceType":"Patient",PERTURBED,"id":"other","birthDate":"2000-02-01"}"#
+            .replace("PERTURBED", PERTURBED),
+    );
+}
+
+#[test]
+fn a_time_becomes_0_and_keeps_its_offset() {
+    let json = |time: &str, day: &str| {
+        format!(
+            r#"{{"resourceType":"Patient","id":"example",META"deceasedDateTime":"{day}T{time}"}}"#
+        )
+    };
+    for (before, after) in [
+        ("01:01:01-01:00", "00:00:00-01:00"),
+        ("23:59:60Z", "00:00:00Z"),
+        ("12:34:56.789+05:30", "00:00:00.000+05:30"),
+    ] {
+        check(
+            &shift("nodesByType('dateTime')"),
+            &json(before, "2000-01-01").replace("META", ""),
+            &json(after, "2000-02-11").replace("META", &format!("{PERTURBED},")),
+        );
+    }
+}
+
+/// A whole file moves together, so that the order of its dates stays.
+#[test]
+fn nested_resources_move_by_the_days_of_the_outermost() {
+    check(
+        &shift("nodesByType('date')"),
+        r#"{"resourceType":"Bundle","id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"other","birthDate":"2000-01-01"}}]}"#,
+        &r#"{"resourceType":"Bundle",PERTURBED,"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient",PERTURBED,"id":"other","birthDate":"2000-02-11"}}]}"#
+            .replace("PERTURBED", PERTURBED),
+    );
+}
+
+#[test]
+fn a_date_is_redacted_if_it_has_no_day_or_is_over_89_years_ago() {
+    let without_parts = shift("Patient.birthDate");
+    let with_parts = without_parts.replace(
+        r#""dateShiftKey""#,
+        r#""enablePartialDatesForRedact":true,"dateShiftKey""#,
+    );
+    for (before, after) in [
+        ("2000-01", Some("2000")),
+        ("2000", Some("2000")),
+        ("1936-12-25", None),
+    ] {
+        assert_eq!(birth_date(&without_parts, before), None);
+        assert_eq!(
+            birth_date(&with_parts, before).as_deref(),
+            after,
+            "{before}"
+        );
+    }
+    // The day before they turn 90.
+    assert_eq!(birth_date(&with_parts, "1936-12-26").unwrap(), "1937-02-05");
+}
+
+#[test]
+fn redact_can_leave_the_year() {
+    for (before, after) in [
+        ("2000-05-06", Some("2000")),
+        ("2000", Some("2000")),
+        ("1936-12-26", Some("1936")),
+        ("1936-12-25", None),
+        ("1936", None),
+        ("1937", Some("1937")),
+    ] {
+        assert_eq!(birth_date(PARTS, before).as_deref(), after, "{before}");
+    }
+}
+
+/// An instant needs a time: https://hl7.org/fhir/R4/datatypes.html#instant
+#[test]
+fn redact_leaves_no_part_of_an_instant() {
+    check(
+        PARTS,
+        r#"{"resourceType":"Patient","meta":{"lastUpdated":"2020-01-01T00:00:00Z"},"deceasedDateTime":"2020-01-01T00:00:00Z"}"#,
+        r#"{"resourceType":"Patient",REDACTED,"deceasedDateTime":"2020"}"#,
+    );
+}
+
+#[test]
+fn redact_can_leave_an_age_up_to_89() {
+    for (before, after) in [
+        ("89", true),
+        ("4.50", true),
+        ("89.5", false),
+        ("90", false),
+        ("1e2", false),
+    ] {
+        let json = format!(
+            r#"{{"resourceType":"Condition","subject":{{"display":"x"}},"onsetAge":{{"value":{before},"unit":"a"}}}}"#
+        );
+        let onset = match after {
+            true => format!(r#","onsetAge":{{"value":{before}}}"#),
+            false => String::new(),
+        };
+        check(
+            PARTS,
+            &json,
+            &format!(r#"{{"resourceType":"Condition",REDACTED{onset}}}"#),
+        );
+    }
+}
+
+#[test]
+fn redact_can_leave_the_start_of_a_postal_code() {
+    let abstracted = r#"{"system":"http://terminology.hl7.org/CodeSystem/v3-ObservationValue","code":"ABSTRED","display":"abstracted"}"#;
+    for (before, after) in [
+        ("98052", "98000"),
+        ("98052-1234", "98000-0000"),
+        ("03612", "00000"),
+        ("SW1A 1AA", "SW1A 0AA"),
+        ("98", "98"),
+    ] {
+        check(
+            PARTS,
+            &format!(r#"{{"resourceType":"Patient","address":[{{"postalCode":"{before}"}}]}}"#),
+            &format!(
+                r#"{{"resourceType":"Patient","meta":{{"security":[{abstracted}]}},"address":[{{"postalCode":"{after}"}}]}}"#
+            ),
+        );
+    }
+}
+
+/// Microsoft's tool makes up a random one, which nobody can repeat or notice.
+#[test]
+fn a_method_needs_its_key() {
+    let rules = |parameters: &str| {
+        format!(
+            r#"{{"fhirPathRules":[{{"path":"Patient","method":"dateShift"}}],"parameters":{{{parameters}}}}}"#
+        )
+    };
+    for parameters in ["", r#""dateShiftKey":"""#] {
+        assert_eq!(
+            mistakes(&rules(parameters)),
+            ["parameters: dateShift needs a dateShiftKey"]
+        );
+    }
 }

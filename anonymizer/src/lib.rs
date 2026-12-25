@@ -5,7 +5,8 @@
 //!
 //! let rules = Rules::new(r#"{"fhirPathRules":[{"path":"Patient.name","method":"redact"}]}"#).unwrap();
 //! let patient = r#"{"resourceType":"Patient","active":true,"name":[{"family":"Chalmers"}]}"#;
-//! let anonymous = rules.anonymize(patient).unwrap();
+//! let days_since_1970 = 20812;
+//! let anonymous = rules.anonymize(patient, days_since_1970).unwrap();
 //! assert!(!anonymous.contains("Chalmers"));
 //! ```
 //!
@@ -13,6 +14,7 @@
 //! `docs/spec.md` lists the rules it knows. One it doesn't is an error.
 
 mod anonymize;
+mod date;
 #[path = "../../src/json.rs"]
 mod json; // Ironfly's own: it reports a duplicate key, of which `serde_json` would drop one.
 mod node;
