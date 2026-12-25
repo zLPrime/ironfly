@@ -44,6 +44,34 @@ impl Resource {
     pub fn children(&self) -> impl Iterator<Item = &Element> {
         self.elements.iter()
     }
+
+    /// Every element, also inside others, with its path as [`Resource::set`] takes it. A nested resource has its own `walk`.
+    ///
+    /// ```
+    /// let json = r#"{"resourceType":"Patient","name":[{"given":["Peter","James"]}]}"#;
+    /// let patient = ironfly::parse(json).unwrap();
+    /// let paths: Vec<_> = patient.walk().into_iter().map(|(path, _)| path).collect();
+    /// assert_eq!(paths, ["name[0]", "name[0].given[0]", "name[0].given[1]"]);
+    /// ```
+    pub fn walk(&self) -> Vec<(String, &Element)> {
+        let mut found = Vec::new();
+        walk(&self.elements, "", &mut found);
+        found
+    }
+}
+
+fn walk<'a>(elements: &'a [Element], start: &str, found: &mut Vec<(String, &'a Element)>) {
+    for items in elements.chunk_by(|a, b| a.definition.name == b.definition.name) {
+        for (i, element) in items.iter().enumerate() {
+            let mut path = format!("{start}{}", element.definition.name);
+            if element.definition.repeats {
+                path.push_str(&format!("[{i}]"));
+            }
+            let inner = format!("{path}.");
+            found.push((path, element));
+            walk(element.elements(), &inner, found);
+        }
+    }
 }
 
 impl Element {

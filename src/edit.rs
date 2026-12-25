@@ -85,6 +85,18 @@ impl Resource {
         self.change(path, Change::Remove)
     }
 
+    /// Removes a primitive's value, but keeps its `id` and extensions. Without any, it is the same as [`Resource::remove`].
+    ///
+    /// ```
+    /// let json = r#"{"resourceType":"Patient","birthDate":"1974-12-25","_birthDate":{"id":"a"}}"#;
+    /// let mut patient = ironfly::parse(json).unwrap();
+    /// patient.remove_value("birthDate").unwrap();
+    /// assert_eq!(patient.to_json(), r#"{"resourceType":"Patient","_birthDate":{"id":"a"}}"#);
+    /// ```
+    pub fn remove_value(&mut self, path: &str) -> Result<bool, Vec<Error>> {
+        self.change(path, Change::RemoveValue)
+    }
+
     fn change(&mut self, path: &str, change: Change) -> Result<bool, Vec<Error>> {
         let path_so_far = self.type_name.into();
         let parent = Parent::resource(self, path_so_far, 1).map_err(|e| vec![e])?;
@@ -96,6 +108,13 @@ enum Change {
     Set(Input),
     Add(Input),
     Remove,
+    RemoveValue,
+}
+
+impl Change {
+    fn removes(&self) -> bool {
+        matches!(self, Change::Remove | Change::RemoveValue)
+    }
 }
 
 /// A resource or element that a path leads into.
@@ -130,7 +149,7 @@ impl<'a> Parent<'a> {
         let (name, index) = name_and_index(step);
         let is_choice = name.ends_with("[x]") && self.t.elements.iter().any(|d| d.name == name);
         let is_there = self.elements.iter().any(|e| e.definition.name == name);
-        if is_choice && !is_there && matches!(change, Change::Remove) {
+        if is_choice && !is_there && change.removes() {
             return Ok(false);
         }
         let definition = self.definition(name).map_err(|e| vec![e])?;
@@ -163,7 +182,7 @@ impl<'a> Parent<'a> {
             index,
         };
         let is_missing = index.is_some_and(|i| i >= count);
-        if is_missing && !matches!(change, Change::Remove) {
+        if is_missing && !change.removes() {
             return invalid(&format!("has only {count} items"));
         }
         match rest {
@@ -192,7 +211,7 @@ impl<'a> Parent<'a> {
         let end = start + count;
         let range = match (&change, index) {
             (Change::Add(_), _) => end..end,
-            (_, Some(i)) if i >= count => return Ok(false), // Only `remove` gets here.
+            (_, Some(i)) if i >= count => return Ok(false), // Only removing gets here.
             (_, Some(i)) => start + i..start + i + 1,
             (_, None) => start..end,
         };
@@ -200,8 +219,18 @@ impl<'a> Parent<'a> {
         let is_another_choice = old.is_some_and(|e| e.definition.json_name != definition.json_name);
         let mut errors = Vec::new();
         let new = match change {
-            Change::Remove if old.is_none() || is_another_choice => return Ok(false),
+            _ if change.removes() && (old.is_none() || is_another_choice) => return Ok(false),
             Change::Remove => Vec::new(),
+            Change::RemoveValue => {
+                let mut new: Vec<_> = self
+                    .elements
+                    .get(range.clone())
+                    .unwrap_or_default()
+                    .to_vec();
+                new.retain(|e| matches!(e.metadata, Some(Value::Complex(_))));
+                new.iter_mut().for_each(|e| e.value = None);
+                new
+            }
             Change::Set(input) if index.is_none() => {
                 let mut new = items(definition, input, &path, self.depth, &mut errors);
                 if let (Some(old), [new], false) = (old, &mut new[..], definition.repeats) {
@@ -268,7 +297,7 @@ impl<'a> Parent<'a> {
         let is_another_choice = item
             .as_ref()
             .is_some_and(|e| e.definition.json_name != definition.json_name);
-        if is_another_choice && !matches!(change, Change::Remove) {
+        if is_another_choice && !change.removes() {
             return Err(vec![error(
                 Category::MultipleChoices,
                 &path,
@@ -279,7 +308,7 @@ impl<'a> Parent<'a> {
         let Some(item) = item.filter(|_| !is_another_choice) else {
             if t.is_resource {
                 return match change {
-                    Change::Remove => Ok(false),
+                    _ if change.removes() => Ok(false),
                     _ => {
                         let message = "no resource";
                         Err(vec![error(Category::InvalidPath, &item_path, message)])

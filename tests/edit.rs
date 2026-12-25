@@ -454,6 +454,37 @@ fn remove_tells_whether_it_was_there() {
     assert_eq!(patient.to_json(), r#"{"resourceType":"Patient"}"#);
 }
 
+/// Such as to hide a value, and say why with an extension.
+#[test]
+fn remove_value_keeps_the_metadata() {
+    let json = r#"{"resourceType":"Patient","name":[{"family":"A","_family":{"id":"a"},"given":["B","C"],"_given":[null,{"id":"c"}]}]}"#;
+    let mut patient = ironfly::parse(json).unwrap();
+    for (path, left) in [
+        (
+            "name[0].given[1]",
+            r#""given":["B",null],"_given":[null,{"id":"c"}]"#,
+        ),
+        ("name[0].given[0]", r#""_given":[{"id":"c"}]"#),
+        ("name[0].given[0]", r#""_given":[{"id":"c"}]"#),
+        ("birthDate", r#""_given":[{"id":"c"}]"#),
+    ] {
+        let is_there = patient.remove_value(path).unwrap();
+        assert_eq!(is_there, path != "birthDate");
+        let expected =
+            r#"{"resourceType":"Patient","name":[{"family":"A","_family":{"id":"a"},LEFT}]}"#;
+        assert_eq!(patient.to_json(), expected.replace("LEFT", left));
+    }
+    // Without metadata, or if it isn't a primitive, it is the same as `remove`.
+    let mut patient =
+        ironfly::parse(r#"{"resourceType":"Patient","name":[{"text":"A"}]}"#).unwrap();
+    assert_eq!(
+        errors(patient.remove_value("name[0].text")),
+        ["EMPTY_ELEMENT Patient.name[0]"]
+    );
+    assert!(patient.remove_value("name[0]").unwrap());
+    assert_eq!(patient.to_json(), r#"{"resourceType":"Patient"}"#);
+}
+
 #[test]
 fn a_path_enters_a_nested_resource() {
     let mut bundle = Resource::new("Bundle").unwrap();

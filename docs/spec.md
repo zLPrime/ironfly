@@ -104,6 +104,7 @@ impl Resource {
     fn extension(&self, url: &str) -> Option<&Element>;                // The first extension with exactly this url
     fn extensions(&self, url: &str) -> impl Iterator<Item = &Element>; // Every one, in order
     fn children(&self) -> impl Iterator<Item = &Element>;              // Every element, in order
+    fn walk(&self) -> Vec<(String, &Element)>;                         // Also those inside others, each with its path: name[0].given[1]
 }
 
 impl Element {
@@ -130,6 +131,7 @@ pub struct Time<'a> { hour: u8, minute: u8, second: u8, fraction: &'a str, offse
 
 - An item with only metadata, such as a `null` in `given` filled by `_given`, has no `text()`.
 - A date written with JSON escapes, such as `"\u0032015"`, has no `as_date_time()` or `as_time()`, as `Time` borrows its fraction from the JSON text. Its `text()` is right.
+- `walk` doesn't enter a nested resource, which has a `walk` of its own. Its paths work in [`set` and `remove`](#creating-and-editing), such as to rewrite every `subject.reference`.
 - Names are R4's, not resource-specific helpers: a gateway finds the patient with `get("subject")` or `get("patient")` itself.
 
 ## Creating and editing
@@ -154,6 +156,7 @@ impl Resource { // Also Clone, to keep the original
     fn set(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // Creates or replaces
     fn add(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // One more item of a repeating element
     fn remove(&mut self, path: &str) -> Result<bool, Vec<Error>>;                     // false if it wasn't there
+    fn remove_value(&mut self, path: &str) -> Result<bool, Vec<Error>>;               // Only a primitive's value, not its metadata
 }
 
 /// The elements of a complex value, such as a HumanName.
