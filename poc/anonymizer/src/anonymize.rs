@@ -4,11 +4,22 @@ use crate::{
     date::{self, Date},
     lines,
     methods::{Done, substitute},
-    path::{around, is_in},
+    path::{Step, around, find, is_in},
     rules::{Method, Rules},
 };
 use ironfly::{Element, Error, Input, Object, Resource};
-use std::collections::{BTreeSet, HashSet};
+use std::collections::{BTreeSet, HashMap, HashSet};
+
+/// A rule, or what is left of it in a nested resource that its path leads to.
+#[derive(Clone, Copy)]
+struct Task<'a> {
+    method: &'a Method,
+    steps: &'a [Step],
+    /// How deep the resource is where the path starts. Only that one and those around it are labelled.
+    depth: usize,
+    /// How far it moves dates. `None` if that depends on the `id` of this resource.
+    days: Option<i64>,
+}
 
 impl Rules {
     /// The resource without what the rules remove, or what is wrong.
@@ -16,52 +27,73 @@ impl Rules {
     pub fn anonymize(&self, json: &str, today: i64) -> Result<String, String> {
         let mut resource = ironfly::parse(json).map_err(lines)?;
         let today = date::add((1970, 1, 1), today);
-        let done = match self.apply(&mut resource, None, today) {
+        let done = match self.apply(&mut resource, Vec::new(), 0, None, today) {
             Err(_) if self.skips_errors => {
                 resource = Resource::new(resource.resource_type()).map_err(lines)?;
-                BTreeSet::from([Done::Redacted])
+                BTreeSet::from([(Done::Redacted, 0)])
             }
             result => result?,
         };
-        label(&mut resource, &done)?;
+        label(&mut resource, &done, 0)?;
         Ok(resource.to_json())
     }
 
-    /// Applies every rule to one resource, then to those inside it. `outer_id` is the id of the outermost, unless this is it.
-    fn apply(
-        &self,
+    /// Applies the tasks from the resources around it, then every rule, to one resource. Then goes on with those inside it.
+    /// Returns what was done, with the depth of each task.
+    fn apply<'a>(
+        &'a self,
         resource: &mut Resource,
-        outer_id: Option<&str>,
+        mut tasks: Vec<Task<'a>>,
+        depth: usize,
+        days: Option<i64>,
         today: Date,
-    ) -> Result<BTreeSet<Done>, String> {
+    ) -> Result<BTreeSet<(Done, usize)>, String> {
         let mut done = BTreeSet::new();
         // Paths, such as `name[0]`. The first rule that matches an element decides, also for everything inside it.
         let mut decided = HashSet::new();
         // Removed after all rules, as `name[1]` would become `name[0]`.
         let mut redacted = HashSet::new();
-        for rule in &self.rules {
-            if !rule.path.is_for(resource.resource_type()) {
-                continue;
-            }
-            // An earlier rule can have changed it.
-            let own_id = id(resource).filter(|_| !redacted.contains("id"));
-            let id = outer_id.or(own_id.as_deref()).unwrap_or_default();
-            let days = date::shift_days(id, &self.date_shift_key);
+        // For each nested resource, by its path.
+        let mut inner_tasks: HashMap<String, Vec<Task>> = HashMap::new();
+        // An earlier rule can have changed the id.
+        let own_days = |resource: &Resource, redacted: &HashSet<String>| {
+            let id = id(resource).filter(|_| !redacted.contains("id"));
+            date::shift_days(&id.unwrap_or_default(), &self.date_shift_key)
+        };
 
+        let rules = self.rules.iter();
+        let rules = rules.filter(|rule| rule.path.is_for(resource.resource_type()));
+        tasks.extend(rules.map(|rule| Task {
+            method: &rule.method,
+            steps: &rule.path.steps,
+            depth,
+            days,
+        }));
+        for task in tasks {
+            let days = task.days.unwrap_or_else(|| own_days(resource, &redacted));
             let elements = resource.walk();
-            let found = rule.path.find(&elements, &redacted)?;
+            let (found, nested) = find(task.steps, &elements, &redacted);
+            for (path, steps) in nested {
+                let days = Some(days);
+                let inner = Task {
+                    steps,
+                    days,
+                    ..task
+                };
+                inner_tasks.entry(path).or_default().push(inner);
+            }
             if found.is_empty() {
                 continue;
             }
             let mut changes = Vec::new();
-            if let Method::Substitute(new) = &rule.method {
+            if let Method::Substitute(new) = task.method {
                 changes = substitute(new, &elements, &found, &decided, &redacted)?;
             } else {
                 for (path, element) in &elements {
                     if is_in(&found, path)
                         && !is_in(&decided, path)
                         && let Some((new, what)) =
-                            self.change(&rule.method, path, element, &elements, days, today)?
+                            self.change(task.method, path, element, &elements, days, today)?
                     {
                         changes.push((path.clone(), new.map(Input::from), what));
                     }
@@ -72,25 +104,25 @@ impl Rules {
                     Some(new) => set(resource, &path, new).map_err(lines)?,
                     None => drop(redacted.insert(path)),
                 }
-                done.insert(what);
+                done.insert((what, task.depth));
             }
             decided.extend(found);
         }
-        remove(resource, &redacted)?;
 
-        let own_id = id(resource).unwrap_or_default();
-        let id = outer_id.unwrap_or(&own_id);
+        let days = days.unwrap_or_else(|| own_days(resource, &redacted));
         let elements = resource.walk().into_iter();
         let nested = elements.filter_map(|(path, e)| Some((path, e.resource()?.clone())));
         for (path, mut inner) in nested.collect::<Vec<_>>() {
-            let inner_done = self.apply(&mut inner, Some(id), today)?;
+            let tasks = inner_tasks.remove(&path).unwrap_or_default();
+            let inner_done = self.apply(&mut inner, tasks, depth + 1, Some(days), today)?;
             // A contained resource can't have a `meta.security`: https://hl7.org/fhir/R4/domainresource.html#invs
             if !path.starts_with("contained[") {
-                label(&mut inner, &inner_done)?;
+                label(&mut inner, &inner_done, depth + 1)?;
             }
             resource.set(&path, inner).map_err(lines)?;
             done.extend(inner_done);
         }
+        remove(resource, &redacted)?;
         Ok(done)
     }
 }
@@ -132,9 +164,13 @@ fn remove(resource: &mut Resource, paths: &HashSet<String>) -> Result<(), String
     Ok(())
 }
 
-/// Adds what was done to `meta.security`.
-fn label(resource: &mut Resource, done: &BTreeSet<Done>) -> Result<(), String> {
-    for what in done {
+/// Adds what was done to `meta.security`, except by the rules of the resources around it.
+fn label(
+    resource: &mut Resource,
+    done: &BTreeSet<(Done, usize)>,
+    depth: usize,
+) -> Result<(), String> {
+    for (what, _) in done.iter().filter(|(_, d)| *d >= depth) {
         let (code, display) = match what {
             Done::Redacted => ("REDACTED", "redacted"),
             Done::Abstracted => ("ABSTRED", "abstracted"),

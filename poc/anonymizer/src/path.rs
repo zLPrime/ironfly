@@ -4,14 +4,12 @@ use ironfly::{Element, Resource};
 use std::{collections::HashSet, iter};
 
 pub struct Path {
-    /// As written, for errors.
-    text: String,
     /// `None` for every resource.
     resource: Option<String>,
-    steps: Vec<Step>,
+    pub steps: Vec<Step>,
 }
 
-enum Step {
+pub enum Step {
     Name(String),
     NodesByType(String),
     /// `where(city='KeepTest')`, or without a text, `where(city.exists())`.
@@ -41,12 +39,7 @@ impl Path {
             steps.remove(0);
         }
         let resource = resource.filter(|name| name != "Resource");
-        let text = text.into();
-        Some(Path {
-            text,
-            resource,
-            steps,
-        })
+        Some(Path { resource, steps })
     }
 
     /// Whether it is about this type of resource.
@@ -55,52 +48,53 @@ impl Path {
             .as_ref()
             .is_none_or(|name| name == resource_type)
     }
+}
 
-    /// The paths it matches in a resource with these `elements`, such as `name[0].given[1]`. The resource itself is "".
-    /// A redacted element still exists, but has no text.
-    pub fn find(
-        &self,
-        elements: &[(String, &Element)],
-        redacted: &HashSet<String>,
-    ) -> Result<HashSet<String>, String> {
-        let mut found = HashSet::from([String::new()]);
-        for step in &self.steps {
-            found = match step {
-                Step::Name(name) => paths(elements, |path, element| {
-                    is_named(element, name)
-                        && around(path).nth(1).is_some_and(|p| found.contains(p))
-                }),
-                Step::NodesByType(name) => paths(elements, |path, element| {
-                    element.type_name() == name && is_in(&found, path)
-                }),
-                Step::Where(name, text) => {
-                    found.retain(|outer| {
-                        let is_child = |path: &str| around(path).nth(1) == Some(outer);
-                        let mut named = elements
-                            .iter()
-                            .filter(|(p, e)| is_child(p) && is_named(e, name));
-                        match (text, named.next(), named.next()) {
-                            (None, first, _) => first.is_some(),
-                            // As in FHIRPath, several never equal one.
-                            (Some(text), Some((path, e)), None) => {
-                                !redacted.contains(path) && e.text().is_some_and(|t| t == *text)
-                            }
-                            _ => false,
+/// The paths these steps match in a resource with these `elements`, such as `name[0].given[1]`. The resource itself is "".
+/// Then the path of each nested resource they lead to, with the steps to go on with there.
+/// A redacted element still exists, but has no text.
+pub fn find<'a>(
+    steps: &'a [Step],
+    elements: &[(String, &Element)],
+    redacted: &HashSet<String>,
+) -> (HashSet<String>, Vec<(String, &'a [Step])>) {
+    let mut found = HashSet::from([String::new()]);
+    let mut nested = Vec::new();
+    let mut rest = steps;
+    while let Some((step, after)) = rest.split_first() {
+        rest = after;
+        found = match step {
+            Step::Name(name) => paths(elements, |path, element| {
+                is_named(element, name) && around(path).nth(1).is_some_and(|p| found.contains(p))
+            }),
+            Step::NodesByType(name) => paths(elements, |path, element| {
+                element.type_name() == name && is_in(&found, path)
+            }),
+            Step::Where(name, text) => {
+                found.retain(|outer| {
+                    let is_child = |path: &str| around(path).nth(1) == Some(outer);
+                    let mut named = elements
+                        .iter()
+                        .filter(|(p, e)| is_child(p) && is_named(e, name));
+                    match (text, named.next(), named.next()) {
+                        (None, first, _) => first.is_some(),
+                        // As in FHIRPath, several never equal one.
+                        (Some(text), Some((path, e)), None) => {
+                            !redacted.contains(path) && e.text().is_some_and(|t| t == *text)
                         }
-                    });
-                    found
-                }
-            };
-            if elements
-                .iter()
-                .any(|(path, e)| e.resource().is_some() && found.contains(path))
-            {
-                let why = "leads to a nested resource, which needs rules of its own, such as Patient.name";
-                return Err(format!("{} {why}", self.text));
+                        _ => false,
+                    }
+                });
+                found
+            }
+        };
+        for (path, element) in elements {
+            if element.resource().is_some() && found.remove(path) {
+                nested.push((path.clone(), rest));
             }
         }
-        Ok(found)
     }
+    (found, nested)
 }
 
 fn paths(

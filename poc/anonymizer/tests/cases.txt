@@ -78,12 +78,66 @@ out   Bundle "meta":{"security":[@REDACTED]},"type":"collection","entry":[{"reso
 rules Bundle redact
 in    Bundle "id":"b","type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Patient","id":"1"}}]
 out   Bundle "meta":{"security":[@REDACTED]},"entry":[{"resource":{"resourceType":"Patient","id":"1"}}]
-rules Bundle.entry.resource redact
-in    Bundle "entry":[{"resource":{"resourceType":"Patient","id":"1"}}]
-error Bundle.entry.resource leads to a nested resource
+# A path can lead into nested resources. What it does there is labelled only where the path starts.
 rules Bundle.entry.resource.name redact
-in    Bundle "entry":[{"resource":{"resourceType":"Patient","id":"1"}}]
-error Bundle.entry.resource.name leads to a nested resource
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.contained.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Condition.contained.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.nodesByType('HumanName').family redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.where(id='p').birthDate redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}]}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.where(resource.exists()).resource.id redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+# A nested resource is redacted without those inside it, and stays, though empty.
+rules Bundle.entry.resource redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Condition","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Condition.contained redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient"}]}}]
+# The rules of the outer resource decide before its own, whatever their order, as in Microsoft's tool.
+rules Bundle.entry.resource.name.use keep; Patient.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@REDACTED]},"id":"p","name":[{"use":"official"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Patient.name.use keep; Bundle.entry.resource.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Patient.name redact; Bundle.entry.resource.name keep
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.contained.name keep; Condition.contained redact; Patient.id keep
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","name":[{"use":"official","family":"A"}]}]}}]
+rules Bundle.entry.resource.name substitute {"text":"x"}; Patient.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED,@SUBSTITUTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"text":"x"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+# What a rule decided around a nested resource doesn't decide what is inside.
+rules Bundle.entry keep; Bundle.entry.resource.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+# Only once, and by the days of the outermost, whose id a later rule can redact.
+rules Bundle.entry.resource.birthDate dateShift; Bundle.id redact; Patient.birthDate dateShift
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED,@PERTURBED]},"type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-11"}},{"resource":{"resourceType":"Condition","meta":{"security":[@PERTURBED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-20"}]}}]
+rules Bundle.entry.resource.contained.id cryptoHash; Patient.id cryptoHash
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@CRYTOHASH]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@CRYTOHASH]},"id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+# The indexes of the others stay right.
+rules Bundle.entry.fullUrl redact; Bundle.entry.resource.name redact
+in    Bundle "entry":[{"fullUrl":"http://example.org/1"},{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}}]
+out   Bundle "meta":{"security":[@REDACTED]},"entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}}]
+rules Bundle.entry.resource substitute {"id":"x"}
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+error substitute can't replace a whole resource
 
 # Labels come after those that are there, each once, and in Microsoft's order.
 rules Patient.name redact

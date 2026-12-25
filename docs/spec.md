@@ -476,20 +476,21 @@ Both errors are text. The library has no files, network, processes or clock: the
 
 - **The first rule that matches an element decides,** also for everything inside it. Later rules skip it.
 - **Each nested resource** has the rules applied on its own: `Patient.name` also means the Patients in a Bundle.
+  Paths from the resources around it, such as `Bundle.entry.resource.name`, go first, wherever they are in the list: after `Patient.name` with `redact`, `Bundle.entry.resource.name` with `keep` still keeps the names in a Bundle. Microsoft's tool does so too.
 - **An element left empty** is removed, and so is an extension left without its `url` or value, which R4 [doesn't allow](https://hl7.org/fhir/R4/extensibility.html#Extension).
-- **`meta.security`** of each resource, except contained ones, tells what was done to it, such as `REDACTED`.
+- **`meta.security`** of each resource, except contained ones, tells what was done to it, such as `REDACTED`. What `Bundle.entry.resource.name` did is only told in the Bundle, as in Microsoft's tool.
 
 **What it can't follow is an error,** never ignored: ignoring a rule would leak what it hides. So only these work:
 
 | Path | Matches |
 |---|---|
 | `Patient`, `Resource` | Each Patient, or each resource |
+| `Bundle.entry.resource.name`, `Medication.contained` | Also into nested resources. A whole one is without those inside it, and stays, though empty |
 | `Patient.contact.name`, `Resource.id` | That element. `Observation.value` is the choice `value[x]`, of any type |
 | `nodesByType('HumanName')`, also after `Patient.` | Every element of that type, except those of nested resources |
 | `.where(city='KeepTest')`, `.where(id.exists())` | Only those with this text, or with this element |
 
 - **A name R4 doesn't have,** such as `Patient.nmae`, matches nothing, as in Microsoft's tool: its own sample rules have some. So check the result.
-- **A path into a nested resource,** such as `Bundle.entry.resource.name`, is an error when it meets one. Write `Patient.name`.
 
 | Method | What it does |
 |---|---|
@@ -497,7 +498,7 @@ Both errors are text. The library has no files, network, processes or clock: the
 | `redact` | Removes the value, or leaves the part that a parameter below allows |
 | `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
 | `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`: see [Hashing](#hashing) |
-| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it. A decimal needs quotes: `"75.50"` |
+| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it, except in a nested resource. A decimal needs quotes: `"75.50"` |
 | `generalize` | Only for an integer: `"cases": { "$this>=0 and $this<20": "20" }`. One without a case is removed |
 
 | Parameter | What `redact` leaves |
