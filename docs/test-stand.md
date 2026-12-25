@@ -170,7 +170,7 @@ microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -
 ```
 
 `poc/anonymizer/tools.txt` has a line for each tool to compare the [anonymizer](spec.md#anonymizer) with: its name, and its command. A new tool needs only a line, if it reads the same rules.
-`dotnet run poc/anonymizer/tests/compare.cs` runs each. It also downloads Microsoft's tool, so run it before the [web page](spec.md#web-page).
+`dotnet run poc/anonymizer/tests/compare.cs` runs each, and the [web page](spec.md#web-page) the first. The command also downloads Microsoft's tool, so run it before the page.
 
 - **Microsoft's own tests,** 38 with R4 rules, pinned to a commit: the result must be the expected one, or an error where they expect one. The inputs of two aren't valid R4, so Ironfly must refuse them.
   One of them, `patient-generalize`, hides a gap: its rules turn text such as `en-US` into `en`, and Ironfly's `generalize` only takes integers.

@@ -1,4 +1,4 @@
-//! Runs other software, by the commands of the tools file. `docs/test-stand.md` describes it.
+//! Runs other software, by the first command of the tools file. `docs/test-stand.md` describes it.
 
 use std::{
     fs::{self, File},
@@ -10,40 +10,35 @@ use std::{
     time::{Duration, Instant},
 };
 
-pub struct Tools {
-    /// Each with its command.
-    tools: Vec<(String, String)>,
+pub struct Tool {
+    pub name: String,
+    command: String,
     /// For the files of a run, which are deleted after it. So only one runs at a time.
     folder: Mutex<PathBuf>,
     /// How long one may run.
     seconds: u64,
 }
 
-impl Tools {
-    pub fn new(file: &str, port: u16, seconds: u64) -> io::Result<Tools> {
+impl Tool {
+    pub fn new(file: &str, port: u16, seconds: u64) -> io::Result<Tool> {
         let text = fs::read_to_string(file)?;
-        let lines = text.lines().filter(|line| !line.starts_with('#'));
-        let tools = lines.filter_map(|line| line.split_once('|'));
-        let tools = tools.map(|(name, command)| (name.trim().into(), command.trim().into()));
+        let mut lines = text.lines().filter(|line| !line.starts_with('#'));
+        let tool = lines.find_map(|line| line.split_once('|'));
+        let (name, command) = tool.ok_or(io::Error::other(format!("no tool in {file}")))?;
         // Not in the folder for temporary files, which others on this computer may read.
         let folder = std::env::current_dir()?.join(format!("target/page-{port}"));
-        Ok(Tools {
-            tools: tools.collect(),
+        Ok(Tool {
+            name: name.trim().into(),
+            command: command.into(),
             folder: Mutex::new(folder),
             seconds,
         })
     }
 
-    pub fn names(&self) -> impl Iterator<Item = &str> {
-        self.tools.iter().map(|(name, _)| name.as_str())
-    }
-
     /// What the tool makes of `input`, or what it says is wrong.
-    pub fn run(&self, name: &str, rules: &str, input: &str) -> Result<String, String> {
-        let tool = self.tools.iter().find(|(n, _)| n == name);
-        let (_, command) = tool.ok_or(format!("no tool {name}"))?;
+    pub fn run(&self, rules: &str, input: &str) -> Result<String, String> {
         let folder = self.folder.lock().map_err(|e| e.to_string())?;
-        let result = run(command, &folder, rules, input, self.seconds);
+        let result = run(&self.command, &folder, rules, input, self.seconds);
         // It can hold patient data.
         fs::remove_dir_all(&*folder).map_err(|e| format!("delete {}: {e}", folder.display()))?;
         result.map_err(|e| e.to_string())

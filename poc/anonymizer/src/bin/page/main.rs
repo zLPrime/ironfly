@@ -1,6 +1,6 @@
 //! A page to try rules on: `cargo run --release --bin page`, then open <http://127.0.0.1:8080>.
 //!
-//! It shows what Ironfly makes of a resource, beside what a tool of `poc/anonymizer/tools.txt` does.
+//! It shows what Ironfly makes of a resource, beside what the first tool of `poc/anonymizer/tools.txt` does.
 //! Another port, tools file and time limit in seconds can follow: `-- 8081 my-tools.txt 60`. It is only for this computer.
 
 mod http;
@@ -15,7 +15,7 @@ use std::{
     thread,
     time::UNIX_EPOCH,
 };
-use tools::Tools;
+use tools::Tool;
 
 fn main() -> io::Result<()> {
     let mut args = std::env::args().skip(1);
@@ -25,17 +25,17 @@ fn main() -> io::Result<()> {
     let seconds = seconds.parse().map_err(io::Error::other)?;
     let listener = TcpListener::bind(format!("127.0.0.1:{port}"))?;
     let port = listener.local_addr()?.port();
-    let tools = Arc::new(Tools::new(&file, port, seconds)?);
+    let tool = Arc::new(Tool::new(&file, port, seconds)?);
     println!("http://127.0.0.1:{port}");
     for stream in listener.incoming().flatten() {
-        let tools = Arc::clone(&tools);
+        let tool = Arc::clone(&tool);
         // So that a slow tool doesn't hold up Ironfly's result. A browser that has gone away needs no answer.
-        thread::spawn(move || respond(&stream, port, &tools));
+        thread::spawn(move || respond(&stream, port, &tool));
     }
     Ok(())
 }
 
-fn respond(stream: &TcpStream, port: u16, tools: &Tools) -> io::Result<()> {
+fn respond(stream: &TcpStream, port: u16, tool: &Tool) -> io::Result<()> {
     let Some(request) = http::read(stream) else {
         return http::answer(stream, "400 Bad Request", "not a valid request");
     };
@@ -44,11 +44,10 @@ fn respond(stream: &TcpStream, port: u16, tools: &Tools) -> io::Result<()> {
     }
     match request.target.as_str() {
         "GET /" => {
-            let options = tools.names().map(|name| format!("<option>{name}</option>"));
-            let page = include_str!("page.html").replace("{tools}", &options.collect::<String>());
+            let page = include_str!("page.html").replace("{tool}", &tool.name);
             http::answer(stream, "200 OK", &page)
         }
-        "POST /run" => match run(&request.body, tools) {
+        "POST /run" => match run(&request.body, tool) {
             Ok(json) => http::answer(stream, "200 OK", &json),
             Err(why) => http::answer(stream, "422 Unprocessable Content", &why),
         },
@@ -57,7 +56,7 @@ fn respond(stream: &TcpStream, port: u16, tools: &Tools) -> io::Result<()> {
 }
 
 /// What a tool makes of `{"tool":"microsoft","rules":"…","input":"…"}`, or what is wrong.
-fn run(body: &str, tools: &Tools) -> Result<String, String> {
+fn run(body: &str, other: &Tool) -> Result<String, String> {
     let body: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
     let text = |name: &str| {
         body.get(name)
@@ -69,5 +68,8 @@ fn run(body: &str, tools: &Tools) -> Result<String, String> {
         let today = UNIX_EPOCH.elapsed().unwrap_or_default().as_secs() / 86_400;
         return Rules::new(rules)?.anonymize(input, today as i64);
     }
-    tools.run(tool, rules, input)
+    if tool != other.name {
+        return Err(format!("no tool {tool}"));
+    }
+    other.run(rules, input)
 }

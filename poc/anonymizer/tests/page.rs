@@ -28,8 +28,10 @@ impl Drop for Page {
     }
 }
 
-/// Its tools are the command line itself, and three that don't work. The one that is stuck is another page.
-fn page(name: &str, seconds: &str) -> Page {
+const SAME: &str = "./anonymize.exe -i {input} -o {output} -c {rules}";
+
+/// Beside Ironfly it has `command`, such as the command line itself, or another page, which is stuck.
+fn page(name: &str, command: &str, seconds: &str) -> Page {
     let folder = PathBuf::from(env!("CARGO_TARGET_TMPDIR")).join(name);
     fs::create_dir_all(&folder).unwrap();
     // A command can't have spaces, but the path to this repository could.
@@ -39,11 +41,7 @@ fn page(name: &str, seconds: &str) -> Page {
     ] {
         fs::copy(program, folder.join(name)).unwrap();
     }
-    let tools = "# tool | command\n\
-        same    | ./anonymize.exe -i {input} -o {output} -c {rules}\n\
-        silent  | ./anonymize.exe\n\
-        missing | ./no-such-program {input}\n\
-        stuck   | ./stuck.exe 0 tools.txt\n";
+    let tools = format!("# tool | command\nother | {command}\nsecond | {SAME}\n");
     fs::write(folder.join("tools.txt"), tools).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_page"));
     let command = command
@@ -88,20 +86,18 @@ impl Page {
 
 #[test]
 fn a_tool_runs_beside_ironfly() {
-    let page = page("runs", "30");
+    let page = page("runs", SAME, "30");
     let (status, answer) = page.send(&format!("GET / HTTP/1.1\r\nHost: {}\r\n\r\n", page.host));
     assert_eq!(status, 200);
     assert!(answer.contains("Content-Security-Policy: default-src 'self' 'unsafe-inline'\r\n"));
     assert!(answer.contains("Content-Type: text/html; charset=utf-8\r\n"));
     assert!(answer.contains("Cache-Control: no-store\r\n"));
     assert!(!answer.contains("src=") && !answer.contains("url(") && !answer.contains("<link"));
-    assert!(answer.contains(
-        "<option>same</option><option>silent</option><option>missing</option><option>stuck</option>"
-    ));
+    assert!(answer.contains(r#"<span id="tool">other</span>"#));
 
     let ours = page.run("ironfly", RULES, PATIENT);
     assert!(ours.0 == 200 && ours.1.contains("REDACTED") && !ours.1.contains("family"));
-    assert_eq!(page.run("same", RULES, PATIENT), ours);
+    assert_eq!(page.run("other", RULES, PATIENT), ours);
     for (tool, rules, input, expected) in [
         (
             "ironfly",
@@ -110,21 +106,15 @@ fn a_tool_runs_beside_ironfly() {
             "INVALID_TYPE Patient.active",
         ),
         ("ironfly", "{}", PATIENT, "no fhirPathRules"),
-        ("silent", RULES, PATIENT, "usage: anonymize"),
         (
-            "same",
+            "other",
             RULES,
             r#"{"resourceType":"Patient","active":1}"#,
             "INVALID_TYPE Patient.active",
         ),
-        ("missing", RULES, PATIENT, "./no-such-program: "),
-        // Only a name from the file, never a command.
-        (
-            "./anonymize.exe -i {input}",
-            RULES,
-            PATIENT,
-            "no tool ./anonymize.exe -i {input}",
-        ),
+        // Only the name of the first in the file, never a command.
+        ("second", RULES, PATIENT, "no tool second"),
+        (SAME, RULES, PATIENT, "no tool ./anonymize.exe -i {input}"),
     ] {
         let (status, answer) = page.run(tool, rules, input);
         assert!(status == 422 && answer.contains(expected), "{answer}");
@@ -135,9 +125,26 @@ fn a_tool_runs_beside_ironfly() {
 }
 
 #[test]
+fn a_tool_that_fails_says_why() {
+    for (name, command, expected) in [
+        ("silent", "./anonymize.exe", "usage: anonymize"),
+        (
+            "missing",
+            "./no-such-program {input}",
+            "./no-such-program: ",
+        ),
+    ] {
+        let page = page(name, command, "30");
+        let (status, answer) = page.run("other", RULES, PATIENT);
+        assert!(status == 422 && answer.contains(expected), "{answer}");
+        assert_eq!(page.run("ironfly", RULES, PATIENT).0, 200);
+    }
+}
+
+#[test]
 fn a_stuck_tool_is_stopped() {
-    let page = page("stuck", "1");
-    let (status, answer) = page.run("stuck", RULES, PATIENT);
+    let page = page("stuck", "./stuck.exe 0 tools.txt", "1");
+    let (status, answer) = page.run("other", RULES, PATIENT);
     assert_eq!(status, 422);
     assert_eq!(answer, "took too long, so it was stopped after 1 s");
     let files = fs::read_dir(page.folder.join("target")).unwrap().count();
@@ -149,7 +156,7 @@ fn a_stuck_tool_is_stopped() {
 /// Another site could otherwise read patient data, or start tools: by its own address made to point here, or by a form.
 #[test]
 fn other_sites_are_refused() {
-    let page = page("refused", "30");
+    let page = page("refused", SAME, "30");
     let host = &page.host;
     let port = host.split_once(':').unwrap().1;
     for (headers, status) in [
@@ -182,7 +189,7 @@ fn other_sites_are_refused() {
 
 #[test]
 fn wrong_requests_are_refused() {
-    let page = page("wrong", "30");
+    let page = page("wrong", SAME, "30");
     let ours = format!("Host: {0}\r\nOrigin: http://{0}\r\n", page.host);
     for (request, status) in [
         ("nonsense\r\n\r\n".into(), 400),

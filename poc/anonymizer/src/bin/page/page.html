@@ -10,6 +10,11 @@
   details[open]::details-content { flex: 1; display: flex; }
   h2, summary { height: 28px; margin: 0; font-size: 15px; font-weight: bold; white-space: nowrap; }
   summary { cursor: pointer; }
+  /* Hidden, the rules are only a title, on the line of the next one. */
+  details:not([open]) { position: absolute; }
+  details:not([open]) + section h2 { padding-left: 5em; }
+  #tool { text-transform: capitalize; }
+  #summary { margin-left: 8px; font-weight: normal; }
   textarea, pre {
     flex: 1; width: 100%; margin: 0; padding: 8px; overflow: auto; resize: none; border: 1px solid gray;
     background: none; color: inherit; font: 13px/1.45 ui-monospace, Consolas, monospace; white-space: pre;
@@ -62,7 +67,7 @@
   <pre id="ironfly" tabindex="0"></pre>
 </section>
 <section>
-  <h2><select id="tool" aria-label="Compare with">{tools}</select> <span id="summary" role="status"></span></h2>
+  <h2><span id="tool">{tool}</span> <span id="summary" role="status"></span></h2>
   <pre id="other" tabindex="0"></pre>
 </section>
 
@@ -116,9 +121,8 @@ async function changed() {
   const ours = await run("ironfly");
   if (change !== changes) return;
   show("ironfly", ours);
-  if (!at("tool").value) return;
   pause = setTimeout(async () => {
-    const theirs = await run(at("tool").value);
+    const theirs = await run(at("tool").textContent);
     if (change !== changes) return;
     show("ironfly", ours, theirs);
     show("other", theirs, ours, ours);
@@ -127,7 +131,7 @@ async function changed() {
   }, 400);
 }
 
-document.addEventListener("input", changed); // Also of the tool.
+document.addEventListener("input", changed);
 changed();
 </script>
 </html>

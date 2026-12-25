@@ -94,7 +94,7 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
 
 **Compare with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code.
 
-- **On the page:** choose a tool to see its result beside Ironfly's, with every difference.
+- **On the page:** the first tool's result is beside Ironfly's, with every difference.
 - **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
   A difference is settled, as with Firely and the validator.
 
@@ -104,7 +104,7 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
   Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
 - [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](test-stand.md#anonymizer), also in CI.
   Done when 26 of its 28 comparisons give the expected JSON, its 4 error tests give an error, and every other difference is settled. The inputs of the other two aren't valid R4, so `parse` must reject them.
-- [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside a tool of `poc/anonymizer/tools.txt`. The later proofs of concept use it too.
+- [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside Microsoft's tool. The later proofs of concept use it too.
   Done when a browser shows both tools on its example, with the same hashes.
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It needs the FHIRPath subset under [Later](#later), so that is built first. Views with only plain paths, such as `name.family`, don't need it.
