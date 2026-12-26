@@ -34,6 +34,8 @@ A FHIR R4 JSON parser and resource model in Rust.
 ## Stages
 
 - Start each stage of the plan in a new session, so it has a fresh context. What it needs to know is in the documents, not in an old conversation.
+- Pieces within a stage, research and reviews go to subagents, not sessions.
+- Stages of one feature can run side by side once the API they share is committed. Each has its own session, worktree and branch, and one session merges them.
 - One result per stage, such as "the library passes 26 comparisons". Split a stage that has two.
 - Stop at half of the context, even in the middle of a stage: finish the step, commit, write what is left in the plan, and end. A fresh session goes on from there.
 - Research other software in a subagent. What it finds goes into the spec, so nobody reads that source again.
