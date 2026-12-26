@@ -39,7 +39,7 @@ fn inside<'a>(
 }
 
 /// `valueQuantity` for `value[x]`.
-fn json_name(element: &Element) -> String {
+pub fn json_name(element: &Element) -> String {
     match element.name().strip_suffix("[x]") {
         Some(name) => {
             let (first, rest) = element.type_name().split_at(1);
