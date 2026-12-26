@@ -64,7 +64,14 @@ in    Patient "name":[{"given":["A","B",null],"_given":[null,{"id":"b"},{"id":"c
 same  .
 rules nodesByType('Extension') keep; Patient.birthDate redact; Patient.name.given redact
 in    Patient "birthDate":"2000-01-01","_birthDate":{"id":"a","extension":[{"url":"http://example.org/x","valueString":"kept"}]},"name":[{"given":["A","B"],"_given":[null,{"extension":[{"url":"http://example.org/x","valueString":"kept"}]}]}]
-out   Patient "meta":{"security":[@REDACTED]},"_birthDate":{"extension":[{"url":"http://example.org/x","valueString":"kept"}]},"name":[{"_given":[{"extension":[{"url":"http://example.org/x","valueString":"kept"}]}]}]
+error can't remove birthDate and keep birthDate.extension[0].url
+# Only what an earlier rule kept inside it is a problem.
+rules nodesByType('Extension') redact; Patient.birthDate redact
+in    Patient "active":true,"birthDate":"2000-01-01","_birthDate":{"id":"a","extension":[{"url":"http://example.org/x","valueString":"A"}]}
+out   Patient "meta":{"security":[@REDACTED]},"active":true
+rules nodesByType('Extension') keep; Patient.birthDate dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","_birthDate":{"extension":[{"url":"http://example.org/x","valueString":"kept"}]}
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2000-02-11","_birthDate":{"extension":[{"url":"http://example.org/x","valueString":"kept"}]}
 
 # An extension without its url or value goes, and the indexes of the others stay right.
 rules nodesByType('string') redact

@@ -19,6 +19,7 @@ mod hash;
 mod methods;
 mod path;
 mod rules;
+mod walk;
 
 pub use rules::Rules;
 

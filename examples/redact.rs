@@ -4,7 +4,7 @@
 //! cargo run --example redact
 //! ```
 //!
-//! `walk` doesn't enter nested resources, such as those of a Bundle: do the same with each `element.resource()`.
+//! A contact with nothing but a name would be an error, as it can't be empty: remove the whole contact then.
 
 const PATIENT: &str = r#"{
     "resourceType": "Patient",
@@ -15,14 +15,9 @@ const PATIENT: &str = r#"{
 
 fn main() -> Result<(), Vec<ironfly::Error>> {
     let mut patient = ironfly::parse(PATIENT)?;
-    let elements = patient.walk().into_iter();
-    let names: Vec<_> = elements
-        .filter(|(_, element)| element.type_name() == "HumanName")
-        .map(|(path, _)| path)
-        .collect();
-    // From the last, so that the other paths stay right.
-    for path in names.iter().rev() {
-        patient.remove(path)?;
+    patient.remove("name")?;
+    for i in 0..patient.all("contact").count() {
+        patient.remove(&format!("contact[{i}].name"))?;
     }
     println!("{}", patient.to_json());
     Ok(())

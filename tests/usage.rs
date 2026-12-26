@@ -534,31 +534,3 @@ fn a_question_has_what_a_server_needs() {
     // The concept, its coding, and the others.
     assert_eq!(errors.unwrap_err().len(), 4);
 }
-
-#[test]
-fn a_server_rewrites_every_reference() {
-    let json = r#"{"resourceType":"Observation","contained":[{"resourceType":"Patient","id":"1"}],"subject":{"reference":"Patient/1"},"performer":[{"display":"Ann"},{"reference":"Patient/1"}],"valueQuantity":{"value":75.50}}"#;
-    let mut observation = ironfly::parse(json).unwrap();
-    let paths: Vec<_> = observation.walk().into_iter().map(|(p, _)| p).collect();
-    assert_eq!(
-        paths,
-        [
-            "contained[0]", // Not what is inside it.
-            "subject",
-            "subject.reference",
-            "performer[0]",
-            "performer[0].display",
-            "performer[1]",
-            "performer[1].reference",
-            "value[x]",
-            "value[x].value",
-        ]
-    );
-    for path in paths.iter().filter(|p| p.ends_with(".reference")) {
-        observation.set(path, "Patient/2").unwrap();
-    }
-    assert_eq!(
-        observation.to_json(),
-        json.replace("Patient/1", "Patient/2")
-    );
-}

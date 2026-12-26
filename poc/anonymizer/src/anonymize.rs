@@ -6,6 +6,7 @@ use crate::{
     methods::{Done, substitute},
     path::{Step, around, find, is_in},
     rules::{Method, Rules},
+    walk::walk,
 };
 use ironfly::{Element, Error, Input, Object, Resource};
 use std::collections::{BTreeSet, HashMap, HashSet};
@@ -69,7 +70,7 @@ impl Rules {
         }));
         for task in tasks {
             let now = days.unwrap_or_else(|| own_days(resource, &redacted));
-            let elements = resource.walk();
+            let elements = walk(resource);
             let (found, nested) = find(task.steps, &elements, &redacted);
             // A later rule can change the id, but not the days.
             if matches!(task.method, Method::DateShift) && !(found.is_empty() && nested.is_empty())
@@ -108,7 +109,7 @@ impl Rules {
         }
 
         let days = days.unwrap_or_else(|| own_days(resource, &redacted));
-        let elements = resource.walk().into_iter();
+        let elements = walk(resource).into_iter();
         let nested = elements.filter_map(|(path, e)| Some((path, e.resource()?.clone())));
         for (path, mut inner) in nested.collect::<Vec<_>>() {
             let tasks = inner_tasks.remove(&path).unwrap_or_default();
@@ -140,7 +141,16 @@ fn set(resource: &mut Resource, path: &str, new: Input) -> Result<(), Vec<Error>
 
 /// Removes these values, from the last to the first, so that the indexes in the other paths stay right.
 fn remove(resource: &mut Resource, paths: &HashSet<String>) -> Result<(), String> {
-    let elements = resource.walk().into_iter().rev();
+    let elements = walk(resource);
+    // `Resource::remove` takes the metadata of a primitive too: see "API requests" in `docs/plan.md`.
+    for (path, element) in &elements {
+        let removed = around(path).skip(1).find(|p| paths.contains(*p));
+        if let Some(removed) = removed.filter(|_| element.text().is_some() && !paths.contains(path))
+        {
+            return Err(format!("can't remove {removed} and keep {path}"));
+        }
+    }
+    let elements = elements.into_iter().rev();
     let paths: Vec<_> = elements
         .map(|(path, _)| path)
         .filter(|p| paths.contains(p))
@@ -151,7 +161,7 @@ fn remove(resource: &mut Resource, paths: &HashSet<String>) -> Result<(), String
             continue; // It went with what is around it.
         }
         last = path;
-        let mut result = resource.remove_value(path);
+        let mut result = resource.remove(path);
         // R4 allows no empty element, nor an extension without its url or value. Then what is around it goes too.
         while let (Err(_), Some((outer, _))) = (&result, last.rsplit_once('.')) {
             last = outer;

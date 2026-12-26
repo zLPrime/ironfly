@@ -104,7 +104,6 @@ impl Resource {
     fn extension(&self, url: &str) -> Option<&Element>;                // The first extension with exactly this url
     fn extensions(&self, url: &str) -> impl Iterator<Item = &Element>; // Every one, in order
     fn children(&self) -> impl Iterator<Item = &Element>;              // Every element, in order
-    fn walk(&self) -> Vec<(String, &Element)>;                         // Also those inside others, each with its path: name[0].given[1]
 }
 
 impl Element {
@@ -130,7 +129,6 @@ pub struct Time<'a> { hour: u8, minute: u8, second: u8, fraction: &'a str, offse
 
 - An item with only metadata, such as a `null` in `given` filled by `_given`, has no `text()`.
 - A date written with JSON escapes, such as `"\u0032015"`, has no `as_date_time()` or `as_time()`, as `Time` borrows its fraction from the JSON text. Its `text()` is right.
-- `walk` doesn't enter a nested resource, which has a `walk` of its own. Its paths work in [`set` and `remove`](#creating-and-editing), such as to rewrite every `subject.reference`.
 - Names are R4's, not resource-specific helpers: a gateway finds the patient with `get("subject")` or `get("patient")` itself.
 
 ## Creating and editing
@@ -155,7 +153,6 @@ impl Resource { // Also Clone, to keep the original
     fn set(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // Creates or replaces
     fn add(&mut self, path: &str, value: impl Into<Input>) -> Result<(), Vec<Error>>; // One more item of a repeating element
     fn remove(&mut self, path: &str) -> Result<bool, Vec<Error>>;                     // false if it wasn't there
-    fn remove_value(&mut self, path: &str) -> Result<bool, Vec<Error>>;               // Only a primitive's value, not its metadata
 }
 
 /// The elements of a complex value, such as a HumanName.
@@ -511,6 +508,7 @@ Both errors are text. The library has no files, network, processes or clock: the
 
 - **The `id` counts as it is when the first `dateShift` rule matches** in the outermost resource, or after all rules if none does there. In Microsoft's tool, a rule that changes the `id` later can still change the days, so that dates in one file move differently.
 - **What `dateShift` can't move,** such as a name, is an error, also in an extension on a date, except its `url`. Microsoft's tool leaves such a value readable, and no later rule removes it. For extensions, put a rule before.
+- **A value can't go without what is inside it:** if an earlier rule keeps the extension on a `birthDate`, then `redact` on the `birthDate` is an error. Microsoft's tool removes only the date. Ironfly [can't yet](plan.md#api-requests).
 - **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
 - **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
 
