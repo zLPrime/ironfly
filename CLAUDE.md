@@ -6,6 +6,7 @@ A FHIR R4 JSON parser and resource model in Rust.
 - [docs/spec.md](docs/spec.md): what to build.
 - [docs/test-stand.md](docs/test-stand.md): how it is tested.
 - [docs/optimizations.md](docs/optimizations.md): what could be faster or smaller, for later.
+- [docs/api-requests.md](docs/api-requests.md): what programs miss in the API, to be decided.
 - `docs/originals/`: history. The files above replace it.
 
 ## Code
@@ -37,7 +38,7 @@ A FHIR R4 JSON parser and resource model in Rust.
 - Stop at half of the context, even in the middle of a stage: finish the step, commit, write what is left in the plan, and end. A fresh session goes on from there.
 - Research other software in a subagent. What it finds goes into the spec, so nobody reads that source again.
 - Search first, then read the function you need, not the whole file. `docs/spec.md` has the public API.
-- A proof of concept in `poc/` tests Ironfly's API and requests improvements, but never changes it.
+- A proof of concept in `poc/` tests Ironfly's API and requests improvements in `docs/api-requests.md`, but never changes it.
   It works around what is missing, or does less and documents the gap. If too little is left, it ends as a description with feature requests.
 
 ## Commits

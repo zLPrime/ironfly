@@ -179,7 +179,7 @@ fn rule(json: &RawValue) -> Result<Rule, String> {
     Ok(Rule { path, method })
 }
 
-/// Whether R4 has this type, such as `date`. Ironfly's API can't tell: see "API requests" in `docs/plan.md`.
+/// Whether R4 has this type, such as `date`. Ironfly's API can't tell: see `docs/api-requests.md`.
 fn is_type(name: &str) -> bool {
     let types = include_str!("../../../meta/r4.txt").lines();
     // Then come the value sets.

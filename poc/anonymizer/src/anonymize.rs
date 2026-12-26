@@ -142,7 +142,7 @@ fn set(resource: &mut Resource, path: &str, new: Input) -> Result<(), Vec<Error>
 /// Removes these values, from the last to the first, so that the indexes in the other paths stay right.
 fn remove(resource: &mut Resource, paths: &HashSet<String>) -> Result<(), String> {
     let elements = walk(resource);
-    // `Resource::remove` takes the metadata of a primitive too: see "API requests" in `docs/plan.md`.
+    // `Resource::remove` takes the metadata of a primitive too: see `docs/api-requests.md`.
     for (path, element) in &elements {
         let removed = around(path).skip(1).find(|p| paths.contains(*p));
         if let Some(removed) = removed.filter(|_| element.text().is_some() && !paths.contains(path))

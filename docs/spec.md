@@ -508,7 +508,7 @@ Both errors are text. The library has no files, network, processes or clock: the
 
 - **The `id` counts as it is when the first `dateShift` rule matches** in the outermost resource, or after all rules if none does there. In Microsoft's tool, a rule that changes the `id` later can still change the days, so that dates in one file move differently.
 - **What `dateShift` can't move,** such as a name, is an error, also in an extension on a date, except its `url`. Microsoft's tool leaves such a value readable, and no later rule removes it. For extensions, put a rule before.
-- **A value can't go without what is inside it:** if an earlier rule keeps the extension on a `birthDate`, then `redact` on the `birthDate` is an error. Microsoft's tool removes only the date. Ironfly [can't yet](plan.md#api-requests).
+- **A value can't go without what is inside it:** if an earlier rule keeps the extension on a `birthDate`, then `redact` on the `birthDate` is an error. Microsoft's tool removes only the date. Ironfly [can't yet](api-requests.md#remove-a-value-but-not-its-metadata).
 - **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
 - **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
 

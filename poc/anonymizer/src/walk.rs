@@ -1,4 +1,4 @@
-//! Finds every element with its path, as Ironfly's API can't yet: see "API requests" in `docs/plan.md`.
+//! Finds every element with its path, as Ironfly's API can't yet: see `docs/api-requests.md`.
 
 use ironfly::{Element, Resource};
 
