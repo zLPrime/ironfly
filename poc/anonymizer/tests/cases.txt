@@ -296,6 +296,19 @@ in    Patient "id":"example","deceasedDateTime":"2000-01-01T23:59:60Z"
 out   Patient "meta":{"security":[@PERTURBED]},"id":"example","deceasedDateTime":"2000-02-11T00:00:00Z"
 in    Patient "id":"example","deceasedDateTime":"2000-01-01T12:34:56.789+05:30"
 out   Patient "meta":{"security":[@PERTURBED]},"id":"example","deceasedDateTime":"2000-02-11T00:00:00.000+05:30"
+# What isn't a date is an error, not left for a later rule that it would then stop.
+rules Patient.name dateShift; nodesByType('HumanName') redact
+in    Patient "id":"example","name":[{"family":"Secret"}]
+error dateShift needs a date, unlike name[0].family
+in    Patient "id":"example","name":[{"period":{"start":"2000-01-01"}}]
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","name":[{"period":{"start":"2000-02-11"}}]
+# Also what an extension of a date has inside, unless an earlier rule decided it.
+rules nodesByType('date') dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","_birthDate":{"extension":[{"url":"http://example.org/note","valueString":"Secret"}]}
+error dateShift needs a date, unlike birthDate.extension[0].url
+rules nodesByType('Extension') redact; nodesByType('date') dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","_birthDate":{"extension":[{"url":"http://example.org/note","valueString":"Secret"}]}
+out   Patient "meta":{"security":[@REDACTED,@PERTURBED]},"id":"example","birthDate":"2000-02-11"
 
 # Without a day, or over 89 years ago, it is redacted. The last one turns 90 tomorrow.
 rules Patient.birthDate dateShift

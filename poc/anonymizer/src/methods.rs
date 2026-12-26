@@ -47,7 +47,7 @@ impl Rules {
                     Some(new) => Some((Some(new), Done::Perturbed)),
                     None => Some(redact()),
                 },
-                _ => None,
+                _ => return Err(format!("dateShift needs a date, unlike {path}")),
             },
             // Ironfly refuses a hash as a date, a number or a boolean.
             Method::CryptoHash => {
