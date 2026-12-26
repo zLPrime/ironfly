@@ -83,7 +83,7 @@ ironfly = { path = "../ironfly" }
 ironfly-typed = { path = "../ironfly/typed" } # Only for the typed classes
 ```
 
-`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin. [`examples/redact.rs`](examples/redact.rs) removes every name from a patient. `cargo run --release --bin page` starts a page to try [the anonymizer](docs/spec.md#anonymizer), which removes personal data by rules.
+`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin. [`examples/redact.rs`](examples/redact.rs) removes every name from a patient. `cargo run --release --bin page` starts a page to try [the anonymizer](docs/spec.md#anonymizer), which removes personal data by rules. `cargo run --release --bin validate-page` does so for [the validator](docs/spec.md#validator), which also checks R4's own rules, such as that a Period must not end before it starts.
 
 ## Test
 
