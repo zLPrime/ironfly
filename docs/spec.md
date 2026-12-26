@@ -601,7 +601,9 @@ R4 has 239 rules, called [invariants](https://hl7.org/fhir/R4/conformance-rules.
 - **Checked:** those of data types, `DomainResource` and `Bundle`, of resources that hold data, such as `obs-6` of Observation, and of most that define something, such as Questionnaire and ValueSet.
 - **Not checked:** those of StructureDefinition and ElementDefinition, TestScript and TestReport, and ImplementationGuide, and `ctm-1` of CareTeam. An issue `UNCHECKED_RULES` names them where they would apply.
 - **Dates** of different precision are only wrong if every reading is: `2012-03` to `2012` is fine, `2012-03` to `2012-02` isn't. Without a zone on both, only the day counts.
-- **Narrative** (`txt-1`, `txt-2`) is read as XML, and may only have the elements and attributes that [R4 allows](https://hl7.org/fhir/R4/narrative.html#xhtml).
+- **Narrative** (`txt-1`, `txt-2`) is read as XML, and may only have the elements and attributes that [R4 allows](https://hl7.org/fhir/R4/narrative.html#xhtml). So `&nbsp;` is an error, as R4 has no HTML entities: `&#160;` is right.
+- **A contained resource** needs no narrative, so `dom-6` leaves it out.
+- **Checked against the HL7 validator:** the [test stand](test-stand.md#validator) lists where it differs.
 
 ### Followed references
 
