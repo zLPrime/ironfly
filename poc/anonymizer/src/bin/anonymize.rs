@@ -8,6 +8,7 @@
 
 use ironfly_anonymizer::Rules;
 use std::{
+    ffi::OsString,
     fs::{self, File},
     io::Write,
     path::Path,
@@ -28,7 +29,9 @@ fn main() -> ExitCode {
 
 /// Whether every file went well.
 fn run() -> Result<bool, String> {
-    let args: Vec<_> = std::env::args().skip(1).collect();
+    let args = std::env::args_os().skip(1).map(OsString::into_string);
+    // None at all is wrong too.
+    let args: Vec<_> = args.collect::<Result<_, _>>().unwrap_or_default();
     let args: Vec<_> = args.iter().map(String::as_str).collect();
     let ["-i", input, "-o", output, "-c", rules] = args[..] else {
         return Err("usage: anonymize -i <folder> -o <folder> -c <rules file>".into());

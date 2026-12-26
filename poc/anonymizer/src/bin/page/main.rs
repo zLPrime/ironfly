@@ -9,8 +9,10 @@ mod tools;
 use ironfly_anonymizer::Rules;
 use serde_json::Value;
 use std::{
+    ffi::OsString,
     io,
     net::{TcpListener, TcpStream},
+    process::exit,
     sync::Arc,
     thread,
     time::UNIX_EPOCH,
@@ -18,7 +20,12 @@ use std::{
 use tools::Tool;
 
 fn main() -> io::Result<()> {
-    let mut args = std::env::args().skip(1);
+    let args = std::env::args_os().skip(1).map(OsString::into_string);
+    let Ok(args) = args.collect::<Result<Vec<_>, _>>() else {
+        eprintln!("usage: page [port] [tools file] [seconds]");
+        exit(2)
+    };
+    let mut args = args.into_iter();
     let port = args.next().unwrap_or("8080".into());
     let file = args.next().unwrap_or("poc/anonymizer/tools.txt".into());
     let seconds = args.next().unwrap_or("30".into());

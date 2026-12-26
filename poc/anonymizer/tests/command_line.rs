@@ -2,7 +2,7 @@
 
 #![allow(clippy::unwrap_used)]
 
-use std::{fs, path::Path, process::Command};
+use std::{ffi::OsString, fs, path::Path, process::Command};
 
 const RULES: &str = r#"{"fhirPathRules":[{"path":"Patient.name","method":"redact"}]}"#;
 const PATIENT: &str = r#"{"resourceType":"Patient","active":true,"name":[{"family":"A"}]}"#;
@@ -71,4 +71,22 @@ fn anonymizes_a_folder() {
         fs::read_to_string(folder.join("in/a.json")).unwrap(),
         PATIENT
     );
+}
+
+/// Both systems allow such an argument.
+#[test]
+fn an_argument_that_is_not_unicode_is_wrong() {
+    #[cfg(windows)]
+    let wrong: OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0xD800]);
+    #[cfg(unix)]
+    let wrong: OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![0xFF]);
+    for (program, usage) in [
+        (env!("CARGO_BIN_EXE_anonymize"), "usage: anonymize"),
+        (env!("CARGO_BIN_EXE_page"), "usage: page"),
+    ] {
+        let output = Command::new(program).arg(&wrong).output().unwrap();
+        let error = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{error}");
+        assert!(error.starts_with(usage), "{error}");
+    }
 }
