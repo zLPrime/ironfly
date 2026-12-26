@@ -20,6 +20,9 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [One type for resources and elements](#one-type-for-resources-and-elements) | Validator | An enum of its own |
 | [Compare dates](#compare-dates) | Validator | Computes days and zones itself |
 | [What a type is based on](#what-a-type-is-based-on) | Validator | A list of names |
+| [The questions of a resource](#the-questions-of-a-resource) | Validator | Validates with answers it makes up |
+| [Find an item by what is in it](#find-an-item-by-what-is-in-it) | Validator | A filter of its own |
+| [Print an error](#print-an-error) | Anonymizer, validator | Each writes it itself |
 
 ## Remove a value, but not its metadata
 
@@ -392,4 +395,58 @@ From [rules.rs](../poc/validator/src/rules.rs):
             Node::Resource(_) if ["Bundle", "Binary", "Parameters"].contains(&name) => "Resource",
             Node::Resource(_) => "DomainResource",
         };
+```
+
+## The questions of a resource
+
+```rust
+let questions: HashSet<Question> = resource.questions();
+```
+
+**For** asking a server in one batch, as the [spec](spec.md#terminology) recommends.
+
+**Without it,** the validator calls `validate_with` with an answer it makes up, and throws the result away.
+
+From [terminology.rs](../poc/validator/src/terminology.rs):
+
+```rust
+let _ = resource.validate_with(|question| {
+    if !self.0.contains_key(question) && seen.insert(question.clone()) {
+        questions.push(question.clone());
+    }
+    Answer::Valid
+});
+```
+
+## Find an item by what is in it
+
+```rust
+parameters.find("parameter", "name", "result")   // As extension(url) does for extensions
+```
+
+**For** a `Parameters`, whose items are known only by their `name`. Codings by `system` and identifiers are alike.
+
+**Without it,** the validator filters `all("parameter")` with this, from [terminology.rs](../poc/validator/src/terminology.rs):
+
+```rust
+fn is_named(parameter: &ironfly::Element, name: &str) -> bool {
+    parameter.get("name").and_then(|n| n.text()).as_deref() == Some(name)
+}
+```
+
+## Print an error
+
+```rust
+println!("{error}")   // INVALID_TYPE Patient.active: not a boolean
+```
+
+**For** every program with a command line. `Category` can be printed, but `Error` can't, and isn't a `std::error::Error`, so `?` doesn't work in a `main` that returns `Box<dyn Error>`.
+
+**Without it,** the anonymizer, the validator and `examples/parse.rs` each write the same line. From [lib.rs](../poc/anonymizer/src/lib.rs):
+
+```rust
+fn lines(errors: Vec<ironfly::Error>) -> String {
+    let line = |e: &ironfly::Error| format!("{} {}: {}", e.category, e.path, e.message);
+    errors.iter().map(line).collect::<Vec<_>>().join("\n")
+}
 ```

@@ -621,10 +621,40 @@ is `INVALID_REFERENCE Observation.subject`, which `validate` alone [can't tell](
 cargo run --release --bin validate -- -i patients -o outcomes
 ```
 
-checks each `.json` file of a folder, or one file, and prints its issues. With `-o`, it also writes each outcome to that folder, under the same name.
+checks each `.json` file of a folder, or one file, and prints its issues. With `-o`, it also writes each outcome to that folder, under the same name. `-tx` comes last, and names a [terminology server](#terminology-server).
 
 - **The exit code** is 1 if a file has an error, or couldn't be read or written. It is 2 if nothing could start.
 - **No file is overwritten,** as in the [anonymizer](#command-line).
+
+### Terminology server
+
+```sh
+cargo run --release --bin validate -- -i patients -o outcomes -tx https://tx.fhir.org/r4
+```
+
+also asks that server about the codes R4 doesn't list, as [`validate_with`](#terminology) does:
+
+```text
+error INVALID_CODE ChargeItem.reason[0].coding[0] (line 94, column 9): Unknown code '123456' in the CodeSystem 'http://hl7.org/fhir/sid/icd-10' version '2019-covid-expanded'
+```
+
+- **What leaves the computer:** codes, the URLs and versions of their code systems, and the URLs of R4's value sets. That includes a hospital's own codes. No other part of a file, and no file name.
+- **A code system it doesn't know** is the `warning` `UNCHECKED_CODE`.
+- **Each question is asked once in a run,** in batches of 100, after reading all files.
+- **If the server fails,** the program stops with exit code 2, before it prints an issue or writes a file. So does an answer that isn't valid R4, or has too few or too many results.
+- **It runs the program `curl`,** with a limit of 2 minutes for each request, and without `~/.curlrc`. A proxy has to be in the environment, such as `https_proxy`.
+- **The server needs `$batch-validate-code`,** and must name an unknown code system in `x-caused-by-unknown-system`, as tx.fhir.org does. Else its codes would be `INVALID_CODE`.
+
+The library only writes the requests and reads the answers. Who uses it sends them:
+
+```rust
+let mut answers = Answers::default();
+for request in requests(&answers.questions([json]))? {
+    let response = post(&format!("{server}/{}", request.path), &request.body)?;
+    answers.read(&request, &response)?;                       // Err: the server failed
+}
+validate(json, &answers)
+```
 
 ## Errors
 

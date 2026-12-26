@@ -130,10 +130,10 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 
 ### Validator
 
-- [ ] **24. Validator.** A library and a command-line tool that report everything Ironfly can tell about a resource, as an R4 `OperationOutcome`, like the [HL7 validator](https://github.com/hapifhir/org.hl7.fhir.core).
+- [x] **24. Validator.** A library and a command-line tool that report everything Ironfly can tell about a resource, as an R4 `OperationOutcome`, like the [HL7 validator](https://github.com/hapifhir/org.hl7.fhir.core).
   Beside what `parse` and `validate` report, it checks R4's [own rules](spec.md#validator), such as `per-1`, follows references inside a resource or Bundle, and names the line of each issue.
   Done when each rule it knows has a case, and it names the rules of a resource that it doesn't check.
-- [ ] **24a. Terminology server.** The option `-tx https://tx.fhir.org/r4`, as in the HL7 validator, for codes R4 doesn't list.
+- [x] **24a. Terminology server.** The option `-tx https://tx.fhir.org/r4`, as in the HL7 validator, for codes R4 doesn't list.
   Done when the codes of the official examples get the answers that `tests/terminology.cs` got, and `cargo test` stays offline.
 - [ ] **24b. Comparison with the HL7 validator.** `dotnet run poc/validator/tests/compare.cs`, also in CI.
   Done when both find the same in our cases, the official examples and HL7's test cases, or the difference is settled.
