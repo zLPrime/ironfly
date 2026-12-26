@@ -129,8 +129,52 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
 
 What the proofs of concept miss in Ironfly's API. None is agreed on: each is decided later.
 
-- [ ] **Whether R4 has a type,** such as `Element::is_type_name("date")`: true, but false for `Date`.
-  The anonymizer needs it to refuse `nodesByType('Date')`, which would match nothing and leave the dates readable. Until then it reads `meta/r4.txt` itself, in `poc/anonymizer/src/rules.rs`.
+**The anonymizer stops here, at the first one.** It works, but only with `remove_value` and `walk`, which were added to `src/` for it before anybody agreed to them. A trial without them showed that `walk` can be replaced, but `remove_value` is hard to.
+Decide on both before the anonymizer is merged: Ironfly keeps them, or they go and the anonymizer gets the workaround or waits.
+
+- [ ] **Remove a value, but not its metadata: hard without.**
+
+  ```rust
+  patient.remove_value("birthDate")?;   // "birthDate": "1974-12-25", "_birthDate": {"id": "a"}   ->   "_birthDate": {"id": "a"}
+  ```
+
+  For `redact`, when an earlier rule keeps an extension on the value, such as the time of birth on a `birthDate`. `remove` takes both, and `set` with an `Object` keeps the value.
+  - **Taking the metadata out and putting it back doesn't work:** no call turns an `Element` into an `Input`. If the value is the only one in its parent, `remove` is an `EMPTY_ELEMENT`. An item of a list can't go back to its place, as `add` puts it last.
+  - **So the anonymizer must copy what is around the value,** element by element, into an `Object`. That can't hold both a value and its metadata, so the metadata inside is set afterwards.
+  - **Tried twice, with the right results,** but in 84 lines, and 17 s instead of 0.2 for 1,500 names with an extension on each. Copying the whole resource once avoids that, but takes 91 lines, repeats R4's rules on empty elements and extensions, and writes text differently that no rule names, such as `<` for `\u003c`.
+- [ ] **Every element with its path: awkward without.**
+
+  ```rust
+  for (path, element) in patient.walk() { .. }   // name[0].given[1]
+  ```
+
+  For each rule: `nodesByType('HumanName')` finds elements at any depth, and `set` and `remove` need their paths. `children()` reaches them all, but doesn't tell whether an element repeats, so whether its path is `name[0]` or `name`.
+  - **Without it,** 47 lines ask an empty resource, where `remove("name[0]")` gives `false`, but `remove("birthDate[0]")` an error. It works. With both workarounds, a Bundle of 5,000 Patients takes 2.9 s instead of 1.3.
+  - **Less would do:** with only `Element::repeats()`, the caller's own walk is short.
+- [ ] **Whether R4 has a type: awkward without.**
+
+  ```rust
+  Element::is_type_name("date")   // true, but false for "Date"
+  ```
+
+  To refuse `nodesByType('Date')`, which would match nothing and leave the dates readable.
+  - **Without it,** 15 lines in `poc/anonymizer/src/rules.rs` read `meta/r4.txt`, which isn't part of the API. Software outside this repository can't: it needs its own list of R4's types.
+- [ ] **A value from JSON text: easy without.**
+
+  ```rust
+  patient.set("address[0]", Input::from_json(r#"{"city": "x"}"#)?)?;
+  ```
+
+  For the `replaceWith` of `substitute`.
+  - **Without it,** 24 lines in `rules.rs` turn a `serde_json::Value` into an `Input`. That loses the last zero of `75.50`, so a decimal needs quotes.
+- [ ] **An element's name in JSON: easy without.**
+
+  ```rust
+  element.json_name()   // valueQuantity, where name() is value[x]
+  ```
+
+  For a rule such as `Observation.valueQuantity`.
+  - **Without it,** 7 lines in `path.rs` compare `value` and `type_name()`.
 
 ## Later
 
