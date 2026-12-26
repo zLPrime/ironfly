@@ -1,0 +1,250 @@
+# A resource: its type, then its fields. Before it, the rules of R4 that don't hold and where, or `ok`.
+# Only rules count here, and not dom-6, as none of these has a narrative. `tests/rules.rs` runs them.
+
+# Elements and extensions
+ele-1 name[0]                    | Patient "name":[{"id":"a"}]
+ok                               | Patient "name":[{"id":"a","family":"A"}],"_birthDate":{"extension":[{"url":"http://example.org/x","valueCode":"a"}]}
+ele-1 birthDate                  | Patient "_birthDate":{"id":"a"}
+
+# Quantities
+age-1 onset[x]                   | Condition "onsetAge":{"value":5}
+age-1 onset[x]                   | Condition "onsetAge":{"value":0,"system":"http://unitsofmeasure.org","code":"a"}
+age-1 onset[x]                   | Condition "onsetAge":{"value":5,"system":"http://example.org/units","code":"a"}
+ok                               | Condition "onsetAge":{"value":5,"system":"http://unitsofmeasure.org","code":"a"}
+cnt-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueCount":{"value":5.0,"system":"http://unitsofmeasure.org","code":"1"}}]
+cnt-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueCount":{"value":5,"system":"http://unitsofmeasure.org","code":"kg"}}]
+ok                               | Patient "extension":[{"url":"http://example.org/x","valueCount":{"value":5,"system":"http://unitsofmeasure.org","code":"1"}}]
+dis-1 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueDistance":{"value":5}}]
+drt-1 length                     | Encounter "length":{"code":"min","system":"http://unitsofmeasure.org"}
+ok                               | Encounter "length":{"value":5,"code":"min","system":"http://unitsofmeasure.org"}
+qty-3 value[x]                   | Observation "valueQuantity":{"value":5,"code":"kg"}
+drt-1 length, qty-3 length       | Encounter "length":{"value":5,"code":"min"}
+rng-2 value[x]                   | Observation "valueRange":{"low":{"value":5},"high":{"value":4.5}}
+ok                               | Observation "valueRange":{"low":{"value":5,"unit":"g"},"high":{"value":4,"unit":"kg"}}
+ok                               | Observation "valueRange":{"low":{"value":5},"high":{"value":5.0}}
+rat-1 value[x]                   | Observation "valueRatio":{"numerator":{"value":5}}
+rat-1 value[x]                   | Observation "valueRatio":{"id":"a","denominator":{"value":5}}
+ok                               | Observation "valueRatio":{"numerator":{"value":5},"denominator":{"value":5}}
+ok                               | Observation "valueRatio":{"extension":[{"url":"http://example.org/x","valueCode":"a"}]}
+
+# Dates
+per-1 name[0].period             | Patient "name":[{"period":{"start":"2012-03","end":"2012-02-28"}}]
+ok                               | Patient "name":[{"period":{"start":"2012-03","end":"2012"}},{"period":{"start":"2012-03","end":"2012-03-01"}}]
+ok                               | Patient "name":[{"period":{"start":"2012-03-01T10:00:00+02:00","end":"2012-03-01T09:00:00+01:00"}},{"period":{"start":"2012-03-01"}}]
+per-1 name[0].period             | Patient "name":[{"period":{"start":"2012-03-01T10:00:00+01:00","end":"2012-03-01T10:00:00+02:00"}}]
+per-1 name[0].period             | Patient "name":[{"period":{"start":"2012-03-01T10:00:00.25Z","end":"2012-03-01T10:00:00.1Z"}}]
+ok                               | Patient "name":[{"period":{"start":"2012-12-31T23:30:00-01:00","end":"2013-01-01T00:30:00.000Z"}}]
+per-1 name[0].period             | Patient "name":[{"period":{"start":"2012-12-31T23:30:00-01:00","end":"2013-01-01T00:29:00Z"}}]
+tim-1 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"duration":5}}
+tim-2 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"period":5}}
+tim-4 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"duration":-5,"durationUnit":"h"}}
+tim-5 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"period":-0.1,"periodUnit":"h"}}
+tim-6 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"periodMax":5}}
+tim-7 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"durationMax":5}}
+tim-8 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"countMax":5}}
+tim-9 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"offset":5}}
+tim-9 occurrence[x].repeat       | ServiceRequest "occurrenceTiming":{"repeat":{"offset":5,"when":["CM"]}}
+tim-10 occurrence[x].repeat      | ServiceRequest "occurrenceTiming":{"repeat":{"timeOfDay":["10:00:00"],"when":["CM"]}}
+ok                               | ServiceRequest "occurrenceTiming":{"repeat":{"offset":5,"when":["MORN"],"duration":1,"durationUnit":"h","durationMax":2}}
+
+# Other data types
+att-1 photo[0]                   | Patient "photo":[{"data":"AAAA"}]
+cpt-2 telecom[0]                 | Patient "telecom":[{"value":"1"}]
+cpt-2 contact[0].telecom[1]      | Patient "contact":[{"telecom":[{"system":"phone","value":"1"},{"value":"1"}]}]
+drq-1 dataRequirement[0].codeFilter[0] | Library "dataRequirement":[{"type":"Patient","codeFilter":[{"path":"a","searchParam":"b"}]}]
+drq-2 dataRequirement[0].dateFilter[0] | Library "dataRequirement":[{"type":"Patient","dateFilter":[{"valueDateTime":"2012"}]}]
+exp-1 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueExpression":{"language":"text/cql"}}]
+trd-1 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueTriggerDefinition":{"type":"data-added","data":[{"type":"Patient"}],"timingDate":"2012"}}]
+trd-2 extension[0].value[x], trd-3 extension[0].value[x] | Patient "extension":[{"url":"http://example.org/x","valueTriggerDefinition":{"type":"data-added","condition":{"language":"text/cql","expression":"a"}}}]
+trd-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueTriggerDefinition":{"type":"named-event"}}]
+trd-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueTriggerDefinition":{"type":"periodic"}}]
+
+# Narrative
+ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class='a'>A&nbsp;&#169;&lt;<br/></p><!-- c --><img src=\"#a\" alt=\"b\"/></div>"}
+ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><img src=\"#a\" alt=\"b\"/></div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a<script>b</script></div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p onclick=\"b()\">a</p></div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>a</div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a &foo; b</div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div>a</div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<p xmlns=\"http://www.w3.org/1999/xhtml\">a</p>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"plain"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a</div><div/>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><a href=\"b\" href=\"c\">a</a></div>"}
+txt-2 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"> <p>\n</p></div>"}
+
+# Contained resources and references
+ref-1 managingOrganization       | Patient "managingOrganization":{"reference":"#o1"}
+ok                               | Patient "contained":[{"resourceType":"Organization","id":"o1","name":"A"}],"managingOrganization":{"reference":"#o1"}
+ok                               | Patient "contained":[{"resourceType":"Provenance","id":"p1","target":[{"reference":"#"}]}]
+ok                               | Patient "contained":[{"resourceType":"Organization","id":"o1","name":"A","partOf":{"reference":"#o2"}},{"resourceType":"Organization","id":"o2","name":"A"}],"managingOrganization":{"reference":"#o1"}
+ref-1 entry[1].resource.managingOrganization | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","contained":[{"resourceType":"Organization","id":"o1","name":"A"}],"managingOrganization":{"reference":"#o1"}}},{"resource":{"resourceType":"Patient","managingOrganization":{"reference":"#o1"}}}]
+dom-2 ., ref-1 contained[0].hasMember[0] | Patient "contained":[{"resourceType":"Observation","id":"a","contained":[{"resourceType":"Observation","id":"b"}],"hasMember":[{"reference":"#b"}],"subject":{"reference":"#"}}]
+dom-3 .                          | Patient "contained":[{"resourceType":"Organization","id":"o1","name":"A"}]
+ok                               | QuestionnaireResponse "contained":[{"resourceType":"Questionnaire","id":"q","status":"draft"}],"questionnaire":"#q"
+dom-4 .                          | Patient "contained":[{"resourceType":"Organization","id":"o1","name":"A","meta":{"versionId":"1"}}],"managingOrganization":{"reference":"#o1"}
+dom-5 .                          | Patient "contained":[{"resourceType":"Organization","id":"o1","name":"A","meta":{"security":[{"code":"a"}]}}],"managingOrganization":{"reference":"#o1"}
+
+# Bundles
+bdl-1 .                          | Bundle "type":"collection","total":1
+bdl-2 .                          | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Basic"},"search":{"mode":"match"}}]
+bdl-3 .                          | Bundle "type":"transaction","entry":[{"resource":{"resourceType":"Basic"}}]
+bdl-3 .                          | Bundle "type":"collection","entry":[{"request":{"method":"GET","url":"Patient/1"}}]
+bdl-4 .                          | Bundle "type":"batch-response","entry":[{"resource":{"resourceType":"Basic"}}]
+ok                               | Bundle "type":"history","entry":[{"request":{"method":"DELETE","url":"Patient/1"},"response":{"status":"200"}}]
+bdl-5 entry[0]                   | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1"}]
+bdl-7 .                          | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic"}},{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic"}}]
+ok                               | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","meta":{"versionId":"1"}}},{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","meta":{"versionId":"2"}}},{"resource":{"resourceType":"Basic"}},{"resource":{"resourceType":"Basic"}}]
+bdl-8 entry[0]                   | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/Basic/1/_history/2","resource":{"resourceType":"Basic"}}]
+bdl-9 .                          | Bundle "type":"document","timestamp":"2012-01-01T00:00:00Z","identifier":{"value":"a"},"entry":[{"resource":{"resourceType":"Composition"}}]
+bdl-10 .                         | Bundle "type":"document","identifier":{"system":"http://example.org","value":"a"},"entry":[{"resource":{"resourceType":"Composition"}}]
+bdl-11 .                         | Bundle "type":"document","timestamp":"2012-01-01T00:00:00Z","identifier":{"system":"http://example.org","value":"a"},"entry":[{"resource":{"resourceType":"Basic"}},{"resource":{"resourceType":"Composition"}}]
+bdl-12 .                         | Bundle "type":"message","entry":[{"resource":{"resourceType":"Basic"}}]
+ok                               | Bundle "type":"message","entry":[{"resource":{"resourceType":"MessageHeader"}}]
+pat-1 entry[0].resource.contact[0] | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","contact":[{"gender":"female"}]}}]
+inv-1 parameter[0]               | Parameters "parameter":[{"name":"a"}]
+inv-1 parameter[0].part[0]       | Parameters "parameter":[{"name":"a","part":[{"name":"b","valueCode":"c","resource":{"resourceType":"Basic"}}]}]
+ok                               | Parameters "parameter":[{"name":"a","part":[{"name":"b","valueCode":"c"},{"name":"d","resource":{"resourceType":"Basic"}}]}]
+
+# Resources that hold data
+ait-1 .                          | AllergyIntolerance "code":{"text":"a"}
+ait-2 .                          | AllergyIntolerance "clinicalStatus":{"text":"a"},"verificationStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification","code":"entered-in-error"}]}
+ok                               | AllergyIntolerance "verificationStatus":{"coding":[{"code":"a"},{"system":"http://terminology.hl7.org/CodeSystem/allergyintolerance-verification","code":"entered-in-error"}]}
+app-1 participant[0]             | Appointment "status":"proposed","participant":[{"status":"accepted"}]
+app-2 .                          | Appointment "status":"proposed","start":"2012-01-01T00:00:00Z"
+app-3 .                          | Appointment "status":"booked"
+app-4 .                          | Appointment "status":"proposed","cancelationReason":{"text":"a"}
+ok                               | Appointment "status":"noshow","start":"2012-01-01T00:00:00Z","end":"2012-01-01T00:00:00Z","cancelationReason":{"text":"a"}
+apr-1 .                          | AppointmentResponse "participantStatus":"accepted"
+sev-1 entity[0]                  | AuditEvent "entity":[{"name":"a","query":"AAAA"}]
+cpl-3 activity[0]                | CarePlan "activity":[{"reference":{"display":"a"},"detail":{"status":"completed"}}]
+cmp-1 section[0].section[0]      | Composition "section":[{"title":"a","section":[{"title":"b"}]}]
+cmp-2 section[0]                 | Composition "section":[{"entry":[{"display":"a"}],"emptyReason":{"text":"b"}}]
+con-1 stage[0]                   | Condition "stage":[{"type":{"text":"a"}}]
+con-2 evidence[0]                | Condition "evidence":[{"extension":[{"url":"http://example.org/x","valueCode":"a"}]}]
+con-3 .                          | Condition "category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-category","code":"problem-list-item"}]}]
+ok                               | Condition "category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-category","code":"encounter-diagnosis"}]}]
+con-4 .                          | Condition "abatementString":"a","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"active"}]}
+ok                               | Condition "abatementString":"a","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"resolved"}]}
+con-5 .                          | Condition "clinicalStatus":{"text":"a"},"verificationStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-ver-status","code":"entered-in-error"}]}
+ppc-1 .                          | Consent "status":"draft"
+ppc-2 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"patient-privacy"}]}
+ppc-3 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"research"}]}
+ppc-4 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"adr"}]}
+ppc-5 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"treatment"}]}
+ces-1 insurance[0].item[0]       | CoverageEligibilityResponse "insurance":[{"coverage":{"display":"a"},"item":[{"category":{"text":"a"},"productOrService":{"text":"b"}}]}]
+fhs-1 .                          | FamilyMemberHistory "ageString":"a","bornString":"b"
+fhs-2 .                          | FamilyMemberHistory "estimatedAge":true
+gol-1 target[0]                  | Goal "target":[{"detailString":"a"}]
+grp-1 .                          | Group "actual":false,"member":[{"entity":{"display":"a"}}]
+imm-1 education[0]               | Immunization "education":[{"publicationDate":"2012"}]
+imr-1 recommendation[0]          | ImmunizationRecommendation "recommendation":[{"forecastStatus":{"text":"a"}}]
+ipn-1 .                          | InsurancePlan "status":"draft"
+lnk-1 .                          | Linkage "item":[{"type":"source","resource":{"display":"a"}}]
+lst-1 .                          | List "mode":"working","emptyReason":{"text":"a"},"entry":[{"item":{"display":"a"}}]
+lst-2 .                          | List "mode":"working","entry":[{"deleted":true,"item":{"display":"a"}}]
+lst-3 .                          | List "mode":"snapshot","entry":[{"date":"2012","item":{"display":"a"}}]
+mrp-1 .                          | MeasureReport "type":"data-collection","group":[{"code":{"text":"a"}}]
+mrp-2 .                          | MeasureReport "type":"summary","group":[{"stratifier":[{"stratum":[{"measureScore":{"value":1}}]}]}]
+mad-1 dosage                     | MedicationAdministration "dosage":{"text":"a"}
+mdd-1 .                          | MedicationDispense "whenPrepared":"2012-02","whenHandedOver":"2012-01-31"
+msq-3 .                          | MolecularSequence "coordinateSystem":2
+msq-5 referenceSeq               | MolecularSequence "coordinateSystem":1,"referenceSeq":{"chromosome":{"text":"a"},"referenceSeqString":"b"}
+msq-6 referenceSeq               | MolecularSequence "coordinateSystem":0,"referenceSeq":{"referenceSeqId":{"text":"a"},"referenceSeqString":"b"}
+nor-1 .                          | NutritionOrder "status":"draft"
+obs-3 referenceRange[0]          | Observation "referenceRange":[{"type":{"text":"a"}}]
+obs-6 .                          | Observation "valueString":"a","dataAbsentReason":{"text":"b"}
+obs-7 .                          | Observation "valueString":"a","code":{"coding":[{"system":"http://loinc.org","code":"1"}]},"component":[{"code":{"coding":[{"system":"http://loinc.org","code":"2"},{"system":"http://loinc.org","code":"1"}]}}]
+ok                               | Observation "code":{"coding":[{"system":"http://loinc.org","code":"1"}]},"component":[{"code":{"coding":[{"system":"http://loinc.org","code":"1"}]}}]
+org-1 .                          | Organization "active":true
+org-2 address[1]                 | Organization "name":"a","address":[{"use":"work"},{"use":"home"}]
+org-3 telecom[0]                 | Organization "name":"a","telecom":[{"use":"home"}]
+pat-1 contact[1]                 | Patient "contact":[{"name":{"text":"a"}},{"gender":"female"}]
+prr-1 .                          | ServiceRequest "orderDetail":[{"text":"a"}]
+qrs-1 item[0].answer[0].item[0]  | QuestionnaireResponse "item":[{"linkId":"1","answer":[{"valueString":"a","item":[{"linkId":"2","item":[{"linkId":"3"}],"answer":[{"valueString":"a"}]}]}]}]
+ras-1 prediction[0].probability[x] | RiskAssessment "prediction":[{"probabilityRange":{"low":{"value":1}}}]
+ok                               | RiskAssessment "prediction":[{"probabilityRange":{"low":{"value":1,"system":"http://unitsofmeasure.org","code":"%"}}}]
+ras-2 prediction[0]              | RiskAssessment "prediction":[{"probabilityDecimal":100.5}]
+rqg-1 action[0].action[0]        | RequestGroup "action":[{"action":[{"title":"a"}]}]
+inv-1 .                          | Task "authoredOn":"2012-02","lastModified":"2012-01-31"
+
+# Resources that define others
+adf-0 .                          | ActivityDefinition "name":"a"
+cmd-0 .                          | ConceptMap "name":"With space"
+ok                               | ConceptMap "name":"With_1"
+cpd-0 .                          | CompartmentDefinition "name":"a"
+csd-0 .                          | CodeSystem "name":"a"
+ees-0 .                          | EffectEvidenceSynthesis "name":"a"
+esc-0 .                          | ExampleScenario "name":"a"
+evd-0 .                          | EventDefinition "name":"a"
+evi-0 .                          | Evidence "name":"a"
+evv-0 .                          | EvidenceVariable "name":"a"
+gdf-0 .                          | GraphDefinition "name":"a"
+ig-0 .                           | ImplementationGuide "name":"a"
+lib-0 .                          | Library "name":"a"
+mea-0 .                          | Measure "name":"a"
+msd-0 .                          | MessageDefinition "name":"a"
+nsd-0 .                          | NamingSystem "name":"a"
+opd-0 .                          | OperationDefinition "name":"a"
+pdf-0 .                          | PlanDefinition "name":"a"
+que-0 .                          | Questionnaire "name":"a"
+red-0 .                          | ResearchElementDefinition "name":"a"
+rsd-0 .                          | ResearchDefinition "name":"a"
+rvs-0 .                          | RiskEvidenceSynthesis "name":"a"
+sdf-0 .                          | StructureDefinition "name":"a"
+smp-0 .                          | StructureMap "name":"a"
+spd-0 .                          | SearchParameter "name":"a"
+tst-0 .                          | TestScript "name":"a"
+vsd-0 .                          | ValueSet "name":"a"
+cpb-0 .                          | CapabilityStatement "name":"a","description":"b","document":[{"mode":"producer","profile":"http://example.org"}]
+cpb-1 .                          | CapabilityStatement "description":"b"
+cpb-2 .                          | CapabilityStatement "document":[{"mode":"producer","profile":"http://example.org"}]
+cpb-3 .                          | CapabilityStatement "kind":"requirements","description":"b","messaging":[{"endpoint":[{"address":"http://example.org"}]}]
+cpb-7 .                          | CapabilityStatement "description":"b","document":[{"mode":"producer","profile":"http://example.org"},{"mode":"consumer","profile":"http://example.org"},{"mode":"producer","profile":"http://example.org"}]
+cpb-9 rest[0]                    | CapabilityStatement "description":"b","rest":[{"mode":"client","resource":[{"type":"Patient"},{"type":"Patient"}]}]
+cpb-12 rest[0].resource[0]       | CapabilityStatement "description":"b","rest":[{"mode":"client","resource":[{"type":"Patient","searchParam":[{"name":"a","type":"date"},{"name":"a","type":"date"}]}]}]
+cpb-14 .                         | CapabilityStatement "kind":"instance","description":"b","rest":[{"mode":"client"}]
+cpb-15 .                         | CapabilityStatement "kind":"capability","description":"b","rest":[{"mode":"client"}]
+cpb-16 .                         | CapabilityStatement "kind":"requirements","software":{"name":"b"},"rest":[{"mode":"client"}]
+csd-1 .                          | CodeSystem "concept":[{"code":"a","concept":[{"code":"b"}]},{"code":"b"}]
+cmd-1 group[0].element[0].target[0] | ConceptMap "group":[{"element":[{"target":[{"equivalence":"narrower"}]}]}]
+cmd-2 group[0].unmapped          | ConceptMap "group":[{"unmapped":{"mode":"fixed"}}]
+cmd-3 group[0].unmapped          | ConceptMap "group":[{"unmapped":{"mode":"other-map"}}]
+mea-1 .                          | Measure "group":[{"stratifier":[{"code":{"text":"a"},"component":[{"code":{"text":"b"}}]}]}]
+md-1 focus[0]                    | MessageDefinition "focus":[{"code":"Patient","min":0,"max":"0"}]
+ok                               | MessageDefinition "focus":[{"code":"Patient","min":0,"max":"*"},{"code":"Patient","min":0,"max":"2"}]
+nsd-1 .                          | NamingSystem "kind":"root","uniqueId":[{"type":"uuid","value":"a"}]
+nsd-2 .                          | NamingSystem "uniqueId":[{"type":"uri","value":"a","preferred":true},{"type":"uri","value":"b","preferred":true}]
+opd-1 parameter[0]               | OperationDefinition "parameter":[{"name":"a"}]
+opd-2 parameter[0].part[0]       | OperationDefinition "parameter":[{"name":"a","part":[{"name":"b","type":"code","searchType":"date"}]}]
+opd-3 parameter[0]               | OperationDefinition "parameter":[{"name":"a","type":"code","targetProfile":["http://example.org"]}]
+que-1 item[0], que-1 item[1]     | Questionnaire "item":[{"linkId":"1","type":"group"},{"linkId":"2","type":"display","item":[{"linkId":"3","type":"string"}]}]
+que-2 .                          | Questionnaire "item":[{"linkId":"1","type":"group","item":[{"linkId":"2","type":"string"}]},{"linkId":"2","type":"string"}]
+que-3 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"display","code":[{"code":"a"}]}]
+que-4 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"choice","answerValueSet":"http://example.org","answerOption":[{"valueString":"a"}]}]
+que-5 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"boolean","answerValueSet":"http://example.org"}]
+que-6 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"display","repeats":true}]
+que-7 item[0].enableWhen[0]      | Questionnaire "item":[{"linkId":"1","type":"string","enableWhen":[{"question":"2","operator":"exists","answerString":"a"}]}]
+que-8 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"display","initial":[{"valueString":"a"}]}]
+que-9 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"display","readOnly":true}]
+que-10 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"date","maxLength":5}]
+que-11 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"choice","initial":[{"valueString":"a"}],"answerOption":[{"valueString":"a"}]}]
+que-12 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"string","enableWhen":[{"question":"2","operator":"=","answerString":"a"},{"question":"2","operator":"=","answerString":"b"},{"question":"2","operator":"=","answerString":"c"}]}]
+que-13 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"string","initial":[{"valueString":"a"},{"valueString":"b"}]}]
+spd-1 .                          | SearchParameter "xpath":"a"
+spd-2 .                          | SearchParameter "type":"date","chain":["a"]
+smp-1 group[0].rule[0].target[0] | StructureMap "group":[{"name":"a","typeMode":"none","rule":[{"name":"b","target":[{"element":"c"}]}]}]
+smp-2 group[0].rule[0].rule[0].target[0] | StructureMap "group":[{"name":"a","typeMode":"none","rule":[{"name":"b","rule":[{"name":"c","target":[{"context":"d"}]}]}]}]
+tcp-0 .                          | TerminologyCapabilities "name":"a","description":"b"
+tcp-1 codeSystem[0]              | TerminologyCapabilities "description":"b","codeSystem":[{"version":[{"code":"a"},{"isDefault":true}]}]
+tcp-2 .                          | TerminologyCapabilities "status":"draft"
+tcp-3 .                          | TerminologyCapabilities "description":"b","kind":"instance"
+tcp-4 .                          | TerminologyCapabilities "description":"b","kind":"capability"
+tcp-5 .                          | TerminologyCapabilities "description":"b","kind":"requirements","software":{"name":"a"}
+vsd-1 compose.include[0]         | ValueSet "compose":{"include":[{"version":"1"}]}
+vsd-1 compose.exclude[0]         | ValueSet "compose":{"include":[{"system":"http://example.org"}],"exclude":[{"version":"1"}]}
+vsd-2 compose.include[0]         | ValueSet "compose":{"include":[{"valueSet":["http://example.org"],"concept":[{"code":"a"}]}]}
+vsd-3 compose.include[0]         | ValueSet "compose":{"include":[{"system":"http://example.org","concept":[{"code":"a"}],"filter":[{"property":"a","op":"=","value":"b"}]}]}
+vsd-6 expansion.contains[0]      | ValueSet "expansion":{"timestamp":"2012","contains":[{"abstract":true}]}
+vsd-9 expansion.contains[0]      | ValueSet "expansion":{"timestamp":"2012","contains":[{"display":"a"}]}
+vsd-10 expansion.contains[0].contains[0] | ValueSet "expansion":{"timestamp":"2012","contains":[{"abstract":true,"display":"a","contains":[{"code":"a"}]}]}
