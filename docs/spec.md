@@ -558,6 +558,73 @@ shows the rules, the input, Ironfly's result and Microsoft's side by side, with 
 - **Only for this computer:** it listens on `127.0.0.1`, loads nothing from elsewhere, and refuses a request whose `Host` or `Origin` isn't its own, so another website can't use it.
 - **Patient data** is in `target/` while a tool reads it, and is deleted after the run.
 
+## Validator
+
+A separate crate, `ironfly-validator` in `poc/validator/`, reports what is wrong with a resource, like the [HL7 validator](https://github.com/hapifhir/org.hl7.fhir.core):
+
+```json
+{ "resourceType": "Patient", "active": true,
+  "contact": [{ "gender": "female" }] }
+```
+
+```text
+error pat-1 Patient.contact[0] (line 2, column 15): SHALL at least contain a contact's details or a reference to an organization
+warning dom-6 Patient (line 1, column 1): A resource should have narrative for robust management
+```
+
+```rust
+let issues = ironfly_validator::validate(json, &Answers::default()); // Vec<Issue>, never an Err
+issues.iter().any(Issue::is_error)
+ironfly_validator::outcome(&issues)                                  // An OperationOutcome, as JSON
+```
+
+It has no files, network or processes: the command line and the web page only call it.
+
+| It reports | As |
+|---|---|
+| What `parse` finds | `error`, or `fatal` for JSON that can't be read. Then nothing else is checked, as there is no resource |
+| What `validate` finds | `error` |
+| A [rule](#rules) of R4 that doesn't hold | `error`, or `warning` where R4 says so, as for `dom-6` |
+| A [reference](#followed-references) to something of a wrong type | `error` |
+| Codes that nobody could check | `warning`, or without a [server](#terminology-server) one `information` for each code system |
+| Rules it doesn't check | One `information` for each resource type, with their names |
+
+Nothing is skipped in silence: a resource without any issue gets the `information` `All OK`.
+
+**Lines and columns** count from 1, and tell where the value starts. A missing element is at the one that lacks it.
+
+### Rules
+
+R4 has 238 rules, called [invariants](https://hl7.org/fhir/R4/conformance-rules.html#constraints), such as `per-1`: a Period must not end before it starts. They are written in FHIRPath, which Ironfly doesn't have, so `rules.rs` has them in Rust.
+
+- **Checked:** those of data types, `DomainResource` and `Bundle`, and of resources that hold data, such as `obs-6` of Observation.
+- **Not checked:** those of resources that define others, such as `sdf-1` of StructureDefinition, and `ctm-1`, which needs another server's resource. `UNCHECKED` in `rules.rs` lists them.
+- **Dates** of different precision are only wrong if every reading is: `2012-03` to `2012` is fine, `2012-03` to `2012-02` isn't. Without a zone on both, only the day counts.
+- **Narrative** (`txt-1`, `txt-2`) is read as XML, and may only have the elements and attributes that [R4 allows](https://hl7.org/fhir/R4/narrative.html#xhtml).
+
+### Followed references
+
+```json
+"contained": [{ "resourceType": "Medication", "id": "m1" }], "subject": { "reference": "#m1" }
+```
+
+is `INVALID_REFERENCE Observation.subject`, which `validate` alone [can't tell](#references).
+
+- **`#m1`** leads to a contained resource. If there is none, that is `ref-1`.
+- **`urn:uuid:…`**, or any other text that says no type, leads to the entry of the Bundle with that `fullUrl`. If there is none, nothing is reported: it may be elsewhere.
+- **A `type`** that isn't the one it leads to is an error too.
+
+### Command line
+
+```sh
+cargo run --release --bin validate -- -i patients -o outcomes
+```
+
+checks each `.json` file of a folder, or one file, and prints its issues. With `-o`, it also writes each outcome to that folder, under the same name.
+
+- **The exit code** is 1 if a file has an error, or couldn't be read or written. It is 2 if nothing could start.
+- **No file is overwritten,** as in the [anonymizer](#command-line).
+
 ## Errors
 
 The parser reports every error in one run, and never repairs or drops input: it returns a resource or errors, never both.
