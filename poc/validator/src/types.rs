@@ -7,7 +7,7 @@ use crate::{
     xhtml,
 };
 use ironfly::Element;
-use std::cmp::Ordering;
+use std::{cmp::Ordering, collections::HashSet};
 
 const UCUM: &str = "http://unitsofmeasure.org";
 
@@ -70,22 +70,20 @@ pub fn holds(key: &str, place: &Place) -> Option<bool> {
         "ref-1" => match n.text("reference").strip_prefix('#') {
             // `#` alone is the resource around: https://hl7.org/fhir/R4/references.html#contained
             None | Some("") => true,
-            Some(id) => Node::Resource(place.root)
-                .all("contained.id")
-                .iter()
-                .any(|n| n.value() == id),
+            Some(id) => place.contained.contains_key(id),
         },
         "dom-2" => !n.has("contained.contained"),
         "dom-3" => {
             let local = local_references(resource);
             n.all("contained").iter().all(|contained| {
                 local.contains(&format!("#{}", contained.text("id")))
-                    || local_references(*contained).contains(&"#".into())
+                    || local_references(*contained).contains("#")
             })
         }
         "dom-4" => !n.has("contained.meta.versionId") && !n.has("contained.meta.lastUpdated"),
         "dom-5" => !n.has("contained.meta.security"),
-        "dom-6" => n.has("text.div"),
+        // "Contained resources do not have narrative": https://hl7.org/fhir/R4/domainresource-definitions.html#DomainResource.text
+        "dom-6" => n.has("text.div") || !std::ptr::eq(place.resource, place.root),
         _ => return None,
     })
 }
@@ -101,7 +99,7 @@ pub fn is_ordered(n: Node, first: &str, second: &str) -> bool {
 }
 
 /// Each `#m1` in it: in a Reference, or as a `canonical`, `uri` or `url`.
-fn local_references(n: Node) -> Vec<String> {
+fn local_references(n: Node) -> HashSet<String> {
     let is_link = |(name, node): &(&str, Node)| {
         *name == "reference" || ["canonical", "uri", "url"].contains(&node.type_name())
     };

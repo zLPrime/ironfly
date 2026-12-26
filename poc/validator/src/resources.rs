@@ -151,8 +151,8 @@ pub fn holds(key: &str, context: &str, n: Node) -> Option<bool> {
         "tcp-1" => n.count(&["version"]) < 2 || every("version", &|version| version.has("code")),
         "csd-1" => is_distinct(
             inside(n, "concept")
-                .iter()
-                .map(|concept| concept.text("code")),
+                .into_iter()
+                .flat_map(|concept| values(concept, "code")),
         ),
         "cmd-1" => !n.is("equivalence", &["narrower", "inexact"]) || n.has("comment"),
         "cmd-2" => !n.is("mode", &["fixed"]) || n.has("code"),
@@ -171,7 +171,7 @@ pub fn holds(key: &str, context: &str, n: Node) -> Option<bool> {
                 .all("uniqueId")
                 .into_iter()
                 .filter(|id| id.is("preferred", &["true"]));
-            is_distinct(preferred.map(|id| id.text("type")))
+            is_distinct(preferred.flat_map(|id| values(id, "type")))
         }
         "opd-1" => n.has_any(&["type", "part"]),
         "opd-2" => !n.has("searchType") || kind(&["string"]),
@@ -181,7 +181,11 @@ pub fn holds(key: &str, context: &str, n: Node) -> Option<bool> {
             "display" => !n.has("item"),
             _ => true,
         },
-        "que-2" => is_distinct(inside(n, "item").iter().map(|item| item.text("linkId"))),
+        "que-2" => is_distinct(
+            inside(n, "item")
+                .into_iter()
+                .flat_map(|item| values(item, "linkId")),
+        ),
         "que-3" => !kind(&["display"]) || !n.has("code"),
         "que-4" => !n.has("answerOption") || !n.has("answerValueSet"),
         "que-5" => {

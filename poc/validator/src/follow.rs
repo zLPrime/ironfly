@@ -34,7 +34,7 @@ pub fn follow(resource: &Resource) -> Vec<Issue> {
     for (place, reference, to) in references {
         let found = match to.strip_prefix('#') {
             Some("") => Some(place.root),
-            Some(id) => contained(place.root, id),
+            Some(id) => place.contained.get(id).copied(),
             None => entries.get(&to).copied(),
         };
         let Some(actual) = found.map(Resource::resource_type) else {
@@ -78,13 +78,4 @@ fn why_not(resource: &Resource, path: &str, actual: &str) -> Option<String> {
 /// `performer[].actor` for `performer[3].actor`.
 fn without_indexes(path: &str) -> String {
     path.chars().filter(|c| !c.is_ascii_digit()).collect()
-}
-
-fn contained<'a>(root: &'a Resource, id: &str) -> Option<&'a Resource> {
-    let mut contained = root.all("contained").filter_map(Element::resource);
-    contained.find(|r| {
-        r.get("id")
-            .and_then(Element::text)
-            .is_some_and(|text| text == id)
-    })
 }

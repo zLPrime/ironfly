@@ -2,7 +2,7 @@
 
 use crate::walk::walk;
 use ironfly::{Element, Resource};
-use std::borrow::Cow;
+use std::{borrow::Cow, collections::HashMap, rc::Rc};
 
 /// A resource or an element, as Ironfly has no common type for them: see `docs/api-requests.md`.
 #[derive(Clone, Copy)]
@@ -117,16 +117,32 @@ pub struct Place<'a> {
     pub resource: &'a Resource,
     /// The same, except in a contained resource, where it is the one that contains it.
     pub root: &'a Resource,
+    /// What `root` contains, by id.
+    pub contained: Rc<Contained<'a>>,
 }
+
+type Contained<'a> = HashMap<Cow<'a, str>, &'a Resource>;
 
 /// Shows every resource and element to `see`, in the order of the JSON.
 pub fn visit<'a>(resource: &'a Resource, see: &mut impl FnMut(&Place<'a>)) {
-    inside(resource, resource, resource.resource_type(), see);
+    let (path, contained) = (resource.resource_type(), contained(resource));
+    inside(resource, resource, &contained, path, see);
+}
+
+fn contained(root: &Resource) -> Rc<Contained<'_>> {
+    let mut found = HashMap::new();
+    for resource in root.all("contained").filter_map(Element::resource) {
+        if let Some(id) = resource.get("id").and_then(Element::text) {
+            found.entry(id).or_insert(resource);
+        }
+    }
+    found.into()
 }
 
 fn inside<'a>(
     resource: &'a Resource,
     root: &'a Resource,
+    ids: &Rc<Contained<'a>>,
     path: &str,
     see: &mut impl FnMut(&Place<'a>),
 ) {
@@ -140,6 +156,7 @@ fn inside<'a>(
         node,
         resource,
         root,
+        contained: ids.clone(),
     });
     // The elements around the next one: the path of each, and the context of what is inside.
     let mut around: Vec<(String, String)> = Vec::new();
@@ -159,8 +176,8 @@ fn inside<'a>(
         around.push((inner.clone(), inside_it.into()));
         let path = format!("{path}.{inner}");
         match element.resource() {
-            Some(nested) if element.name() == "contained" => inside(nested, root, &path, see),
-            Some(nested) => inside(nested, nested, &path, see),
+            Some(nested) if element.name() == "contained" => inside(nested, root, ids, &path, see),
+            Some(nested) => inside(nested, nested, &contained(nested), &path, see),
             None => {
                 let node = Node::Element(element);
                 see(&Place {
@@ -170,6 +187,7 @@ fn inside<'a>(
                     node,
                     resource,
                     root,
+                    contained: ids.clone(),
                 });
             }
         }

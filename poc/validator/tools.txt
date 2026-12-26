@@ -1,0 +1,6 @@
+# Other software to compare the validator with, in `dotnet run poc/validator/tests/compare.cs`. The page shows the first.
+# Each checks the .json files of {input}, and writes an OperationOutcome for each to {output}, under the same names.
+# Paths start at the repository's folder, and can't have spaces. docs/test-stand.md says more.
+#
+# tool | command
+hl7 | dotnet run poc/validator/hl7.cs -- {input} {output}

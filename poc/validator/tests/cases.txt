@@ -60,12 +60,15 @@ trd-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.o
 trd-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueTriggerDefinition":{"type":"periodic"}}]
 
 # Narrative
-ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class='a'>A&nbsp;&#169;&lt;<br/></p><!-- c --><img src=\"#a\" alt=\"b\"/></div>"}
+ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class='a'>A&#160;&#xA9;&lt;<br/></p><!-- c --><img src=\"#a\" alt=\"b\"/></div>"}
 ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><img src=\"#a\" alt=\"b\"/></div>"}
+ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p xmlns=\"http://www.w3.org/1999/xhtml\">a</p></div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><div xmlns=\"http://example.org\">a</div></div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a<script>b</script></div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p onclick=\"b()\">a</p></div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>a</div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a &foo; b</div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a&nbsp;b</div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div>a</div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<p xmlns=\"http://www.w3.org/1999/xhtml\">a</p>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"plain"}
@@ -75,6 +78,7 @@ txt-2 text.div                   | Patient "text":{"status":"generated","div":"<
 
 # Contained resources and references
 ref-1 managingOrganization       | Patient "managingOrganization":{"reference":"#o1"}
+ref-1 managingOrganization       | Patient "managingOrganization":{"reference":"#/"}
 ok                               | Patient "contained":[{"resourceType":"Organization","id":"o1","name":"A"}],"managingOrganization":{"reference":"#o1"}
 ok                               | Patient "contained":[{"resourceType":"Provenance","id":"p1","target":[{"reference":"#"}]}]
 ok                               | Patient "contained":[{"resourceType":"Organization","id":"o1","name":"A","partOf":{"reference":"#o2"}},{"resourceType":"Organization","id":"o2","name":"A"}],"managingOrganization":{"reference":"#o1"}
@@ -87,24 +91,25 @@ dom-5 .                          | Patient "contained":[{"resourceType":"Organiz
 
 # Bundles
 bdl-1 .                          | Bundle "type":"collection","total":1
-bdl-2 .                          | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Basic"},"search":{"mode":"match"}}]
-bdl-3 .                          | Bundle "type":"transaction","entry":[{"resource":{"resourceType":"Basic"}}]
+bdl-2 .                          | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Basic","language":"en"},"search":{"mode":"match"}}]
+bdl-3 .                          | Bundle "type":"transaction","entry":[{"resource":{"resourceType":"Basic","language":"en"}}]
 bdl-3 .                          | Bundle "type":"collection","entry":[{"request":{"method":"GET","url":"Patient/1"}}]
-bdl-4 .                          | Bundle "type":"batch-response","entry":[{"resource":{"resourceType":"Basic"}}]
+bdl-4 .                          | Bundle "type":"batch-response","entry":[{"resource":{"resourceType":"Basic","language":"en"}}]
 ok                               | Bundle "type":"history","entry":[{"request":{"method":"DELETE","url":"Patient/1"},"response":{"status":"200"}}]
 bdl-5 entry[0]                   | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1"}]
-bdl-7 .                          | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic"}},{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic"}}]
-ok                               | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","meta":{"versionId":"1"}}},{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","meta":{"versionId":"2"}}},{"resource":{"resourceType":"Basic"}},{"resource":{"resourceType":"Basic"}}]
-bdl-8 entry[0]                   | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/Basic/1/_history/2","resource":{"resourceType":"Basic"}}]
-bdl-9 .                          | Bundle "type":"document","timestamp":"2012-01-01T00:00:00Z","identifier":{"value":"a"},"entry":[{"resource":{"resourceType":"Composition"}}]
-bdl-10 .                         | Bundle "type":"document","identifier":{"system":"http://example.org","value":"a"},"entry":[{"resource":{"resourceType":"Composition"}}]
-bdl-11 .                         | Bundle "type":"document","timestamp":"2012-01-01T00:00:00Z","identifier":{"system":"http://example.org","value":"a"},"entry":[{"resource":{"resourceType":"Basic"}},{"resource":{"resourceType":"Composition"}}]
-bdl-12 .                         | Bundle "type":"message","entry":[{"resource":{"resourceType":"Basic"}}]
-ok                               | Bundle "type":"message","entry":[{"resource":{"resourceType":"MessageHeader"}}]
+ok                               | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Basic"}}]
+bdl-7 .                          | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","language":"en"}},{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","language":"en"}}]
+ok                               | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","meta":{"versionId":"1"}}},{"fullUrl":"http://example.org/1","resource":{"resourceType":"Basic","meta":{"versionId":"2"}}},{"resource":{"resourceType":"Basic","language":"en"}},{"resource":{"resourceType":"Basic","language":"en"}}]
+bdl-8 entry[0]                   | Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/Basic/1/_history/2","resource":{"resourceType":"Basic","language":"en"}}]
+bdl-9 .                          | Bundle "type":"document","timestamp":"2012-01-01T00:00:00Z","identifier":{"value":"a"},"entry":[{"resource":{"resourceType":"Composition","language":"en"}}]
+bdl-10 .                         | Bundle "type":"document","identifier":{"system":"http://example.org","value":"a"},"entry":[{"resource":{"resourceType":"Composition","language":"en"}}]
+bdl-11 .                         | Bundle "type":"document","timestamp":"2012-01-01T00:00:00Z","identifier":{"system":"http://example.org","value":"a"},"entry":[{"resource":{"resourceType":"Basic","language":"en"}},{"resource":{"resourceType":"Composition","language":"en"}}]
+bdl-12 .                         | Bundle "type":"message","entry":[{"resource":{"resourceType":"Basic","language":"en"}}]
+ok                               | Bundle "type":"message","entry":[{"resource":{"resourceType":"MessageHeader","language":"en"}}]
 pat-1 entry[0].resource.contact[0] | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","contact":[{"gender":"female"}]}}]
 inv-1 parameter[0]               | Parameters "parameter":[{"name":"a"}]
-inv-1 parameter[0].part[0]       | Parameters "parameter":[{"name":"a","part":[{"name":"b","valueCode":"c","resource":{"resourceType":"Basic"}}]}]
-ok                               | Parameters "parameter":[{"name":"a","part":[{"name":"b","valueCode":"c"},{"name":"d","resource":{"resourceType":"Basic"}}]}]
+inv-1 parameter[0].part[0]       | Parameters "parameter":[{"name":"a","part":[{"name":"b","valueCode":"c","resource":{"resourceType":"Basic","language":"en"}}]}]
+ok                               | Parameters "parameter":[{"name":"a","part":[{"name":"b","valueCode":"c"},{"name":"d","resource":{"resourceType":"Basic","language":"en"}}]}]
 
 # Resources that hold data
 ait-1 .                          | AllergyIntolerance "code":{"text":"a"}
@@ -196,17 +201,18 @@ smp-0 .                          | StructureMap "name":"a"
 spd-0 .                          | SearchParameter "name":"a"
 tst-0 .                          | TestScript "name":"a"
 vsd-0 .                          | ValueSet "name":"a"
-cpb-0 .                          | CapabilityStatement "name":"a","description":"b","document":[{"mode":"producer","profile":"http://example.org"}]
-cpb-1 .                          | CapabilityStatement "description":"b"
-cpb-2 .                          | CapabilityStatement "document":[{"mode":"producer","profile":"http://example.org"}]
+cpb-0 .                          | CapabilityStatement "kind":"requirements","name":"a","description":"b","document":[{"mode":"producer","profile":"http://example.org"}]
+cpb-1 .                          | CapabilityStatement "kind":"requirements","description":"b"
+cpb-2 .                          | CapabilityStatement "kind":"requirements","document":[{"mode":"producer","profile":"http://example.org"}]
 cpb-3 .                          | CapabilityStatement "kind":"requirements","description":"b","messaging":[{"endpoint":[{"address":"http://example.org"}]}]
-cpb-7 .                          | CapabilityStatement "description":"b","document":[{"mode":"producer","profile":"http://example.org"},{"mode":"consumer","profile":"http://example.org"},{"mode":"producer","profile":"http://example.org"}]
-cpb-9 rest[0]                    | CapabilityStatement "description":"b","rest":[{"mode":"client","resource":[{"type":"Patient"},{"type":"Patient"}]}]
-cpb-12 rest[0].resource[0]       | CapabilityStatement "description":"b","rest":[{"mode":"client","resource":[{"type":"Patient","searchParam":[{"name":"a","type":"date"},{"name":"a","type":"date"}]}]}]
+cpb-7 .                          | CapabilityStatement "kind":"requirements","description":"b","document":[{"mode":"producer","profile":"http://example.org"},{"mode":"consumer","profile":"http://example.org"},{"mode":"producer","profile":"http://example.org"}]
+cpb-9 rest[0]                    | CapabilityStatement "kind":"requirements","description":"b","rest":[{"mode":"client","resource":[{"type":"Patient"},{"type":"Patient"}]}]
+cpb-12 rest[0].resource[0]       | CapabilityStatement "kind":"requirements","description":"b","rest":[{"mode":"client","resource":[{"type":"Patient","searchParam":[{"name":"a","type":"date"},{"name":"a","type":"date"}]}]}]
 cpb-14 .                         | CapabilityStatement "kind":"instance","description":"b","rest":[{"mode":"client"}]
 cpb-15 .                         | CapabilityStatement "kind":"capability","description":"b","rest":[{"mode":"client"}]
 cpb-16 .                         | CapabilityStatement "kind":"requirements","software":{"name":"b"},"rest":[{"mode":"client"}]
 csd-1 .                          | CodeSystem "concept":[{"code":"a","concept":[{"code":"b"}]},{"code":"b"}]
+ok                               | CodeSystem "concept":[{"display":"a"},{"display":"b"}]
 cmd-1 group[0].element[0].target[0] | ConceptMap "group":[{"element":[{"target":[{"equivalence":"narrower"}]}]}]
 cmd-2 group[0].unmapped          | ConceptMap "group":[{"unmapped":{"mode":"fixed"}}]
 cmd-3 group[0].unmapped          | ConceptMap "group":[{"unmapped":{"mode":"other-map"}}]
@@ -215,11 +221,13 @@ md-1 focus[0]                    | MessageDefinition "focus":[{"code":"Patient",
 ok                               | MessageDefinition "focus":[{"code":"Patient","min":0,"max":"*"},{"code":"Patient","min":0,"max":"2"}]
 nsd-1 .                          | NamingSystem "kind":"root","uniqueId":[{"type":"uuid","value":"a"}]
 nsd-2 .                          | NamingSystem "uniqueId":[{"type":"uri","value":"a","preferred":true},{"type":"uri","value":"b","preferred":true}]
+ok                               | NamingSystem "kind":"codesystem","uniqueId":[{"value":"a","preferred":true},{"value":"b","preferred":true}]
 opd-1 parameter[0]               | OperationDefinition "parameter":[{"name":"a"}]
 opd-2 parameter[0].part[0]       | OperationDefinition "parameter":[{"name":"a","part":[{"name":"b","type":"code","searchType":"date"}]}]
 opd-3 parameter[0]               | OperationDefinition "parameter":[{"name":"a","type":"code","targetProfile":["http://example.org"]}]
 que-1 item[0], que-1 item[1]     | Questionnaire "item":[{"linkId":"1","type":"group"},{"linkId":"2","type":"display","item":[{"linkId":"3","type":"string"}]}]
 que-2 .                          | Questionnaire "item":[{"linkId":"1","type":"group","item":[{"linkId":"2","type":"string"}]},{"linkId":"2","type":"string"}]
+ok                               | Questionnaire "item":[{"type":"string"},{"type":"string"}]
 que-3 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"display","code":[{"code":"a"}]}]
 que-4 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"choice","answerValueSet":"http://example.org","answerOption":[{"valueString":"a"}]}]
 que-5 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"boolean","answerValueSet":"http://example.org"}]
@@ -230,17 +238,19 @@ que-9 item[0]                    | Questionnaire "item":[{"linkId":"1","type":"d
 que-10 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"date","maxLength":5}]
 que-11 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"choice","initial":[{"valueString":"a"}],"answerOption":[{"valueString":"a"}]}]
 que-12 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"string","enableWhen":[{"question":"2","operator":"=","answerString":"a"},{"question":"2","operator":"=","answerString":"b"},{"question":"2","operator":"=","answerString":"c"}]}]
+que-12 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"string","enableWhen":[{"question":"2","operator":"=","answerString":"a"},{"question":"2","operator":"=","answerString":"b"}]}]
 que-13 item[0]                   | Questionnaire "item":[{"linkId":"1","type":"string","initial":[{"valueString":"a"},{"valueString":"b"}]}]
 spd-1 .                          | SearchParameter "xpath":"a"
 spd-2 .                          | SearchParameter "type":"date","chain":["a"]
 smp-1 group[0].rule[0].target[0] | StructureMap "group":[{"name":"a","typeMode":"none","rule":[{"name":"b","target":[{"element":"c"}]}]}]
 smp-2 group[0].rule[0].rule[0].target[0] | StructureMap "group":[{"name":"a","typeMode":"none","rule":[{"name":"b","rule":[{"name":"c","target":[{"context":"d"}]}]}]}]
-tcp-0 .                          | TerminologyCapabilities "name":"a","description":"b"
-tcp-1 codeSystem[0]              | TerminologyCapabilities "description":"b","codeSystem":[{"version":[{"code":"a"},{"isDefault":true}]}]
-tcp-2 .                          | TerminologyCapabilities "status":"draft"
+tcp-0 .                          | TerminologyCapabilities "kind":"requirements","name":"a","description":"b"
+tcp-1 codeSystem[0]              | TerminologyCapabilities "kind":"requirements","description":"b","codeSystem":[{"version":[{"code":"a"},{"isDefault":true}]}]
+tcp-2 .                          | TerminologyCapabilities "kind":"requirements","status":"draft"
 tcp-3 .                          | TerminologyCapabilities "description":"b","kind":"instance"
 tcp-4 .                          | TerminologyCapabilities "description":"b","kind":"capability"
 tcp-5 .                          | TerminologyCapabilities "description":"b","kind":"requirements","software":{"name":"a"}
+ok                               | TerminologyCapabilities "description":"b"
 vsd-1 compose.include[0]         | ValueSet "compose":{"include":[{"version":"1"}]}
 vsd-1 compose.exclude[0]         | ValueSet "compose":{"include":[{"system":"http://example.org"}],"exclude":[{"version":"1"}]}
 vsd-2 compose.include[0]         | ValueSet "compose":{"include":[{"valueSet":["http://example.org"],"concept":[{"code":"a"}]}]}
