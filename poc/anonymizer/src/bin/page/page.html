@@ -31,8 +31,8 @@
     { "path": "nodesByType('HumanName')", "method": "redact" },
     { "path": "nodesByType('Address')", "method": "redact" },
     { "path": "nodesByType('Identifier').value", "method": "substitute", "replaceWith": "hidden" },
-    { "path": "nodesByType('date')", "method": "dateShift" },
     { "path": "Resource.id", "method": "cryptoHash" },
+    { "path": "nodesByType('date')", "method": "dateShift" },
     { "path": "nodesByType('Reference').reference", "method": "cryptoHash" }
   ],
   "parameters": {

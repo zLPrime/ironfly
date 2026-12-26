@@ -17,8 +17,6 @@ struct Task<'a> {
     steps: &'a [Step],
     /// How deep the resource is where the path starts. Only that one and those around it are labelled.
     depth: usize,
-    /// How far it moves dates. `None` if that depends on the `id` of this resource.
-    days: Option<i64>,
 }
 
 impl Rules {
@@ -45,7 +43,8 @@ impl Rules {
         resource: &mut Resource,
         mut tasks: Vec<Task<'a>>,
         depth: usize,
-        days: Option<i64>,
+        // How far dates move, the same in the whole file. `None` until a rule needs it.
+        mut days: Option<i64>,
         today: Date,
     ) -> Result<BTreeSet<(Done, usize)>, String> {
         let mut done = BTreeSet::new();
@@ -67,19 +66,18 @@ impl Rules {
             method: &rule.method,
             steps: &rule.path.steps,
             depth,
-            days,
         }));
         for task in tasks {
-            let days = task.days.unwrap_or_else(|| own_days(resource, &redacted));
+            let now = days.unwrap_or_else(|| own_days(resource, &redacted));
             let elements = resource.walk();
             let (found, nested) = find(task.steps, &elements, &redacted);
+            // A later rule can change the id, but not the days.
+            if matches!(task.method, Method::DateShift) && !(found.is_empty() && nested.is_empty())
+            {
+                days = Some(now);
+            }
             for (path, steps) in nested {
-                let days = Some(days);
-                let inner = Task {
-                    steps,
-                    days,
-                    ..task
-                };
+                let inner = Task { steps, ..task };
                 inner_tasks.entry(path).or_default().push(inner);
             }
             if found.is_empty() {
@@ -93,7 +91,7 @@ impl Rules {
                     if is_in(&found, path)
                         && !is_in(&decided, path)
                         && let Some((new, what)) =
-                            self.change(task.method, path, element, &elements, days, today)?
+                            self.change(task.method, path, element, &elements, now, today)?
                     {
                         changes.push((path.clone(), new.map(Input::from), what));
                     }

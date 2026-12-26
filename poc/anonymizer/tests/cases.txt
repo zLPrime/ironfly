@@ -136,7 +136,7 @@ out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection",
 # Only once, and by the days of the outermost, whose id a later rule can redact.
 rules Bundle.entry.resource.birthDate dateShift; Bundle.id redact; Patient.birthDate dateShift
 in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
-out   Bundle "meta":{"security":[@REDACTED,@PERTURBED]},"type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-11"}},{"resource":{"resourceType":"Condition","meta":{"security":[@PERTURBED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-20"}]}}]
+out   Bundle "meta":{"security":[@REDACTED,@PERTURBED]},"type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-11"}},{"resource":{"resourceType":"Condition","meta":{"security":[@PERTURBED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-11"}]}}]
 rules Bundle.entry.resource.contained.id cryptoHash; Patient.id cryptoHash
 in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
 out   Bundle "meta":{"security":[@CRYTOHASH]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@CRYTOHASH]},"id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
@@ -288,6 +288,13 @@ out   Patient "meta":{"security":[@REDACTED,@PERTURBED]},"birthDate":"2000-02-20
 rules nodesByType('date') dateShift
 in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"other","birthDate":"2000-01-01"}}]
 out   Bundle "meta":{"security":[@PERTURBED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@PERTURBED]},"id":"other","birthDate":"2000-02-11"}}]
+# Also if the id changes between two dates.
+rules nodesByType('date') dateShift; Resource.id cryptoHash
+in    Patient "id":"p","contained":[{"resourceType":"Patient","id":"c","birthDate":"2000-01-01"}],"birthDate":"2000-01-01"
+out   Patient "meta":{"security":[@CRYTOHASH,@PERTURBED]},"id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","contained":[{"resourceType":"Patient","id":"ea1d6e3b36b4b47ec404369eff73bdb584affb54732db7641a989535b0e8e4fc","birthDate":"2000-01-10"}],"birthDate":"2000-01-10"
+rules Patient.birthDate dateShift; Patient.id redact; Patient.deceased dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","deceasedDateTime":"2000-01-01"
+out   Patient "meta":{"security":[@REDACTED,@PERTURBED]},"birthDate":"2000-02-11","deceasedDateTime":"2000-02-11"
 # A time becomes 0, and keeps its offset.
 rules nodesByType('dateTime') dateShift
 in    Patient "id":"example","deceasedDateTime":"2000-01-01T01:01:01-01:00"
