@@ -463,6 +463,13 @@ in    Patient "multipleBirthInteger":20
 out   Patient "meta":{"security":[@GENERALIZED]},"multipleBirthInteger":30
 in    Patient "multipleBirthInteger":-1
 out   Patient "meta":{"security":[@GENERALIZED]}
+# The first case that holds wins, in the order of the file.
+rules Patient.multipleBirth generalize {"$this>=50":"50","$this>=20":"20","$this>=0":"0"}
+in    Patient "multipleBirthInteger":60
+out   Patient "meta":{"security":[@GENERALIZED]},"multipleBirthInteger":50
+rules Patient.multipleBirth generalize {"$this<20":"20","$this<100":"100"}
+in    Patient "multipleBirthInteger":7
+out   Patient "meta":{"security":[@GENERALIZED]},"multipleBirthInteger":20
 rules Patient.multipleBirth generalize {"$this in ('a' | 'b')":"1"}
 error cases aren't supported
 rules Patient.multipleBirth generalize {"$this>1 or $this<0":"1"}

@@ -2,7 +2,8 @@
 
 use crate::{lines, path::Path};
 use ironfly::{Category, Input, Object};
-use serde_json::Value;
+use serde_json::{Value, from_str, value::RawValue};
+use std::collections::BTreeMap;
 
 /// Rules that say what to remove, such as `{"fhirPathRules":[{"path":"Patient.name","method":"redact"}]}`,
 /// and their parameters, which `docs/spec.md` describes.
@@ -44,6 +45,9 @@ pub(crate) struct Case {
 
 type Comparison = fn(&i32, &i32) -> bool;
 
+/// The text of each value, as a `Value` would lose the order of the cases.
+type Fields<'a> = BTreeMap<String, &'a RawValue>;
+
 impl Rules {
     /// Reads them from JSON, or tells the first mistake.
     ///
@@ -61,9 +65,11 @@ impl Rules {
         {
             return Err(lines(errors));
         }
-        let json: Value = serde_json::from_str(json).map_err(|e| e.to_string())?;
+        let values: Value = from_str(json).map_err(|e| e.to_string())?;
+        let texts: Fields = from_str(json).map_err(|_| "the rules aren't an object")?;
         let mut rules = Rules::default();
-        for (name, value) in json.as_object().ok_or("the rules aren't an object")? {
+        for (name, text) in texts {
+            let value = values.get(&name).unwrap_or(&Value::Null);
             match (name.as_str(), value) {
                 ("fhirVersion", Value::String(text)) if text.is_empty() || text == "R4" => {}
                 ("processingErrors", Value::String(text)) if text == "raise" => {}
@@ -71,10 +77,11 @@ impl Rules {
                     rules.skips_errors = true;
                 }
                 ("fhirPathRules", Value::Array(items)) => {
-                    for item in items {
+                    let texts: Vec<&RawValue> = from_str(text.get()).map_err(|e| e.to_string())?;
+                    for (item, text) in items.iter().zip(texts) {
                         rules
                             .rules
-                            .push(rule(item).map_err(|why| format!("{item}: {why}"))?);
+                            .push(rule(text).map_err(|why| format!("{item}: {why}"))?);
                     }
                 }
                 ("parameters", Value::Object(fields)) => {
@@ -130,39 +137,40 @@ impl Rules {
     }
 }
 
-fn rule(json: &Value) -> Result<Rule, String> {
-    let mut fields = json.as_object().cloned().ok_or("not an object")?;
+fn rule(json: &RawValue) -> Result<Rule, String> {
+    let mut fields: Fields = from_str(json.get()).map_err(|_| "not an object")?;
     let mut take = |name: &str| fields.remove(name).ok_or(format!("no {name}"));
     let (path, method) = (take("path")?, take("method")?);
-    let method = method.as_str().unwrap_or_default().to_ascii_lowercase();
-    let method = match method.as_str() {
+    let text = |json: &RawValue| from_str::<String>(json.get()).unwrap_or_default();
+    let method = match text(method).to_ascii_lowercase().as_str() {
         "keep" => Method::Keep,
         "redact" => Method::Redact,
         "dateshift" => Method::DateShift,
         "cryptohash" => Method::CryptoHash,
-        "substitute" => Method::Substitute(take("replaceWith")?),
+        "substitute" => {
+            let new = from_str(take("replaceWith")?.get());
+            Method::Substitute(new.map_err(|e| e.to_string())?)
+        }
         "generalize" => {
-            let cases = take("cases")?;
-            let cases = cases
-                .as_object()
-                .map(|cases| cases.iter().map(|(when, then)| case(when, then)));
-            let cases = cases.and_then(Iterator::collect::<Option<_>>);
-            Method::Generalize(cases.ok_or("cases aren't supported")?)
+            const UNSUPPORTED: &str = "cases aren't supported";
+            let cases = from_str::<Fields>(take("cases")?.get());
+            let mut cases: Vec<_> = cases.map_err(|_| UNSUPPORTED)?.into_iter().collect();
+            // The first that holds decides, so in the order of the text.
+            cases.sort_by_key(|(_, then)| then.get().as_ptr());
+            let cases = cases.iter().map(|(when, then)| case(when, &text(then)));
+            Method::Generalize(cases.collect::<Option<_>>().ok_or(UNSUPPORTED)?)
         }
         _ => return Err("method isn't supported".into()),
     };
     if let Some(name) = fields.keys().next() {
         return Err(format!("{name} isn't supported"));
     }
-    let path = path
-        .as_str()
-        .and_then(Path::new)
-        .ok_or("path isn't supported")?;
+    let path = Path::new(&text(path)).ok_or("path isn't supported")?;
     Ok(Rule { path, method })
 }
 
 /// `None` if it isn't supported.
-fn case(when: &str, then: &Value) -> Option<Case> {
+fn case(when: &str, then: &str) -> Option<Case> {
     let condition = |text: &str| {
         let text = text.trim().strip_prefix("$this")?.trim();
         let (sign, limit) = text.split_at_checked(text.find(|c| !"<>=".contains(c))?)?;
@@ -176,7 +184,7 @@ fn case(when: &str, then: &Value) -> Option<Case> {
         Some((comparison, limit.trim().parse().ok()?))
     };
     let conditions = when.split(" and ").map(condition).collect::<Option<_>>()?;
-    let result = then.as_str()?.parse().ok()?;
+    let result = then.parse().ok()?;
     Some(Case { conditions, result })
 }
 
