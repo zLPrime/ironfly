@@ -64,6 +64,17 @@ fn an_issue_is_at_its_value() {
     );
 }
 
+/// "Contained resources do not have narrative": <https://hl7.org/fhir/R4/domainresource-definitions.html#DomainResource.text>
+#[test]
+fn a_contained_resource_needs_no_narrative() {
+    let json = r##"{"resourceType":"Bundle","type":"collection","entry":[{"resource":{"resourceType":"Patient",
+        "contained":[{"resourceType":"Organization","id":"o1","name":"A"}],"managingOrganization":{"reference":"#o1"}}}]}"##;
+    let issues = validate(json, &Answers::default());
+    let missing = issues.iter().filter(|issue| issue.id == "dom-6");
+    let paths: Vec<_> = missing.map(|issue| issue.path.as_str()).collect();
+    assert_eq!(paths, ["Bundle.entry[0].resource"]);
+}
+
 #[test]
 fn references_are_followed() {
     let observation = |rest: &str| {

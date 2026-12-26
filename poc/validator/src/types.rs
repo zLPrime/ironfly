@@ -82,7 +82,8 @@ pub fn holds(key: &str, place: &Place) -> Option<bool> {
         }
         "dom-4" => !n.has("contained.meta.versionId") && !n.has("contained.meta.lastUpdated"),
         "dom-5" => !n.has("contained.meta.security"),
-        "dom-6" => n.has("text.div"),
+        // "Contained resources do not have narrative": https://hl7.org/fhir/R4/domainresource-definitions.html#DomainResource.text
+        "dom-6" => n.has("text.div") || !std::ptr::eq(place.resource, place.root),
         _ => return None,
     })
 }

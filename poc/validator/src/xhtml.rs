@@ -4,7 +4,7 @@ const ELEMENTS: &str = " a abbr acronym b big blockquote br caption cite code co
     hr i img li ol p pre q samp small span strong sub sup table tbody td tfoot th thead tr tt ul var ";
 /// Of any element, then of some.
 const ATTRIBUTES: &str = " title style class id lang xml:lang dir accesskey tabindex ";
-const OWN: [(&str, &str); 9] = [
+const OWN: [(&str, &str); 8] = [
     (
         "a",
         " href name charset type hreflang rel rev shape coords ",
@@ -25,7 +25,6 @@ const OWN: [(&str, &str); 9] = [
     ("tr", " align valign char charoff bgcolor "),
     ("col", " span width align valign char charoff "),
     ("colgroup", " span width align valign char charoff "),
-    ("div", " xmlns "),
 ];
 const NAMESPACE: &str = "http://www.w3.org/1999/xhtml";
 
@@ -120,7 +119,9 @@ fn start(text: &str) -> Option<(Tag<'_>, &str)> {
         let (attribute, after) = (attribute.trim_end(), after.trim_start());
         let quote = after.chars().next().filter(|c| ['"', '\''].contains(c))?;
         let (value, after) = after.strip_prefix(quote)?.split_once(quote)?;
-        let is_known = has(ATTRIBUTES, attribute) || has(own, attribute);
+        // In XML, any element may repeat its namespace.
+        let is_namespace = attribute == "xmlns" && value == NAMESPACE;
+        let is_known = is_namespace || has(ATTRIBUTES, attribute) || has(own, attribute);
         if !is_known
             || seen.contains(&attribute)
             || value.contains('<')
@@ -128,7 +129,7 @@ fn start(text: &str) -> Option<(Tag<'_>, &str)> {
         {
             return None;
         }
-        has_namespace |= attribute == "xmlns" && value == NAMESPACE;
+        has_namespace |= is_namespace;
         seen.push(attribute);
         rest = after;
     }
