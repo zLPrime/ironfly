@@ -98,6 +98,8 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
 - **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
   A difference is settled, as with Firely and the validator.
 
+**Ironfly's API stays as it is:** this phase shows how it is used, and doesn't change it. What a proof of concept misses goes under [API requests](#api-requests), to be reviewed later, and it does without until then.
+
 - [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by [rules](spec.md#anonymizer), such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
   Done when what it can't follow is an error, and every test of that tool passes that has valid R4 and needs no `cryptoHash`.
 - [x] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references. It adds the crate `sha2`, only to the anonymizer.
@@ -119,6 +121,11 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
   - **Dates stay useful:** all dates of one patient move by the same number of days.
   - **Nothing leaks:** no table has a name, address or identifier from the input.
   - **Size is no problem:** all 557 Bundles go through, within a time and memory target agreed at the start of the stage.
+
+### API requests
+
+- [ ] **Whether R4 has a type,** such as `Element::is_type_name("date")`: true, but false for `Date`.
+  The anonymizer needs it to refuse `nodesByType('Date')`, which would match nothing and leave the dates readable. Until then it reads `meta/r4.txt` itself, in `poc/anonymizer/src/rules.rs`.
 
 ## Later
 

@@ -4,7 +4,7 @@ use crate::{
     lines,
     path::{Path, Step},
 };
-use ironfly::{Category, Element, Input, Object};
+use ironfly::{Category, Input, Object};
 use serde_json::{Value, from_str, value::RawValue};
 use std::collections::BTreeMap;
 
@@ -171,12 +171,29 @@ fn rule(json: &RawValue) -> Result<Rule, String> {
     let path = Path::new(&text(path)).ok_or("path isn't supported")?;
     for step in &path.steps {
         if let Step::NodesByType(name) = step
-            && !Element::is_type_name(name)
+            && !is_type(name)
         {
             return Err(format!("no element has the type {name}"));
         }
     }
     Ok(Rule { path, method })
+}
+
+/// Whether R4 has this type, such as `date`. Ironfly's API can't tell: see "API requests" in `docs/plan.md`.
+fn is_type(name: &str) -> bool {
+    let types = include_str!("../../../meta/r4.txt").lines();
+    // Then come the value sets.
+    types.take_while(|line| !line.starts_with('(')).any(|line| {
+        let mut words = line.split_whitespace();
+        match line.starts_with(' ') {
+            // `gender  0..1  code(administrative-gender)`
+            true => words
+                .skip(2)
+                .any(|word| word.split('(').next() == Some(name)),
+            // `HumanName  Element`
+            false => words.next() == Some(name),
+        }
+    })
 }
 
 /// `None` if it isn't supported.

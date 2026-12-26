@@ -1,11 +1,11 @@
 //! Reads a parsed resource without copying it. A missing element, or a value of another type, gives `None`.
 
 use crate::{
-    Resource, meta,
+    Resource,
     model::{Element, Value},
     primitive::{self, DateTime, Time},
 };
-use std::{borrow::Cow, collections::HashSet, sync::LazyLock};
+use std::borrow::Cow;
 
 impl Resource {
     /// Such as `Patient`.
@@ -83,22 +83,6 @@ impl Element {
     /// Such as `decimal` or `Quantity`. For a choice, the type it took. For a nested resource, its own type.
     pub fn type_name(&self) -> &str {
         self.type_name
-    }
-
-    /// Whether an element can have this [`type_name`](Element::type_name): `date`, but not `Date`.
-    pub fn is_type_name(name: &str) -> bool {
-        static NAMES: LazyLock<HashSet<&str>> = LazyLock::new(|| {
-            let types = meta::load();
-            // `r4.txt` only names primitive types where an element has one.
-            let named = types
-                .values()
-                .flat_map(|t| &t.elements)
-                .map(|d| d.type_name);
-            let primitive = named.filter(|name| name.starts_with(char::is_lowercase));
-            let listed = types.values().filter(|t| !t.is_abstract);
-            primitive.chain(listed.map(|t| t.shown_name)).collect()
-        });
-        NAMES.contains(name)
     }
 
     /// A primitive's value: `75.50`, `true`, `1974-12`, or a string without JSON escapes.

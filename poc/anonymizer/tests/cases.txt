@@ -183,6 +183,15 @@ rules nodesByType('Date') dateShift
 error {"method":"dateShift","path":"nodesByType('Date')"}: no element has the type Date
 rules Patient.nodesByType('Humanname').family redact
 error no element has the type Humanname
+# Only types count, not the names of elements or value sets.
+rules nodesByType('birthDate') redact
+error no element has the type birthDate
+rules nodesByType('BackboneElement') redact
+in    Patient "contact":[{"gender":"male"}]
+out   Patient "meta":{"security":[@REDACTED]}
+rules nodesByType('code') redact
+in    Patient "gender":"male"
+out   Patient "meta":{"security":[@REDACTED]}
 rules name redact
 error path isn't supported
 rules Patient.name[0] redact
