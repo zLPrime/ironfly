@@ -562,3 +562,20 @@ fn a_server_rewrites_every_reference() {
         json.replace("Patient/1", "Patient/2")
     );
 }
+
+#[test]
+fn knows_the_types_of_elements() {
+    for name in [
+        "date",
+        "xhtml",
+        "HumanName",
+        "BackboneElement", // Patient.contact
+        "Element",         // Timing.repeat
+        "Patient",         // Bundle.entry.resource
+    ] {
+        assert!(Element::is_type_name(name), "{name}");
+    }
+    for name in ["Date", "humanName", "DomainResource", "Patient.contact", ""] {
+        assert!(!Element::is_type_name(name), "{name}");
+    }
+}

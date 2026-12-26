@@ -1,7 +1,10 @@
 //! Reads the rules. Whatever it doesn't know is an error, as ignoring it would leak what it hides.
 
-use crate::{lines, path::Path};
-use ironfly::{Category, Input, Object};
+use crate::{
+    lines,
+    path::{Path, Step},
+};
+use ironfly::{Category, Element, Input, Object};
 use serde_json::{Value, from_str, value::RawValue};
 use std::collections::BTreeMap;
 
@@ -166,6 +169,13 @@ fn rule(json: &RawValue) -> Result<Rule, String> {
         return Err(format!("{name} isn't supported"));
     }
     let path = Path::new(&text(path)).ok_or("path isn't supported")?;
+    for step in &path.steps {
+        if let Step::NodesByType(name) = step
+            && !Element::is_type_name(name)
+        {
+            return Err(format!("no element has the type {name}"));
+        }
+    }
     Ok(Rule { path, method })
 }
 

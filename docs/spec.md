@@ -112,6 +112,7 @@ impl Element {
     // A primitive's children are its metadata: id and extension, from _birthDate.
     fn name(&self) -> &str;                       // As defined: given, value[x]
     fn type_name(&self) -> &str;                  // decimal, Quantity; for a choice, the type it took
+    fn is_type_name(name: &str) -> bool;          // Whether an element can have this type: date, but not Date
     fn text(&self) -> Option<Cow<str>>;           // A primitive's value: 75.50, true, 1974-12, an unescaped string
     fn as_bool(&self) -> Option<bool>;            // boolean
     fn as_i32(&self) -> Option<i32>;              // integer, positiveInt, unsignedInt
@@ -491,7 +492,8 @@ Both errors are text. The library has no files, network, processes or clock: the
 | `nodesByType('HumanName')`, also after `Patient.` | Every element of that type, except those of nested resources |
 | `.where(city='KeepTest')`, `.where(id.exists())` | Only those with this text, or with this element |
 
-- **A name R4 doesn't have,** such as `Patient.nmae`, matches nothing, as in Microsoft's tool: its own sample rules have some. So check the result.
+- **An element or a resource R4 doesn't have,** such as `Patient.nmae`, matches nothing, as in Microsoft's tool: its own sample rules have some. So check the result.
+- **A type that no element has,** such as `nodesByType('Date')` for `date`, is an error. In Microsoft's tool it matches nothing, so the dates stay readable.
 
 | Method | What it does |
 |---|---|
