@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** no stage is in progress. Phase 6 is done, and the proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 22 is next. The [API requests](api-requests.md) of the anonymizer wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -75,11 +75,67 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
 - [x] **20. Terminology.** An interface the user implements, such as with tx.fhir.org or Ontoserver. `validate_with` asks it about each code that `validate` can't check. The team reviews the API before it is built.
   Done when each kind of question and answer has a case, `cargo test` stays offline, and every difference with the validator on the official examples, both using tx.fhir.org, is settled.
 
+## Phase 7: Proofs of concept
+
+Programs that use Ironfly for a whole job, to test its API and request improvements. Each has a section below, with its stages.
+
+**Ironfly's API stays as it is.** What a proof of concept misses goes into [api-requests.md](api-requests.md), also if there is a way around it. Whether Ironfly gets it is decided later. So a proof of concept ends in one of two ways:
+
+- **It works** with the API as it is. It works around what is missing, or if that is too complicated, does less and documents the gap.
+- **Too little would be left:** then it stops. Its result is its description, and the requests that explain what is missing.
+
+**A crate of its own** in `poc/`, so `ironfly` keeps its only dependency. The job is a library that takes text and gives text, without files, network or processes. The command line and the web page only call it.
+So more front-ends can come later, such as a console interface, or a page that runs Ironfly itself as WebAssembly. Neither is built in this phase.
+
+**Interactive:** each has a local web page. Change the input, and the result changes.
+It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing from the Internet, because the input may be real patient data.
+
+**Compared with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code. If that software has end-to-end tests, they are used too: downloaded, pinned and hashed, not committed.
+
+- **On the page:** the first tool's result is beside Ironfly's, with every difference.
+- **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
+  A difference is settled, as with Firely and the validator.
+
+### Anonymizer
+
+- [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by [rules](spec.md#anonymizer), such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
+  Done when what it can't follow is an error, and every test of that tool passes that has valid R4 and needs no `cryptoHash`.
+- [x] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references. It adds the crate `sha2`, only to the anonymizer.
+  Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
+- [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](test-stand.md#anonymizer), also in CI.
+  Done when 26 of its 28 comparisons give the expected JSON, its 4 error tests give an error, and every other difference is settled. The inputs of the other two aren't valid R4, so `parse` must reject them.
+- [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside Microsoft's tool. The later proofs of concept use it too.
+  Done when a browser shows both tools on its example, with the same hashes.
+
+**Without what Ironfly's API misses:** it finds the paths of elements [itself](api-requests.md#every-element-with-its-path), and [can't remove a value but keep the extension on it](api-requests.md#remove-a-value-but-not-its-metadata), so that is an error.
+
+### Table maker
+
+- [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
+  It needs the FHIRPath subset under [Later](#later), which is a phase of its own, so that is built first and not in this stage. Views with only plain paths, such as `name.family`, don't need it.
+  Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
+  The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
+  Done when every R4 test of SQL on FHIR passes, and the page and the test stand compare.
+
+### Research pipeline
+
+- [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21b and 22, both working.
+  No existing tests cover both, so we write the expected tables. The page shows each step: patient data, anonymous data, tables.
+  Compared with Microsoft's tool followed by the one of stage 22.
+  Done when Synthea's sample data gives the expected tables, and:
+  - **Links survive:** a patient's id and every reference to that patient get matching hashes, so the tables can be joined.
+  - **Dates stay useful:** all dates of one patient move by the same number of days.
+  - **Nothing leaks:** no table has a name, address or identifier from the input.
+  - **Size is no problem:** all 557 Bundles go through, within a time and memory target agreed at the start of the stage.
+
 ## Later
 
 Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
 
 1. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
+   When it is there, the anonymizer uses it instead of its own `path.rs`, and for the cases of `generalize`, such as `$this>=0 and $this<20`.
+   Only `nodesByType('Address')` stays in the anonymizer, as it is Microsoft's own function and not FHIRPath.
+   Done when `path.rs` is gone or holds only that, and the comparison with Microsoft's tool gives the same results as before.
 2. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
 3. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
 
@@ -125,4 +181,7 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |
 | No full day of fuzzing | The half hour every night goes on from the inputs before it, and is a day in 48 nights |
+| A proof of concept is a library with thin front-ends | The command line and the web page need it now, a console or WebAssembly later |
+| The first interactive front-end is a local web page | It can run other tools beside Ironfly, which WebAssembly in a browser can't |
+| The anonymizer uses `sha2`, and HMAC is written by hand | HMAC is about 15 lines, checked with the values of RFC 4231, and saves the crate `hmac` |
 | HAPI comes later, if needed | Firely and the validator come first |

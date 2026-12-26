@@ -1,10 +1,11 @@
 name: Official examples
 # Runs every official R4 JSON example, Synthea's sample patients and HL7's test cases through Ironfly and Firely,
-# whenever the code or the checks change.
+# and compares the anonymizer with Microsoft's, whenever the code or the checks change.
 on:
   push:
     paths:
       - src/**
+      - poc/**
       - meta/**
       - tests/**
       - Cargo.toml
@@ -14,6 +15,7 @@ on:
   pull_request:
     paths:
       - src/**
+      - poc/**
       - meta/**
       - tests/**
       - Cargo.toml
@@ -51,3 +53,17 @@ jobs:
           path: target/fhir-test-cases/testcases.zip
           key: hl7-${{ hashFiles('tests/hl7.cs') }}
       - run: dotnet run tests/hl7.cs
+  anonymizer:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            target/r4/examples-json.zip
+            target/anonymizer/*.zip
+          key: anonymizer-${{ hashFiles('poc/anonymizer/tests/compare.cs') }}
+      - run: dotnet run poc/anonymizer/tests/compare.cs

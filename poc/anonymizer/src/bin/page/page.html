@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<title>Ironfly anonymizer</title>
+<style>
+  :root { color-scheme: light dark; }
+  * { box-sizing: border-box; }
+  body { display: flex; gap: 12px; height: 100vh; margin: 0; padding: 12px; font: 15px system-ui, sans-serif; }
+  section { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  details { display: flex; margin-top: 28px; }
+  details[open] { flex: 1 0 32px; } /* The strip and a gap, so that the rules are as wide as the others. */
+  details[open]::details-content { flex: 1; display: flex; margin-left: 12px; }
+  summary { width: 20px; writing-mode: vertical-rl; font-weight: bold; cursor: pointer; }
+  h2 { height: 28px; margin: 0; overflow: hidden; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
+  #tool { text-transform: capitalize; }
+  #summary { margin-left: 8px; font-weight: normal; }
+  textarea, pre {
+    flex: 1; width: 100%; margin: 0; padding: 8px; overflow: auto; resize: none; border: 1px solid gray;
+    background: none; color: inherit; font: 13px/1.45 ui-monospace, Consolas, monospace; white-space: pre;
+  }
+  pre.error { color: light-dark(#a3161c, #ff9a94); white-space: pre-wrap; }
+  mark { display: inline-block; min-width: 100%; background: light-dark(#ffe2a8, #5c4310); color: inherit; }
+</style>
+
+<details open>
+  <summary>Rules</summary>
+<textarea id="rules" aria-label="Rules" spellcheck="false">
+{
+  "fhirPathRules": [
+    { "path": "nodesByType('HumanName').use", "method": "keep" },
+    { "path": "nodesByType('HumanName')", "method": "redact" },
+    { "path": "nodesByType('Address')", "method": "redact" },
+    { "path": "nodesByType('Identifier').value", "method": "substitute", "replaceWith": "hidden" },
+    { "path": "Resource.id", "method": "cryptoHash" },
+    { "path": "nodesByType('date')", "method": "dateShift" },
+    { "path": "nodesByType('Reference').reference", "method": "cryptoHash" }
+  ],
+  "parameters": {
+    "dateShiftKey": "123",
+    "cryptoHashKey": "123",
+    "enablePartialZipCodesForRedact": true
+  }
+}
+</textarea>
+</details>
+<section>
+  <h2>Input</h2>
+<textarea id="input" aria-label="Input" spellcheck="false">
+{
+  "resourceType": "Patient",
+  "id": "example",
+  "identifier": [{ "system": "http://example.org/hospital", "value": "12345" }],
+  "active": true,
+  "name": [
+    { "use": "official", "family": "Chalmers", "given": ["Peter", "James"] },
+    { "use": "nickname", "given": ["Jim"] }
+  ],
+  "birthDate": "1974-12-25",
+  "address": [{ "city": "PleasantVille", "postalCode": "39991" }],
+  "generalPractitioner": [{ "reference": "Practitioner/23" }]
+}
+</textarea>
+</section>
+<section>
+  <h2>Ironfly</h2>
+  <pre id="ironfly" tabindex="0"></pre>
+</section>
+<section>
+  <h2><span id="tool">{tool}</span> <span id="summary" role="status"></span></h2>
+  <pre id="other" tabindex="0"></pre>
+</section>
+
+<script>
+const at = id => document.getElementById(id);
+let changes = 0; // An answer to an older text is dropped.
+let pause;
+
+async function run(tool) {
+  const body = JSON.stringify({ tool, rules: at("rules").value, input: at("input").value });
+  const answer = await fetch("/run", { method: "POST", body });
+  const text = await answer.text();
+  if (!answer.ok) return { error: text };
+  // JSON.parse alone would make 75.5 of 75.50.
+  const exact = (key, value, { source }) => typeof value === "number" ? JSON.rawJSON(source) : value;
+  return { json: JSON.parse(text.replace(/^\uFEFF/, ""), exact) };
+}
+
+// Each line, with where it is, such as `.name.0.family`. The properties are in the order of `like`.
+function lines(json, like, name = "", place = "", indent = "") {
+  if (json === null || typeof json !== "object" || JSON.isRawJSON(json))
+    return [{ place, text: indent + name + JSON.stringify(json), comma: "" }];
+  const [start, end] = Array.isArray(json) ? "[]" : "{}";
+  const inner = Object.keys({ ...like, ...json }).filter(key => key in json).flatMap((key, i, keys) => {
+    const name = start === "{" ? `"${key}": ` : "";
+    const item = lines(json[key], like?.[key], name, `${place}.${key}`, indent + "  ");
+    if (i < keys.length - 1) item.at(-1).comma = ",";
+    return item;
+  });
+  return [{ place, text: indent + name + start, comma: "" }, ...inner, { place, text: indent + end, comma: "" }];
+}
+
+// Marks what `other` doesn't have.
+function show(id, result, other, like) {
+  at(id).classList.toggle("error", !result.json);
+  if (!result.json) return at(id).textContent = result.error;
+  const key = line => line.place + line.text;
+  const known = other?.json && new Set(lines(other.json).map(key));
+  at(id).replaceChildren(...lines(result.json, like?.json).flatMap(line => {
+    const element = document.createElement(!known || known.has(key(line)) ? "span" : "mark");
+    element.textContent = line.text + line.comma; // Never as HTML: it comes from the input.
+    return [element, "\n"];
+  }));
+}
+
+// Ironfly's result at each change, and the tool's once the typing pauses.
+async function changed() {
+  const change = ++changes;
+  clearTimeout(pause);
+  at("summary").textContent = "…";
+  const ours = await run("ironfly");
+  if (change !== changes) return;
+  show("ironfly", ours);
+  pause = setTimeout(async () => {
+    const theirs = await run(at("tool").textContent);
+    if (change !== changes) return;
+    show("ironfly", ours, theirs);
+    show("other", theirs, ours, ours);
+    const count = document.querySelectorAll("mark").length;
+    at("summary").textContent = ours.json && theirs.json ? `${count} differing` : "";
+  }, 400);
+}
+
+document.addEventListener("input", changed);
+changed();
+</script>
+</html>

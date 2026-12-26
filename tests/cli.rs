@@ -1,4 +1,4 @@
-//! Runs `examples/parse.rs` the way a person would, from a file and from stdin.
+//! Runs the examples the way a person would: `parse.rs` from a file and from stdin, and `redact.rs`.
 
 #![allow(clippy::unwrap_used)]
 
@@ -30,6 +30,17 @@ fn prints_the_tree_of_a_file() {
     let tree = std::fs::read_to_string("tests/corpus/array/many-items.tree").unwrap();
     assert!(output.status.success());
     assert_eq!(String::from_utf8(output.stdout).unwrap(), tree);
+}
+
+#[test]
+fn redact_removes_every_name() {
+    let mut command = Command::new(env!("CARGO"));
+    command.args(["run", "--quiet", "--example", "redact"]);
+    let output = command.current_dir(env!("CARGO_MANIFEST_DIR")).output();
+    assert_eq!(
+        String::from_utf8(output.unwrap().stdout).unwrap().trim(),
+        r#"{"resourceType":"Patient","contact":[{"gender":"female"}],"birthDate":"1974-12-25"}"#
+    );
 }
 
 #[test]

@@ -1,0 +1,548 @@
+# rules  path and method, joined by "; ". Both keys are 123.
+# with   more parameters
+# json   all of the rules, as JSON
+# in     a resource: its type, then its fields. Without this line, an empty Patient.
+# out, same or error: what `in` becomes, nothing changes, or a part of the error. @REDACTED is a label.
+
+# The first rule that matches an element decides, also for everything inside it.
+rules nodesByType('HumanName').use keep; nodesByType('HumanName') redact; Patient.name.use redact
+in    Patient "active":true,"name":[{"use":"official","family":"Chalmers"},{"text":"Jim"}],"contact":[{"name":{"text":"Ann"},"gender":"female"}]
+out   Patient "meta":{"security":[@REDACTED]},"active":true,"name":[{"use":"official"}],"contact":[{"gender":"female"}]
+rules Patient.name redact; Observation keep
+in    Observation "valueQuantity":{"value":75.50},"note":[{"text":"a\nb"}]
+same  .
+# A method ignores case, as in Microsoft's sample.
+rules Patient.name Redact
+in    Patient "active":true,"name":[{"family":"A"}]
+out   Patient "meta":{"security":[@REDACTED]},"active":true
+
+# A choice matches whatever its type, or by its name in JSON.
+rules Observation.value redact
+in    Observation "status":"final","valueString":"x","component":[{"id":"a","valueString":"x"}]
+out   Observation "meta":{"security":[@REDACTED]},"status":"final","component":[{"id":"a","valueString":"x"}]
+in    Observation "status":"final","valueQuantity":{"value":75.50}
+out   Observation "meta":{"security":[@REDACTED]},"status":"final"
+rules Observation.component.value redact
+in    Observation "valueString":"x","component":[{"id":"a","valueString":"x"}]
+out   Observation "meta":{"security":[@REDACTED]},"valueString":"x","component":[{"id":"a"}]
+in    Observation "valueQuantity":{"value":75.50},"component":[{"id":"a","valueQuantity":{"value":75.50}}]
+out   Observation "meta":{"security":[@REDACTED]},"valueQuantity":{"value":75.50},"component":[{"id":"a"}]
+rules Observation.valueString redact
+in    Observation "status":"final","valueString":"x"
+out   Observation "meta":{"security":[@REDACTED]},"status":"final"
+in    Observation "status":"final","valueBoolean":true
+same  .
+
+rules Patient.nodesByType('Address').where(city='KeepTest') keep; Patient.address redact
+in    Patient "address":[{"city":"KeepTest","line":["1"]},{"city":"Other","line":["2"]},{"line":["3"]}]
+out   Patient "meta":{"security":[@REDACTED]},"address":[{"city":"KeepTest","line":["1"]}]
+rules Patient.address.where(city.exists()).line redact
+in    Patient "address":[{"city":"KeepTest","line":["1"]},{"line":["3"]}]
+out   Patient "meta":{"security":[@REDACTED]},"address":[{"city":"KeepTest"},{"line":["3"]}]
+# Not only a text, though in FHIRPath a date never equals one.
+rules Patient.where(birthDate='2000').name redact
+in    Patient "birthDate":"2000","name":[{"family":"A"}]
+out   Patient "meta":{"security":[@REDACTED]},"birthDate":"2000"
+# As in FHIRPath, several never equal one.
+rules Patient.name.where(given='A') redact
+in    Patient "name":[{"given":["A","B"]},{"given":["A"]}]
+out   Patient "meta":{"security":[@REDACTED]},"name":[{"given":["A","B"]}]
+# A redacted element still exists, but has no text.
+rules Patient.address.city redact; Patient.address.where(city='A') redact
+in    Patient "address":[{"city":"A","line":["1"]}]
+out   Patient "meta":{"security":[@REDACTED]},"address":[{"line":["1"]}]
+rules Patient.address.city redact; Patient.address.where(city.exists()) redact
+in    Patient "address":[{"city":"A","line":["1"]}]
+out   Patient "meta":{"security":[@REDACTED]}
+
+# The metadata of a primitive goes with it, and what stays keeps its place.
+rules Patient.name.given redact
+in    Patient "name":[{"family":"A","given":["B",null],"_given":[null,{"extension":[{"url":"http://example.org/x","valueString":"C"}]}]}]
+out   Patient "meta":{"security":[@REDACTED]},"name":[{"family":"A"}]
+rules Patient.name keep
+in    Patient "name":[{"given":["A","B",null],"_given":[null,{"id":"b"},{"id":"c"}]}]
+same  .
+rules nodesByType('Extension') keep; Patient.birthDate redact; Patient.name.given redact
+in    Patient "birthDate":"2000-01-01","_birthDate":{"id":"a","extension":[{"url":"http://example.org/x","valueString":"kept"}]},"name":[{"given":["A","B"],"_given":[null,{"extension":[{"url":"http://example.org/x","valueString":"kept"}]}]}]
+error can't remove birthDate and keep birthDate.extension[0].url
+# Only what an earlier rule kept inside it is a problem.
+rules nodesByType('Extension') redact; Patient.birthDate redact
+in    Patient "active":true,"birthDate":"2000-01-01","_birthDate":{"id":"a","extension":[{"url":"http://example.org/x","valueString":"A"}]}
+out   Patient "meta":{"security":[@REDACTED]},"active":true
+rules nodesByType('Extension') keep; Patient.birthDate dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","_birthDate":{"extension":[{"url":"http://example.org/x","valueString":"kept"}]}
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2000-02-11","_birthDate":{"extension":[{"url":"http://example.org/x","valueString":"kept"}]}
+
+# An extension without its url or value goes, and the indexes of the others stay right.
+rules nodesByType('string') redact
+in    Patient "active":true,"extension":[{"url":"http://example.org/x","valueString":"A"},{"url":"http://example.org/y","valueBoolean":true}]
+out   Patient "meta":{"security":[@REDACTED]},"active":true,"extension":[{"url":"http://example.org/y","valueBoolean":true}]
+rules nodesByType('Extension').where(id='b') keep; nodesByType('Extension') redact
+in    Patient "extension":[{"id":"a","url":"http://example.org/x","valueString":"A"},{"id":"b","url":"http://example.org/y","valueBoolean":true}]
+out   Patient "meta":{"security":[@REDACTED]},"extension":[{"id":"b","url":"http://example.org/y","valueBoolean":true}]
+rules nodesByType('uri') redact
+in    Patient "active":true,"extension":[{"url":"http://example.org/y","valueBoolean":true}]
+out   Patient "meta":{"security":[@REDACTED]},"active":true
+
+# Each nested resource has rules of its own, and a label, unless it is contained.
+rules Patient.name redact
+in    Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1","name":[{"family":"A"}]}},{"resource":{"resourceType":"Practitioner","name":[{"family":"A"}]}},{"resource":{"resourceType":"Condition","contained":[{"resourceType":"Patient","id":"2","name":[{"family":"A"}]}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@REDACTED]},"id":"1"}},{"resource":{"resourceType":"Practitioner","name":[{"family":"A"}]}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"contained":[{"resourceType":"Patient","id":"2"}]}}]
+rules Bundle redact
+in    Bundle "id":"b","type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Patient","id":"1"}}]
+out   Bundle "meta":{"security":[@REDACTED]},"entry":[{"resource":{"resourceType":"Patient","id":"1"}}]
+# A path can lead into nested resources. What it does there is labelled only where the path starts.
+rules Bundle.entry.resource.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.contained.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Condition.contained.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.nodesByType('HumanName').family redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.where(id='p').birthDate redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}]}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.where(resource.exists()).resource.id redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+# A nested resource is redacted without those inside it, and stays, though empty.
+rules Bundle.entry.resource redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Condition","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Condition.contained redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient"}]}}]
+# The rules of the outer resource decide before its own, whatever their order, as in Microsoft's tool.
+rules Bundle.entry.resource.name.use keep; Patient.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@REDACTED]},"id":"p","name":[{"use":"official"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Patient.name.use keep; Bundle.entry.resource.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+rules Patient.name redact; Bundle.entry.resource.name keep
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+rules Bundle.entry.resource.contained.name keep; Condition.contained redact; Patient.id keep
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","name":[{"use":"official","family":"A"}]}]}}]
+rules Bundle.entry.resource.name substitute {"text":"x"}; Patient.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED,@SUBSTITUTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"text":"x"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","meta":{"security":[@REDACTED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}]}}]
+# What a rule decided around a nested resource doesn't decide what is inside.
+rules Bundle.entry redact
+in    Bundle "type":"collection","entry":[{"fullUrl":"http://example.org/1","resource":{"resourceType":"Patient","id":"1","name":[{"family":"A"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1","name":[{"family":"A"}]}}]
+rules Bundle.entry keep; Bundle.entry.resource.name redact
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+# Only once, and by the days of the outermost, whose id a later rule can redact.
+rules Bundle.entry.resource.birthDate dateShift; Bundle.id redact; Patient.birthDate dateShift
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@REDACTED,@PERTURBED]},"type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-11"}},{"resource":{"resourceType":"Condition","meta":{"security":[@PERTURBED]},"id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-02-11"}]}}]
+rules Bundle.entry.resource.contained.id cryptoHash; Patient.id cryptoHash
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+out   Bundle "meta":{"security":[@CRYTOHASH]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@CRYTOHASH]},"id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+# The indexes of the others stay right.
+rules Bundle.entry.fullUrl redact; Bundle.entry.resource.name redact
+in    Bundle "entry":[{"fullUrl":"http://example.org/1"},{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}}]
+out   Bundle "meta":{"security":[@REDACTED]},"entry":[{"resource":{"resourceType":"Patient","id":"p","birthDate":"2000-01-01"}}]
+rules Bundle.entry.resource substitute {"id":"x"}
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}},{"resource":{"resourceType":"Condition","id":"c","contained":[{"resourceType":"Patient","id":"p","name":[{"use":"official","family":"A"}],"birthDate":"2000-01-01"}]}}]
+error substitute can't replace a whole resource
+
+# Labels come after those that are there, each once, and in Microsoft's order.
+rules Patient.name redact
+in    Patient "meta":{"versionId":"1","security":[{"code":"other"}]},"name":[{"family":"A"}]
+out   Patient "meta":{"versionId":"1","security":[{"code":"other"},@REDACTED]}
+in    Patient "meta":{"versionId":"1","security":[{"code":"other"},@REDACTED]},"name":[{"family":"A"}]
+out   Patient "meta":{"versionId":"1","security":[{"code":"other"},@REDACTED]}
+rules Patient.birthDate dateShift; Patient.id cryptoHash; Patient.address.postalCode redact; Patient.name redact
+with  "enablePartialZipCodesForRedact":true
+in    Patient "id":"23","name":[{"family":"A"}],"birthDate":"2000-01-01","address":[{"postalCode":"12345"}]
+out   Patient "meta":{"security":[@REDACTED,@ABSTRED,@CRYTOHASH,@PERTURBED]},"id":"c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d","address":[{"postalCode":"12300"}],"birthDate":"2000-01-27"
+
+# Unsupported rules.
+json  {"fhirPathRules":[{"path":"","method":"redact"}]}
+error path isn't supported
+json  {"fhirPathRules":[{"path":"nodesByType(\"HumanName\")","method":"redact"}]}
+error path isn't supported
+rules Patient.deceased.ofType(boolean) redact
+error path isn't supported
+rules Patient.name custom
+error method isn't supported
+json  {"fhirPathRules":[{"path":"Patient","method":"generalize"}]}
+error no cases
+json  {"fhirPathRules":[{"path":"Patient","method":"generalize","cases":{},"otherValues":"keep"}]}
+error otherValues isn't supported
+json  {"fhirPathRules":[]}
+error no fhirPathRules
+json  {"fhirPathRules":[{"path":"Patient.id","method":"dateShift"}],"parameters":{"dateShiftKey":1}}
+error dateShiftKey: 1 isn't supported
+json  {"fhirPathRules":[{"path":"Patient.id","method":"cryptoHash"}],"parameters":{"cryptoHashKey":1}}
+error cryptoHashKey: 1 isn't supported
+# A type that no element has would match nothing, and leak what it should hide. Case matters.
+rules nodesByType('Date') dateShift
+error {"method":"dateShift","path":"nodesByType('Date')"}: no element has the type Date
+rules Patient.nodesByType('Humanname').family redact
+error no element has the type Humanname
+# Only types count, not the names of elements or value sets.
+rules nodesByType('birthDate') redact
+error no element has the type birthDate
+rules nodesByType('BackboneElement') redact
+in    Patient "contact":[{"gender":"male"}]
+out   Patient "meta":{"security":[@REDACTED]}
+rules nodesByType('code') redact
+in    Patient "gender":"male"
+out   Patient "meta":{"security":[@REDACTED]}
+rules name redact
+error path isn't supported
+rules Patient.name[0] redact
+error path isn't supported
+rules Patient.name.first() redact
+error path isn't supported
+rules Patient..name redact
+error path isn't supported
+rules Patient. redact
+error path isn't supported
+rules DomainResource.text redact
+error path isn't supported
+rules nodesByName('telecom') redact
+error path isn't supported
+rules nodesByType('HumanName' redact
+error path isn't supported
+rules nodesByType('Patient') redact
+error path isn't supported
+rules Patient.address.where(city!='A') redact
+error path isn't supported
+rules Patient.address.where(city) redact
+error path isn't supported
+rules Patient.address.where(period.start.exists()) redact
+error path isn't supported
+json  {"fhirPathRules":[{"path":"Patient.address.where(city='A' or city='B')","method":"redact"}]}
+error path isn't supported
+json  {"fhirPathRules":[{"path":"Patient.name | Patient.address","method":"redact"}]}
+error path isn't supported
+rules Patient.name encrypt
+error {"method":"encrypt","path":"Patient.name"}: method isn't supported
+rules Patient.name perturb
+error method isn't supported
+
+json  {"fhirVersion":"STU3","fhirPathRules":[]}
+error fhirVersion: "STU3" isn't supported
+json  {"fhirPathRules":[{"path":"Patient.name"}]}
+error no method
+json  {"fhirPathRules":[{"path":5,"method":"keep"}]}
+error path isn't supported
+json  {"fhirPathRules":[{"path":"Patient","method":"keep","where":"x"}]}
+error where isn't supported
+json  {"fhirPathRules":[{"path":"Patient","method":"substitute"}]}
+error no replaceWith
+json  {"fhirPathRules":[{"path":"Patient","method":"redact","cases":{}}]}
+error cases isn't supported
+json  {"fhirPathRules":[5]}
+error 5: not an object
+json  {"fhirPathRules":{}}
+error fhirPathRules: {} isn't supported
+json  {"fhirPathRules":[],"processingErrors":"ignore"}
+error processingErrors: "ignore" isn't supported
+json  {"rules":[]}
+error rules: [] isn't supported
+json  {}
+error no fhirPathRules
+json  []
+error the rules aren't an object
+json  {
+error EOF while parsing an object
+# The last one would silently win.
+json  {"fhirPathRules":[{"path":"Patient","path":"Group","method":"keep"}]}
+error duplicate key path
+rules Patient redact
+with  "dateShiftScope":"folder"
+error dateShiftScope: "folder" isn't supported
+rules Patient redact
+with  "enablePartialAgesForRedact":"yes"
+error enablePartialAgesForRedact: "yes" isn't supported
+rules Patient redact
+with  "restrictedZipCodeTabulationAreas":[1]
+error restrictedZipCodeTabulationAreas isn't a list of text
+rules Patient redact
+with  "colour":1
+error colour: 1 isn't supported
+# Microsoft's tool makes up a random key, which nobody can repeat or notice.
+json  {"fhirPathRules":[{"path":"Patient.id","method":"dateShift"}]}
+error dateShift needs a dateShiftKey
+json  {"fhirPathRules":[{"path":"Patient.id","method":"dateShift"}],"parameters":{"dateShiftKey":""}}
+error dateShift needs a dateShiftKey
+json  {"fhirPathRules":[{"path":"Patient.id","method":"cryptoHash"}]}
+error cryptoHash needs a cryptoHashKey
+json  {"fhirPathRules":[{"path":"Patient.id","method":"cryptoHash"}],"parameters":{"cryptoHashKey":""}}
+error cryptoHash needs a cryptoHashKey
+
+# A wrong resource is an error, with everything that is wrong.
+rules Patient redact
+in    Patient "active":"yes","birthDate":"yesterday"
+error INVALID_TYPE Patient.active: not a boolean
+error INVALID_PRIMITIVE Patient.birthDate: not a valid date
+
+# A date moves by days that depend on the id and the key: 41 for `example`, as in Microsoft's tests.
+rules Patient.birthDate dateShift
+in    Patient "id":"example","birthDate":"2000-01-01"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2000-02-11"
+in    Patient "id":"example","birthDate":"2023-12-31"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2024-02-10"
+in    Patient "id":"example","birthDate":"2024-01-31"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2024-03-12"
+in    Patient "id":"example","birthDate":"2023-01-31"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2023-03-13"
+in    Patient "id":"other","birthDate":"2000-01-01"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"other","birthDate":"2000-02-01"
+# An earlier rule can have changed the id.
+rules Patient.id redact; Patient.birthDate dateShift
+in    Patient "id":"example","birthDate":"2000-01-01"
+out   Patient "meta":{"security":[@REDACTED,@PERTURBED]},"birthDate":"2000-02-20"
+# A whole file moves together, so that the order of its dates stays.
+rules nodesByType('date') dateShift
+in    Bundle "id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"other","birthDate":"2000-01-01"}}]
+out   Bundle "meta":{"security":[@PERTURBED]},"id":"example","type":"collection","entry":[{"resource":{"resourceType":"Patient","meta":{"security":[@PERTURBED]},"id":"other","birthDate":"2000-02-11"}}]
+# Also if the id changes between two dates.
+rules nodesByType('date') dateShift; Resource.id cryptoHash
+in    Patient "id":"p","contained":[{"resourceType":"Patient","id":"c","birthDate":"2000-01-01"}],"birthDate":"2000-01-01"
+out   Patient "meta":{"security":[@CRYTOHASH,@PERTURBED]},"id":"17b232dd53d5275c80627b2a8c817f5ce5a9e86402a7204f9a56edad61e34478","contained":[{"resourceType":"Patient","id":"ea1d6e3b36b4b47ec404369eff73bdb584affb54732db7641a989535b0e8e4fc","birthDate":"2000-01-10"}],"birthDate":"2000-01-10"
+rules Patient.birthDate dateShift; Patient.id redact; Patient.deceased dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","deceasedDateTime":"2000-01-01"
+out   Patient "meta":{"security":[@REDACTED,@PERTURBED]},"birthDate":"2000-02-11","deceasedDateTime":"2000-02-11"
+# A time becomes 0, and keeps its offset.
+rules nodesByType('dateTime') dateShift
+in    Patient "id":"example","deceasedDateTime":"2000-01-01T01:01:01-01:00"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","deceasedDateTime":"2000-02-11T00:00:00-01:00"
+in    Patient "id":"example","deceasedDateTime":"2000-01-01T23:59:60Z"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","deceasedDateTime":"2000-02-11T00:00:00Z"
+in    Patient "id":"example","deceasedDateTime":"2000-01-01T12:34:56.789+05:30"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","deceasedDateTime":"2000-02-11T00:00:00.000+05:30"
+# What isn't a date is an error, not left for a later rule that it would then stop.
+rules Patient.name dateShift; nodesByType('HumanName') redact
+in    Patient "id":"example","name":[{"family":"Secret"}]
+error dateShift needs a date, unlike name[0].family
+in    Patient "id":"example","name":[{"period":{"start":"2000-01-01"}}]
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","name":[{"period":{"start":"2000-02-11"}}]
+# Also what an extension of a date has inside, unless an earlier rule decided it.
+rules nodesByType('date') dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","_birthDate":{"extension":[{"url":"http://example.org/note","valueString":"Secret"}]}
+error dateShift needs a date, unlike birthDate.extension[0].value[x]
+# But the url only names the extension.
+in    Patient "id":"example","birthDate":"2000-01-01","_birthDate":{"extension":[{"url":"http://hl7.org/fhir/StructureDefinition/patient-birthTime","valueDateTime":"2000-01-01T01:00:00Z"}]}
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"2000-02-11","_birthDate":{"extension":[{"url":"http://hl7.org/fhir/StructureDefinition/patient-birthTime","valueDateTime":"2000-02-11T00:00:00Z"}]}
+rules Patient.photo dateShift
+in    Patient "id":"example","photo":[{"url":"http://example.org/secret"}]
+error dateShift needs a date, unlike photo[0].url
+rules nodesByType('Extension') redact; nodesByType('date') dateShift
+in    Patient "id":"example","birthDate":"2000-01-01","_birthDate":{"extension":[{"url":"http://example.org/note","valueString":"Secret"}]}
+out   Patient "meta":{"security":[@REDACTED,@PERTURBED]},"id":"example","birthDate":"2000-02-11"
+
+# Without a day, or over 89 years ago, it is redacted. The last one turns 90 tomorrow.
+rules Patient.birthDate dateShift
+in    Patient "id":"example","birthDate":"2000-01"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example"
+in    Patient "id":"example","birthDate":"2000"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example"
+in    Patient "id":"example","birthDate":"1936-12-25"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example"
+rules Patient.birthDate dateShift
+with  "enablePartialDatesForRedact":true
+in    Patient "id":"example","birthDate":"2000-01"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example","birthDate":"2000"
+in    Patient "id":"example","birthDate":"2000"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example","birthDate":"2000"
+in    Patient "id":"example","birthDate":"1936-12-25"
+out   Patient "meta":{"security":[@REDACTED]},"id":"example"
+in    Patient "id":"example","birthDate":"1936-12-26"
+out   Patient "meta":{"security":[@PERTURBED]},"id":"example","birthDate":"1937-02-05"
+
+# What redact can leave: the year, but not of an instant, which needs a time.
+rules Resource redact
+with  "enablePartialDatesForRedact":true
+in    Patient "birthDate":"2000-05-06","meta":{"lastUpdated":"2020-01-01T00:00:00Z"},"deceasedDateTime":"2020-01-01T00:00:00Z"
+out   Patient "meta":{"security":[@REDACTED]},"birthDate":"2000","deceasedDateTime":"2020"
+in    Patient "birthDate":"2000"
+out   Patient "meta":{"security":[@REDACTED]},"birthDate":"2000"
+in    Patient "birthDate":"1936-12-26"
+out   Patient "meta":{"security":[@REDACTED]},"birthDate":"1936"
+in    Patient "birthDate":"1936-12-25"
+out   Patient "meta":{"security":[@REDACTED]}
+in    Patient "birthDate":"1936"
+out   Patient "meta":{"security":[@REDACTED]}
+in    Patient "birthDate":"1937"
+out   Patient "meta":{"security":[@REDACTED]},"birthDate":"1937"
+# An age up to 89, but no other quantity.
+rules Resource redact
+with  "enablePartialAgesForRedact":true
+in    Condition "onsetAge":{"value":4.50,"unit":"a"}
+out   Condition "meta":{"security":[@REDACTED]},"onsetAge":{"value":4.50}
+in    Condition "onsetAge":{"value":89}
+out   Condition "meta":{"security":[@REDACTED]},"onsetAge":{"value":89}
+in    Condition "onsetAge":{"value":89.5}
+out   Condition "meta":{"security":[@REDACTED]}
+in    Condition "onsetAge":{"value":90}
+out   Condition "meta":{"security":[@REDACTED]}
+in    Condition "onsetAge":{"value":1e2}
+out   Condition "meta":{"security":[@REDACTED]}
+in    Observation "valueQuantity":{"value":5}
+out   Observation "meta":{"security":[@REDACTED]}
+# The first three characters of a postal code, unless few people live there.
+rules Resource redact
+with  "enablePartialZipCodesForRedact":true,"restrictedZipCodeTabulationAreas":["036","059"]
+in    Patient "address":[{"postalCode":"98052-1234"},{"postalCode":"03612"},{"postalCode":"SW1A 1AA"},{"postalCode":"98"}]
+out   Patient "meta":{"security":[@ABSTRED]},"address":[{"postalCode":"98000-0000"},{"postalCode":"00000"},{"postalCode":"SW1A 0AA"},{"postalCode":"98"}]
+
+# A hash replaces a text.
+rules Patient.id cryptoHash; Patient.name.text cryptoHash
+in    Patient "id":"23","active":true,"name":[{"text":"Zoë"}]
+out   Patient "meta":{"security":[@CRYTOHASH]},"id":"c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d","active":true,"name":[{"text":"7eddb366b4025d260413b062ebefee467d5ff819f33645d2845c8cd26918eb9b"}]
+json  {"fhirPathRules":[{"path":"Patient.id","method":"cryptoHash"}],"parameters":{"cryptoHashKey":"ключ"}}
+in    Patient "id":"23"
+out   Patient "meta":{"security":[@CRYTOHASH]},"id":"e893c70e291538d1e93f6b4ae14542a52750d6d5d5aed991123927d6bbec60ae"
+# A hashed reference still leads to its resource.
+rules Resource.id cryptoHash; nodesByType('Reference').reference cryptoHash
+in    Observation "contained":[{"resourceType":"Patient","id":"p1"}],"subject":{"reference":"#p1"},"performer":[{"reference":"Patient/23"},{"reference":"Patient/23/_history/2"},{"reference":"http://x.org/fhir/Patient/23/_history/2"},{"reference":"https://x.org:80/a%20$b/Patient/23"},{"reference":"#"}]
+out   Observation "meta":{"security":[@CRYTOHASH]},"contained":[{"resourceType":"Patient","id":"a10e6bee4fbeb6a7804153c25688dd4dd7b9c2a005417136026350fc33ac609f"}],"subject":{"reference":"#a10e6bee4fbeb6a7804153c25688dd4dd7b9c2a005417136026350fc33ac609f"},"performer":[{"reference":"Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"},{"reference":"Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d/_history/2"},{"reference":"http://x.org/fhir/Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d/_history/2"},{"reference":"https://x.org:80/a%20$b/Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"},{"reference":"#"}]
+in    Observation "performer":[{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"},{"reference":"urn:oid:1.2.3"},{"reference":"Patient/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"}]
+out   Observation "meta":{"security":[@CRYTOHASH]},"performer":[{"reference":"urn:uuid:24970eb3f915e516a2b5241c0d6979097a6357a13b89612c6a54b8ab5479df34"},{"reference":"urn:oid:e7ea06ca8045d63c3a4c7355a36ca96926d4664e4160542e882a0e28be422bfb"},{"reference":"Patient/a37304a0b19814e4f3dce6ef5a19d0f429877b3e314bb1859cc38b77ddf3542c"}]
+# Any other is hashed as a whole: no type, a wrong id, a search, a wrong version, no base, another scheme, a hyphen.
+in    Observation "performer":[{"reference":"Nonsense/23"},{"reference":"Patient/a_b"},{"reference":"Patient/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa"},{"reference":"Patient?identifier=5"},{"reference":"Patient/23/_history/a_b"}]
+out   Observation "meta":{"security":[@CRYTOHASH]},"performer":[{"reference":"b2426e2776a86a1fe690ea620c288b21c26bb42d1a530ea1a9937b3cd04c976e"},{"reference":"29dfddbf1d2a075f814f37a5a4de7ed0c89f5bbf0afb29efb87e03aed3372e4f"},{"reference":"8592b32f834edcff4c5ac9ffec657cef17b9c26876dd0dbbebbed706951f287c"},{"reference":"ce707adf35b1d73085d10cd7a13133655803d969df6aa9433d99107c10ea8300"},{"reference":"87b8be53cfc213daf90dea588a8764d5d676c09bdab15b9c864a5ce1ce9f8ef4"}]
+in    Observation "performer":[{"reference":"/Patient/23"},{"reference":"ftp://x.org/Patient/23"},{"reference":"http://x-y.org/fhir/Patient/23"}]
+out   Observation "meta":{"security":[@CRYTOHASH]},"performer":[{"reference":"e1593f05321ed4f2ba273951d9b68f7d2023c74ec83e17bbe6455041de0ea0fa"},{"reference":"3e172271e2119d82f8ffe4b84a929f02fbe47c72484249a45e4050815e976492"},{"reference":"ac4189d786c49584ad28fc9cfed8cd7346d9ac69e33064626ebbf73a3a326735"}]
+# With another type before, the first id would stay readable.
+in    Observation "subject":{"reference":"http://x.org/fhir/Patient/23/Observation/5"}
+out   Observation "meta":{"security":[@CRYTOHASH]},"subject":{"reference":"29884a64df737edf2ea81d41aeac1545c085be24333e49c28ea57cabc8ae1955"}
+# Each text inside an element, but no url, which must be absolute: https://hl7.org/fhir/R4/extensibility.html#Extension
+rules Observation.subject cryptoHash
+in    Observation "subject":{"reference":"Patient/23","type":"Patient","display":"Ann"}
+out   Observation "meta":{"security":[@CRYTOHASH]},"subject":{"reference":"Patient/c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d","type":"bec39219c3666e0d1edb6c5ea079d3ebe18d2b149153cd3f5933bb48f87dea5a","display":"845f706eb991097cf3049f971c3f49e18972c36312889fceb64b0521997ec3a5"}
+in    Observation "subject":{"display":"Ann","extension":[{"url":"http://example.org/x","valueString":"yes"}]}
+error INVALID_EXTENSION Observation.subject.extension[0]
+# An earlier rule can keep it.
+rules Observation.subject.extension keep; Observation.subject cryptoHash
+in    Observation "subject":{"display":"Ann","extension":[{"url":"http://example.org/x","valueString":"yes"}]}
+out   Observation "meta":{"security":[@CRYTOHASH]},"subject":{"display":"845f706eb991097cf3049f971c3f49e18972c36312889fceb64b0521997ec3a5","extension":[{"url":"http://example.org/x","valueString":"yes"}]}
+# Microsoft's tool writes a hash as a date, a number or a boolean, which isn't R4.
+rules Observation.value cryptoHash
+in    Observation "valueDateTime":"2000-01-01"
+error INVALID_PRIMITIVE Observation.value[x]: not a valid dateTime
+in    Observation "valueTime":"12:00:00"
+error INVALID_PRIMITIVE Observation.value[x]: not a valid time
+in    Observation "valueInteger":5
+error Observation.value[x]: not a valid integer
+in    Observation "valueQuantity":{"value":7.5}
+error Observation.value[x].value: not a valid decimal
+in    Observation "valueBoolean":true
+error Observation.value[x]: not a valid boolean
+# Without a value there is only metadata to hash.
+rules Patient.birthDate cryptoHash
+in    Patient "_birthDate":{"id":"23"}
+out   Patient "meta":{"security":[@CRYTOHASH]},"_birthDate":{"id":"c846593cc9ec1e3a2126c5aa321f8e1c2246f976ffd8f1b9c0fe75a1e26c985d"}
+
+# Substitute replaces a value and all inside it.
+rules Patient.name substitute {"family":"x","given":["y","z"]}
+in    Patient "name":[{"use":"official","family":"A","_family":{"id":"f"},"given":["B","C","D"]},{"text":"E"}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"family":"x","given":["y","z"]},{"family":"x","given":["y","z"]}]
+rules Patient.name.family substitute "x"
+in    Patient "name":[{"use":"official","family":"A","_family":{"id":"f"},"given":["B","C","D"]},{"text":"E"}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"use":"official","family":"x","given":["B","C","D"]},{"text":"E"}]
+rules Patient.multipleBirth substitute 1; Patient.active substitute false
+in    Patient "multipleBirthInteger":3,"active":true
+out   Patient "meta":{"security":[@SUBSTITUTED]},"multipleBirthInteger":1,"active":false
+# It keeps what an earlier rule decided, and later rules skip what it wrote.
+rules Patient.name.period.start keep; Patient.name substitute {"given":["y","z"]}
+in    Patient "name":[{"text":"A","given":["B"],"period":{"start":"2002","end":"2003"}}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"given":["y","z"],"period":{"start":"2002"}}]
+rules Patient.name.given keep; Patient.name substitute {"given":["y","z"]}
+in    Patient "name":[{"text":"A","given":["B"]}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"given":["B","z"]}]
+rules Patient.name.given keep; Patient.name substitute {"family":"x"}
+in    Patient "name":[{"text":"A","given":["B","C"]}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"family":"x","given":["B","C"]}]
+rules Patient.name.period.start keep; Patient.name.given keep; Patient.name substitute {"given":["y","z"]}
+in    Patient "name":[{"text":"A","given":["B"],"period":{"start":"2002","end":"2003"}}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"given":["B","z"],"period":{"start":"2002"}}]
+rules Patient.name substitute {"family":"x"}; Patient.name.family substitute "y"
+in    Patient "name":[{"text":"A"},{"family":"B"}]
+out   Patient "meta":{"security":[@SUBSTITUTED]},"name":[{"family":"x"},{"family":"x"}]
+# What was redacted stays away.
+rules Patient.name.family redact; Patient.name substitute {"family":"x","text":"y"}
+in    Patient "name":[{"family":"A"}]
+out   Patient "meta":{"security":[@REDACTED,@SUBSTITUTED]},"name":[{"text":"y"}]
+rules Patient.text substitute {"status":"empty","div":"<div/>"}
+in    Patient "text":{"status":"generated","div":"<div>A</div>"}
+out   Patient "meta":{"security":[@SUBSTITUTED]},"text":{"status":"empty","div":"<div/>"}
+# The replacement must fit.
+rules Patient.active substitute "x"
+in    Patient "active":true
+error Patient.active: not a valid boolean
+rules Patient.name substitute {"colour":"x"}
+in    Patient "name":[{"family":"A"}]
+error UNKNOWN_ELEMENT Patient.name[0].colour
+rules Patient.name substitute null
+in    Patient "name":[{"family":"A"}]
+error replaceWith can't have null
+rules Patient.birthDate substitute {"id":"x"}
+in    Patient "birthDate":"2000-01-01"
+error replaceWith doesn't fit birthDate
+rules Patient substitute {"active":true}
+error substitute can't replace a whole resource
+rules Observation.value.value substitute 75.50
+in    Observation "valueQuantity":{"value":1}
+error replaceWith: write 75.5 in quotes
+rules Observation.value.value substitute "75.50"
+in    Observation "valueQuantity":{"value":1}
+out   Observation "meta":{"security":[@SUBSTITUTED]},"valueQuantity":{"value":75.50}
+
+# Generalize puts an integer into a range. One without a range is removed.
+rules Patient.multipleBirth generalize {"$this>=0 and $this<20":"20","$this >= 20":"30"}
+in    Patient "multipleBirthInteger":19
+out   Patient "meta":{"security":[@GENERALIZED]},"multipleBirthInteger":20
+in    Patient "multipleBirthInteger":20
+out   Patient "meta":{"security":[@GENERALIZED]},"multipleBirthInteger":30
+in    Patient "multipleBirthInteger":-1
+out   Patient "meta":{"security":[@GENERALIZED]}
+# The first case that holds wins, in the order of the file.
+rules Patient.multipleBirth generalize {"$this>=50":"50","$this>=20":"20","$this>=0":"0"}
+in    Patient "multipleBirthInteger":60
+out   Patient "meta":{"security":[@GENERALIZED]},"multipleBirthInteger":50
+rules Patient.multipleBirth generalize {"$this<20":"20","$this<100":"100"}
+in    Patient "multipleBirthInteger":7
+out   Patient "meta":{"security":[@GENERALIZED]},"multipleBirthInteger":20
+rules Patient.multipleBirth generalize {"$this in ('a' | 'b')":"1"}
+error cases aren't supported
+rules Patient.multipleBirth generalize {"$this>1 or $this<0":"1"}
+error cases aren't supported
+rules Patient.multipleBirth generalize {"$this>1":"$this+1"}
+error cases aren't supported
+rules Patient.multipleBirth generalize []
+error cases aren't supported
+rules Patient.telecom.rank generalize {"$this>=0 and $this<20":"20"}
+in    Patient "telecom":[{"id":"a","rank":7}]
+out   Patient "meta":{"security":[@GENERALIZED]},"telecom":[{"id":"a","rank":20}]
+# A result that isn't R4: a rank is at least 1.
+rules Patient.telecom.rank generalize {"$this>0":"0"}
+in    Patient "telecom":[{"rank":1}]
+error INVALID_PRIMITIVE Patient.telecom[0].rank
+
+# If a rule can't do its work, that is an error, or leaves nothing. Text can't be compared with a number.
+rules nodesByType('HumanName').family generalize {"$this>0":"1"}
+in    Patient "id":"1","name":[{"family":"A"}]
+error generalize needs an integer, unlike name[0].family
+json  {"processingErrors":"raise","fhirPathRules":[{"path":"Patient.name","method":"generalize","cases":{"$this>0":"1"}}]}
+error generalize needs an integer
+json  {"processingErrors":"skip","fhirPathRules":[{"path":"Patient.name","method":"generalize","cases":{"$this>0":"1"}}]}
+out   Patient "meta":{"security":[@REDACTED]}
+in    Patient "id":"1"
+same  .
+# Not a rule's fault.
+in    Patient "active":1
+error INVALID_TYPE Patient.active

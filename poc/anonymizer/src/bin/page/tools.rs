@@ -1,0 +1,92 @@
+//! Runs other software, by the first command of the tools file. `docs/test-stand.md` describes it.
+
+use std::{
+    fs::{self, File},
+    io,
+    path::{Path, PathBuf},
+    process::{Command, Stdio},
+    sync::Mutex,
+    thread,
+    time::{Duration, Instant},
+};
+
+pub struct Tool {
+    pub name: String,
+    command: String,
+    /// For the files of a run, which are deleted after it. So only one runs at a time.
+    folder: Mutex<PathBuf>,
+    /// How long one may run.
+    seconds: u64,
+}
+
+impl Tool {
+    pub fn new(file: &str, port: u16, seconds: u64) -> io::Result<Tool> {
+        let text = fs::read_to_string(file)?;
+        let mut lines = text.lines().filter(|line| !line.starts_with('#'));
+        let tool = lines.find_map(|line| line.split_once('|'));
+        let (name, command) = tool.ok_or(io::Error::other(format!("no tool in {file}")))?;
+        // Not in the folder for temporary files, which others on this computer may read.
+        let folder = std::env::current_dir()?.join(format!("target/page-{port}"));
+        Ok(Tool {
+            name: name.trim().into(),
+            command: command.into(),
+            folder: Mutex::new(folder),
+            seconds,
+        })
+    }
+
+    /// What the tool makes of `input`, or what it says is wrong.
+    pub fn run(&self, rules: &str, input: &str) -> Result<String, String> {
+        let folder = self.folder.lock().map_err(|e| e.to_string())?;
+        let result = run(&self.command, &folder, rules, input, self.seconds);
+        // It can hold patient data.
+        fs::remove_dir_all(&*folder).map_err(|e| format!("delete {}: {e}", folder.display()))?;
+        result.map_err(|e| e.to_string())
+    }
+}
+
+fn run(command: &str, folder: &Path, rules: &str, input: &str, seconds: u64) -> io::Result<String> {
+    let [from, to, rules_file, log] =
+        ["in", "out", "rules.json", "log.txt"].map(|name| folder.join(name));
+    fs::create_dir_all(&from)?;
+    fs::write(from.join("input.json"), input)?;
+    fs::write(&rules_file, rules)?;
+    // Split first, so that these paths can have spaces.
+    let mut words = command.split_whitespace().map(|word| {
+        word.replace("{input}", &from.to_string_lossy())
+            .replace("{output}", &to.to_string_lossy())
+            .replace("{rules}", &rules_file.to_string_lossy())
+    });
+    let program = words.next().unwrap_or_default();
+    let mut tool = Command::new(&program);
+    // Its errors go to a file, as a full pipe would block it.
+    let tool = tool
+        .args(words)
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(File::create(&log)?);
+    let mut tool = tool
+        .spawn()
+        .map_err(|e| io::Error::other(format!("{program}: {e}")))?;
+    let start = Instant::now();
+    let status = loop {
+        if let Some(status) = tool.try_wait()? {
+            break status;
+        }
+        if start.elapsed() >= Duration::from_secs(seconds) {
+            tool.kill()?;
+            tool.wait()?;
+            let why = format!("took too long, so it was stopped after {seconds} s");
+            return Err(io::Error::other(why));
+        }
+        thread::sleep(Duration::from_millis(20));
+    };
+    match fs::read_to_string(to.join("input.json")) {
+        Ok(output) if status.success() => Ok(output),
+        _ => {
+            let log = fs::read(log)?;
+            let log = String::from_utf8_lossy(&log);
+            Err(io::Error::other(format!("{status}\n{}", log.trim())))
+        }
+    }
+}

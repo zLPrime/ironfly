@@ -1,0 +1,6 @@
+# Other software to compare the anonymizer with, in `dotnet run poc/anonymizer/tests/compare.cs`. The page shows the first.
+# Each reads the .json files of {input}, applies {rules}, and writes the results to {output} under the same names.
+# Paths start at the repository's folder, and can't have spaces. docs/test-stand.md says more.
+#
+# tool    | command
+microsoft | dotnet --roll-forward Major target/anonymizer/microsoft/Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -i {input} -o {output} -c {rules}
