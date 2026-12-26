@@ -568,8 +568,8 @@ A separate crate, `ironfly-validator` in `poc/validator/`, reports what is wrong
 ```
 
 ```text
-error pat-1 Patient.contact[0] (line 2, column 15): SHALL at least contain a contact's details or a reference to an organization
 warning dom-6 Patient (line 1, column 1): A resource should have narrative for robust management
+error pat-1 Patient.contact[0] (line 2, column 15): SHALL at least contain a contact's details or a reference to an organization
 ```
 
 ```rust
@@ -595,10 +595,11 @@ Nothing is skipped in silence: a resource without any issue gets the `informatio
 
 ### Rules
 
-R4 has 238 rules, called [invariants](https://hl7.org/fhir/R4/conformance-rules.html#constraints), such as `per-1`: a Period must not end before it starts. They are written in FHIRPath, which Ironfly doesn't have, so `rules.rs` has them in Rust.
+R4 has 239 rules, called [invariants](https://hl7.org/fhir/R4/conformance-rules.html#constraints), such as `per-1`: a Period must not end before it starts.
+`rules.txt` lists them all, generated from the official definitions like `r4.txt`. They are written in FHIRPath, which Ironfly doesn't have, so `types.rs` and `resources.rs` have 178 of them in Rust.
 
-- **Checked:** those of data types, `DomainResource` and `Bundle`, and of resources that hold data, such as `obs-6` of Observation.
-- **Not checked:** those of resources that define others, such as `sdf-1` of StructureDefinition, and `ctm-1`, which needs another server's resource. `UNCHECKED` in `rules.rs` lists them.
+- **Checked:** those of data types, `DomainResource` and `Bundle`, of resources that hold data, such as `obs-6` of Observation, and of most that define something, such as Questionnaire and ValueSet.
+- **Not checked:** those of StructureDefinition and ElementDefinition, TestScript and TestReport, and ImplementationGuide, and `ctm-1` of CareTeam. An issue `UNCHECKED_RULES` names them where they would apply.
 - **Dates** of different precision are only wrong if every reading is: `2012-03` to `2012` is fine, `2012-03` to `2012-02` isn't. Without a zone on both, only the day counts.
 - **Narrative** (`txt-1`, `txt-2`) is read as XML, and may only have the elements and attributes that [R4 allows](https://hl7.org/fhir/R4/narrative.html#xhtml).
 
