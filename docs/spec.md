@@ -497,10 +497,10 @@ Both errors are text. The library has no files, network, processes or clock: the
 |---|---|
 | `keep` | Nothing |
 | `redact` | Removes the value, or leaves the part that a parameter below allows |
-| `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago |
+| `dateShift` | Moves a date by up to 50 days, the same for a whole file, and sets its time to 0. The days come from `dateShiftKey` and the `id` of the outermost resource. A date without a day is redacted, as is one over 89 years ago. Anything but a date is an error |
 | `cryptoHash` | HMAC-SHA256 with `cryptoHashKey`: see [Hashing](#hashing) |
-| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it, except in a nested resource. A decimal needs quotes: `"75.50"`. For a whole resource it is an error |
-| `generalize` | Only for an integer: `"cases": { "$this>=0 and $this<20": "20" }`. One without a case is removed |
+| `substitute` | Puts `replaceWith` there, but keeps what an earlier rule decided inside it, except in a nested resource. A decimal needs quotes: `"75.50"`. For a whole resource it is an error, as it is if what was kept has extensions or list items inside |
+| `generalize` | Only for an integer: `"cases": { "$this>=0 and $this<20": "20" }`. The first case that holds decides. One without a case is removed |
 
 | Parameter | What `redact` leaves |
 |---|---|
@@ -508,6 +508,8 @@ Both errors are text. The library has no files, network, processes or clock: the
 | `enablePartialAgesForRedact` | An `Age` up to 89 |
 | `enablePartialZipCodesForRedact` | The first three characters of a `postalCode`, unless in `restrictedZipCodeTabulationAreas`. Every other digit becomes 0, but letters stay |
 
+- **The `id` counts as it is when the first `dateShift` rule matches** in the outermost resource, or after all rules if none does there. In Microsoft's tool, a rule that changes the `id` later can still change the days, so that dates in one file move differently.
+- **What `dateShift` can't move,** such as a name, or the `url` of an extension on a date, is left as it is by Microsoft's tool, and no later rule removes it. So here it is an error. Put a rule for extensions first.
 - **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
 - **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
 
