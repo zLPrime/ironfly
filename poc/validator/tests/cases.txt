@@ -221,7 +221,7 @@ md-1 focus[0]                    | MessageDefinition "focus":[{"code":"Patient",
 ok                               | MessageDefinition "focus":[{"code":"Patient","min":0,"max":"*"},{"code":"Patient","min":0,"max":"2"}]
 nsd-1 .                          | NamingSystem "kind":"root","uniqueId":[{"type":"uuid","value":"a"}]
 nsd-2 .                          | NamingSystem "uniqueId":[{"type":"uri","value":"a","preferred":true},{"type":"uri","value":"b","preferred":true}]
-ok                               | NamingSystem "uniqueId":[{"value":"a","preferred":true},{"value":"b","preferred":true}]
+ok                               | NamingSystem "kind":"codesystem","uniqueId":[{"value":"a","preferred":true},{"value":"b","preferred":true}]
 opd-1 parameter[0]               | OperationDefinition "parameter":[{"name":"a"}]
 opd-2 parameter[0].part[0]       | OperationDefinition "parameter":[{"name":"a","part":[{"name":"b","type":"code","searchType":"date"}]}]
 opd-3 parameter[0]               | OperationDefinition "parameter":[{"name":"a","type":"code","targetProfile":["http://example.org"]}]
