@@ -135,7 +135,7 @@ fn start(text: &str) -> Option<(Tag<'_>, &str)> {
     }
 }
 
-/// `&#169;`, `&#xA9;`, or a name that HTML 4 has, such as `&nbsp;`: R4 allows those too.
+/// `&#169;`, `&#xA9;` or `&lt;`. "There is no support for HTML entities like &nbsp;": <https://hl7.org/fhir/R4/narrative.html>
 fn has_known_entities(text: &str) -> bool {
     text.split('&').skip(1).all(|part| {
         let Some((name, _)) = part.split_once(';') else {
@@ -149,9 +149,7 @@ fn has_known_entities(text: &str) -> bool {
                 };
                 code.ok().and_then(char::from_u32).is_some()
             }
-            None => include_str!("entities.txt")
-                .split_whitespace()
-                .any(|known| known == name),
+            None => ["lt", "gt", "amp", "quot", "apos"].contains(&name),
         }
     })
 }

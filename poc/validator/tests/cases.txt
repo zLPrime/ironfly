@@ -60,7 +60,7 @@ trd-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.o
 trd-3 extension[0].value[x]      | Patient "extension":[{"url":"http://example.org/x","valueTriggerDefinition":{"type":"periodic"}}]
 
 # Narrative
-ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class='a'>A&nbsp;&#169;&lt;<br/></p><!-- c --><img src=\"#a\" alt=\"b\"/></div>"}
+ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p class='a'>A&#160;&#xA9;&lt;<br/></p><!-- c --><img src=\"#a\" alt=\"b\"/></div>"}
 ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><img src=\"#a\" alt=\"b\"/></div>"}
 ok                               | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p xmlns=\"http://www.w3.org/1999/xhtml\">a</p></div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><div xmlns=\"http://example.org\">a</div></div>"}
@@ -68,6 +68,7 @@ txt-1 text.div                   | Patient "text":{"status":"generated","div":"<
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p onclick=\"b()\">a</p></div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p>a</div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a &foo; b</div>"}
+txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a&nbsp;b</div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<div>a</div>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"<p xmlns=\"http://www.w3.org/1999/xhtml\">a</p>"}
 txt-1 text.div                   | Patient "text":{"status":"generated","div":"plain"}
