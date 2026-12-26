@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 22 is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** the [anonymizer](#anonymizer) waits for a decision on Ironfly's API. Then stage 22 is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -77,31 +77,26 @@ Codes that R4 doesn't list, such as those of LOINC and SNOMED CT, checked by a t
 
 ## Phase 7: Proofs of concept
 
-Programs that use Ironfly for a whole job, to test its API and request improvements. They are checked by the end-to-end tests of existing software.
-Each is a crate of its own in `poc/`, such as `poc/anonymizer/`, so `ironfly` keeps its only dependency. Stages 22 and 23 go there too. Their tests are downloaded, pinned and hashed, not committed.
+Programs that use Ironfly for a whole job, to test its API and request improvements. Each has a section below, with its stages.
 
-**Interactive:** each has a local web page, such as at `http://127.0.0.1:8080`. Change a rule or the input, and the result changes:
+**Ironfly's API stays as it is.** What a proof of concept misses goes under [API requests](#api-requests), also if there is a way around it. Whether Ironfly gets it is decided later. So a proof of concept ends in one of two ways:
 
-```text
-Rules                         Input                       Ironfly           Microsoft
-nodesByType('HumanName')      "name": [{                  "name": [{        "name": [{
-  redact                        "family": "Chalmers" }]     ...               ...
-```
+- **It works** with the API as it is, and meets its "Done when".
+- **It is hard to build without a change:** then it stops. Its result is its description, and the requests that explain what is missing.
 
-- **More front-ends later:** the job is a library that takes text and gives text, without files, network or processes. The command line and the web page only call it.
-  So a console interface, or a page that runs Ironfly itself as WebAssembly, needs no change to it. Neither is built in this phase.
-- **Only this computer:** the page listens on `127.0.0.1`, refuses requests from other sites, and loads nothing from the Internet, because the input may be real patient data.
+**A crate of its own** in `poc/`, so `ironfly` keeps its only dependency. The job is a library that takes text and gives text, without files, network or processes. The command line and the web page only call it.
+So more front-ends can come later, such as a console interface, or a page that runs Ironfly itself as WebAssembly. Neither is built in this phase.
 
-**Compare with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code.
+**Interactive:** each has a local web page. Change the input, and the result changes.
+It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing from the Internet, because the input may be real patient data.
+
+**Compared with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code. If that software has end-to-end tests, they are used too: downloaded, pinned and hashed, not committed.
 
 - **On the page:** the first tool's result is beside Ironfly's, with every difference.
 - **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
   A difference is settled, as with Firely and the validator.
 
-**Ironfly's API stays as it is.** What a proof of concept misses goes under [API requests](#api-requests), also if there is a way around it. Whether Ironfly gets it is decided later. So a stage ends in one of two ways:
-
-- **It works** with the API as it is, and meets its "Done when".
-- **It is hard to build without a change:** then it stops. Its result is its description, and the requests that explain what is missing.
+### Anonymizer
 
 - [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by [rules](spec.md#anonymizer), such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
   Done when what it can't follow is an error, and every test of that tool passes that has valid R4 and needs no `cryptoHash`.
@@ -111,11 +106,20 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
   Done when 26 of its 28 comparisons give the expected JSON, its 4 error tests give an error, and every other difference is settled. The inputs of the other two aren't valid R4, so `parse` must reject them.
 - [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside Microsoft's tool. The later proofs of concept use it too.
   Done when a browser shows both tools on its example, with the same hashes.
+
+**It stops at an [API request](#api-requests).** It works, but only with `remove_value` and `walk`, which were added to `src/` for it before anybody agreed to them. A trial without them showed that `walk` can be replaced, but `remove_value` is hard to.
+Decide on both before it is merged: Ironfly keeps them, or they go and the anonymizer gets the workaround or waits.
+
+### Table maker
+
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It needs the FHIRPath subset under [Later](#later), which is a phase of its own, so that is built first and not in this stage. Views with only plain paths, such as `name.family`, don't need it.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
   Done when every R4 test of SQL on FHIR passes, and the page and the test stand compare.
+
+### Research pipeline
+
 - [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21b and 22, both working.
   No existing tests cover both, so we write the expected tables. The page shows each step: patient data, anonymous data, tables.
   Compared with Microsoft's tool followed by the one of stage 22.
@@ -129,8 +133,7 @@ nodesByType('HumanName')      "name": [{                  "name": [{        "nam
 
 What the proofs of concept miss in Ironfly's API. None is agreed on: each is decided later.
 
-**The anonymizer stops here, at the first one.** It works, but only with `remove_value` and `walk`, which were added to `src/` for it before anybody agreed to them. A trial without them showed that `walk` can be replaced, but `remove_value` is hard to.
-Decide on both before the anonymizer is merged: Ironfly keeps them, or they go and the anonymizer gets the workaround or waits.
+These are from the anonymizer.
 
 - [ ] **Remove a value, but not its metadata: hard without.**
 
