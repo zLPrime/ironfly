@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the [anonymizer](#anonymizer) waits for a decision on Ironfly's API. Then stage 22 is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** the [anonymizer](#anonymizer) stays unmerged until its [API requests](#api-requests) are decided. Stage 22 is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -108,7 +108,7 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
   Done when a browser shows both tools on its example, with the same hashes.
 
 **It stops at an [API request](#api-requests).** It works, but only with `remove_value` and `walk`, which were added to `src/` for it before anybody agreed to them. A trial without them showed that `walk` can be replaced, but `remove_value` is hard to.
-Decide on both before it is merged: Ironfly keeps them, or they go and the anonymizer gets the workaround or waits.
+So it stays on its branch, in [pull request 2](https://github.com/zLPrime/ironfly/pull/2), and isn't merged until both are decided.
 
 ### Table maker
 
