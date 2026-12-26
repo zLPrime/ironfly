@@ -47,6 +47,8 @@ impl Rules {
                     Some(new) => Some((Some(new), Done::Perturbed)),
                     None => Some(redact()),
                 },
+                // It only names the extension, such as the birth time of a `birthDate`.
+                _ if is_extension_url(path) => None,
                 _ => return Err(format!("dateShift needs a date, unlike {path}")),
             },
             // Ironfly refuses a hash as a date, a number or a boolean.
@@ -105,6 +107,12 @@ impl Rules {
         };
         (rest, Done::Redacted)
     }
+}
+
+/// `birthDate.extension[0].url`
+fn is_extension_url(path: &str) -> bool {
+    path.rsplit_once("xtension[")
+        .is_some_and(|(_, rest)| rest.trim_start_matches(char::is_numeric) == "].url")
 }
 
 /// Replaces each element of `found`, but keeps what an earlier rule decided inside it.

@@ -509,7 +509,7 @@ Both errors are text. The library has no files, network, processes or clock: the
 | `enablePartialZipCodesForRedact` | The first three characters of a `postalCode`, unless in `restrictedZipCodeTabulationAreas`. Every other digit becomes 0, but letters stay |
 
 - **The `id` counts as it is when the first `dateShift` rule matches** in the outermost resource, or after all rules if none does there. In Microsoft's tool, a rule that changes the `id` later can still change the days, so that dates in one file move differently.
-- **What `dateShift` can't move,** such as a name, or the `url` of an extension on a date, is left as it is by Microsoft's tool, and no later rule removes it. So here it is an error. Put a rule for extensions first.
+- **What `dateShift` can't move,** such as a name, is an error, also in an extension on a date, except its `url`. Microsoft's tool leaves such a value readable, and no later rule removes it. For extensions, put a rule before.
 - **A key is needed** by each method that uses one. Microsoft's tool makes up a random one instead.
 - **`processingErrors`:** if a rule can't do its work, such as `generalize` on a name, `raise` gives the error and `skip` an empty resource.
 
