@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the [anonymizer](#anonymizer) stays unmerged until its [API requests](#api-requests) are decided. Stage 22 is next. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 22 is next. The [API requests](#api-requests) of the anonymizer wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -81,8 +81,8 @@ Programs that use Ironfly for a whole job, to test its API and request improveme
 
 **Ironfly's API stays as it is.** What a proof of concept misses goes under [API requests](#api-requests), also if there is a way around it. Whether Ironfly gets it is decided later. So a proof of concept ends in one of two ways:
 
-- **It works** with the API as it is, and meets its "Done when".
-- **It is hard to build without a change:** then it stops. Its result is its description, and the requests that explain what is missing.
+- **It works** with the API as it is. It works around what is missing, or if that is too complicated, does less and documents the gap.
+- **Too little would be left:** then it stops. Its result is its description, and the requests that explain what is missing.
 
 **A crate of its own** in `poc/`, so `ironfly` keeps its only dependency. The job is a library that takes text and gives text, without files, network or processes. The command line and the web page only call it.
 So more front-ends can come later, such as a console interface, or a page that runs Ironfly itself as WebAssembly. Neither is built in this phase.
@@ -107,8 +107,7 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 - [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside Microsoft's tool. The later proofs of concept use it too.
   Done when a browser shows both tools on its example, with the same hashes.
 
-**It stops at an [API request](#api-requests).** It works, but only with `remove_value` and `walk`, which were added to `src/` for it before anybody agreed to them. A trial without them showed that `walk` can be replaced, but `remove_value` is hard to.
-So it stays on its branch, in [pull request 2](https://github.com/zLPrime/ironfly/pull/2), and isn't merged until both are decided.
+**Without what Ironfly's API misses:** it finds the paths of elements [itself](#api-requests), and can't remove a value but keep the extension on it, so that is an error.
 
 ### Table maker
 
@@ -135,26 +134,25 @@ What the proofs of concept miss in Ironfly's API. None is agreed on: each is dec
 
 These are from the anonymizer.
 
-- [ ] **Remove a value, but not its metadata: hard without.**
+- [ ] **Remove a value, but not its metadata: left out.**
 
   ```rust
   patient.remove_value("birthDate")?;   // "birthDate": "1974-12-25", "_birthDate": {"id": "a"}   ->   "_birthDate": {"id": "a"}
   ```
 
   For `redact`, when an earlier rule keeps an extension on the value, such as the time of birth on a `birthDate`. `remove` takes both, and `set` with an `Object` keeps the value.
-  - **Taking the metadata out and putting it back doesn't work:** no call turns an `Element` into an `Input`. If the value is the only one in its parent, `remove` is an `EMPTY_ELEMENT`. An item of a list can't go back to its place, as `add` puts it last.
-  - **So the anonymizer must copy what is around the value,** element by element, into an `Object`. That can't hold both a value and its metadata, so the metadata inside is set afterwards.
-  - **Tried twice, with the right results,** but in 84 lines, and 17 s instead of 0.2 for 1,500 names with an extension on each. Copying the whole resource once avoids that, but takes 91 lines, repeats R4's rules on empty elements and extensions, and writes text differently that no rule names, such as `<` for `\u003c`.
-- [ ] **Every element with its path: awkward without.**
+  - **Without it,** the anonymizer refuses such rules. Microsoft's own tests and sample rules have none.
+  - **A way around it is too complicated:** no call turns an `Element` into an `Input`, so everything around the value has to be copied into an `Object`, element by element. Two trials gave the right results, but one took 84 lines and 17 s instead of 0.2 for 1,500 names with an extension on each. The other took 91 lines, and repeats R4's rules on empty elements and extensions.
+- [ ] **Every element with its path: worked around.**
 
   ```rust
   for (path, element) in patient.walk() { .. }   // name[0].given[1]
   ```
 
   For each rule: `nodesByType('HumanName')` finds elements at any depth, and `set` and `remove` need their paths. `children()` reaches them all, but doesn't tell whether an element repeats, so whether its path is `name[0]` or `name`.
-  - **Without it,** 47 lines ask an empty resource, where `remove("name[0]")` gives `false`, but `remove("birthDate[0]")` an error. It works. With both workarounds, a Bundle of 5,000 Patients takes 2.9 s instead of 1.3.
+  - **Without it,** 50 lines in `poc/anonymizer/src/walk.rs` ask an empty resource, where `remove("name[0]")` gives `false`, but `remove("birthDate[0]")` an error. A Bundle of 5,000 Patients takes 2.8 s instead of 1.2.
   - **Less would do:** with only `Element::repeats()`, the caller's own walk is short.
-- [ ] **Whether R4 has a type: awkward without.**
+- [ ] **Whether R4 has a type: worked around.**
 
   ```rust
   Element::is_type_name("date")   // true, but false for "Date"
@@ -162,7 +160,7 @@ These are from the anonymizer.
 
   To refuse `nodesByType('Date')`, which would match nothing and leave the dates readable.
   - **Without it,** 15 lines in `poc/anonymizer/src/rules.rs` read `meta/r4.txt`, which isn't part of the API. Software outside this repository can't: it needs its own list of R4's types.
-- [ ] **A value from JSON text: easy without.**
+- [ ] **A value from JSON text: worked around.**
 
   ```rust
   patient.set("address[0]", Input::from_json(r#"{"city": "x"}"#)?)?;
@@ -170,14 +168,14 @@ These are from the anonymizer.
 
   For the `replaceWith` of `substitute`.
   - **Without it,** 24 lines in `rules.rs` turn a `serde_json::Value` into an `Input`. That loses the last zero of `75.50`, so a decimal needs quotes.
-- [ ] **An element's name in JSON: easy without.**
+- [ ] **An element's name in JSON: worked around.**
 
   ```rust
   element.json_name()   // valueQuantity, where name() is value[x]
   ```
 
   For a rule such as `Observation.valueQuantity`.
-  - **Without it,** 7 lines in `path.rs` compare `value` and `type_name()`.
+  - **Without it,** 7 lines in `path.rs` compare `value` and `type_name()`. `walk.rs` builds the name.
 
 ## Later
 
