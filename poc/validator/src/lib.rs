@@ -18,6 +18,7 @@ mod issue;
 mod place;
 mod resources;
 mod rules;
+mod terminology;
 mod tree;
 mod types;
 #[path = "../../anonymizer/src/walk.rs"]
@@ -26,13 +27,10 @@ mod walk;
 mod xhtml;
 
 pub use issue::{Issue, Severity, outcome};
+pub use terminology::{Answers, Request, requests};
 
-use ironfly::{Answer, Question};
-use std::collections::{BTreeMap, HashMap};
-
-/// What a terminology server says about codes R4 doesn't list. Without any, those codes are counted, not checked.
-#[derive(Debug, Default)]
-pub struct Answers(HashMap<Question, Answer>);
+use ironfly::Answer;
+use std::collections::BTreeMap;
 
 /// Everything wrong with it, in the order of the JSON, and what it couldn't check. Never empty.
 pub fn validate(json: &str, answers: &Answers) -> Vec<Issue> {
