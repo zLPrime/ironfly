@@ -1,0 +1,336 @@
+# in      a resource: its type, then its fields
+# path => what it finds in the resource above, with | between the items, or `nothing`:
+#         string:Peter    a primitive element and its text; `string:` has only metadata
+#         HumanName       any other element, and Patient a resource
+#         'Peter', true   computed
+# path => ERROR at message, where `at` counts from 0 and the message is only a part of it
+
+in Patient "id":"p1","active":true,"gender":"male","birthDate":"1974-12-25","name":[{"use":"official","family":"Chalmers","given":["Peter","James"]},{"use":"usual","given":["Jim"]}],"deceasedBoolean":false,"multipleBirthInteger":2,"contact":[{"name":{"family":"du Marché"},"gender":"female"}],"text":{"status":"empty","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">x</div>"}
+
+# Names. Several items, one, and none.
+name.given => string:Peter | string:James | string:Jim
+name.family => string:Chalmers
+name.prefix => nothing
+photo.url => nothing
+name => HumanName | HumanName
+id => string:p1
+contact.name.family => string:du Marché
+deceased => boolean:false
+  name . given	=> string:Peter | string:James | string:Jim
+`name`.`given` => string:Peter | string:James | string:Jim
+name.nmae => ERROR 5 R4 has no element nmae
+nmae => ERROR 0 R4 has no element nmae
+name.given1 => ERROR 5 R4 has no element given1
+name.Given => ERROR 5 R4 has no element Given
+# R4 has a deceased[x] and a value[x], but JSON's names for them aren't FHIRPath's.
+deceasedBoolean => ERROR 0 R4 has no element deceasedBoolean
+# A name that R4 has, but not there. An exact check would need the type of each step.
+birthDate.family => nothing
+name.deceased => nothing
+
+# The type of the resource, or one it is based on. https://hl7.org/fhir/R4/fhirpath.html#polymorphism
+Patient => Patient
+Patient.name.family => string:Chalmers
+DomainResource.id => string:p1
+Resource.id => string:p1
+Encounter.status => ERROR 0 needs type Encounter
+Element.id => ERROR 0 needs type Element
+name.where(HumanName.use = 'usual').given => string:Jim
+name.where(Patient.active) => ERROR 11 needs type Patient
+Pateint.name => ERROR 0 R4 has no type Pateint
+name.Patient => ERROR 5 R4 has no element Patient
+
+# Only names that are also operators need backticks. https://hl7.org/fhirpath/N1/#keywords
+text.`div` => xhtml:<div xmlns="http://www.w3.org/1999/xhtml">x</div>
+text.div => ERROR 5 div
+text.and => ERROR 5 and
+
+# Items, counted from 0.
+name[0].family => string:Chalmers
+name[1].given => string:Jim
+name[2] => nothing
+photo[0] => nothing
+name.given[2] => string:Jim
+name[0].given[1] => string:James
+Patient.name[1].use => code:usual
+name[ 1 ].use => code:usual
+# multipleBirth is 2.
+name.given[multipleBirth] => string:Jim
+name[photo.size] => nothing
+name[id] => ERROR 4 not a number
+name[name.given] => ERROR 4 one item, not 3
+name[-1] => ERROR 5 -
+name[1.5] => ERROR 5 1.5
+name[2147483648] => ERROR 5 2147483648
+name[] => ERROR 5 ]
+name[0 => ERROR 6 end
+
+$this => Patient
+$this.id => string:p1
+$this.name[1].given => string:Jim
+$index => ERROR 0 $index
+$total => ERROR 0 $total
+
+# where: several, one, none.
+name.where(true) => HumanName | HumanName
+name.where(use = 'official').given => string:Peter | string:James
+name.where(use = 'old') => nothing
+photo.where(url = 'x') => nothing
+name.where(false) => nothing
+name.given.where($this = 'Jim') => string:Jim
+where(active).id => string:p1
+where(name.exists()).id => string:p1
+contact.where(name.where(family = 'du Marché').exists()).gender => code:female
+# Without a family, nothing is compared, so the second name is left out.
+name.where(family = 'Chalmers').use => code:official
+name.where(family != 'x').use => code:official
+name.where(family) => ERROR 5 not a boolean
+name.where(given = 'Jim').use => code:usual
+name.where('true') => ERROR 5 not a boolean
+name.given.where(true and $this) => string:Peter | string:James | string:Jim
+$this.where(name.use) => ERROR 6 not a boolean
+name.where() => ERROR 5 where takes 1 argument, not 0
+name.where(true, false) => ERROR 5 where takes 1 argument, not 2
+
+name.exists() => true
+name.family.exists() => true
+photo.exists() => false
+exists() => true
+name.exists(use = 'usual') => true
+name.exists(use = 'old') => false
+photo.exists(url = 'x') => false
+name.exists(use) => ERROR 5 not a boolean
+name.empty() => false
+photo.empty() => true
+name.where(use = 'old').empty() => true
+name.empty(1) => ERROR 5 empty takes no argument
+
+name.first().use => code:official
+name.given.first() => string:Peter
+name.family.first() => string:Chalmers
+photo.first() => nothing
+name.first(1) => ERROR 5 first takes no argument
+
+active.not() => false
+deceased.not() => true
+photo.not() => nothing
+(gender = 'male').not() => false
+name.not() => ERROR 5 one item, not 2
+# One item that isn't a boolean counts as true. https://hl7.org/fhirpath/N1/#singleton-evaluation-of-collections
+gender.not() => false
+
+name.given.join(',') => 'Peter,James,Jim'
+name.given.join('') => 'PeterJamesJim'
+name.given.join() => 'PeterJamesJim'
+name.family.join(', ') => 'Chalmers'
+name.prefix.join(',') => nothing
+name.given.join(gender) => 'PetermaleJamesmaleJim'
+name.given.join(photo.url) => nothing
+name.join(',') => ERROR 5 HumanName
+active.join() => ERROR 7 boolean
+name.given.join(active) => ERROR 11 not a text
+name.given.join(name.use) => ERROR 11 one item, not 2
+name.given.join(',', ',') => ERROR 11 join takes 0 or 1 arguments, not 2
+
+# Values.
+'A' => 'A'
+'' => ''
+true => true
+false => false
+('A') => 'A'
+'it\'s \\ \/ \"\`' => 'it's \ / "`'
+'\u0041\u00e9é' => 'Aéé'
+'\uD83D\uDE00' => '😀'
+# A stray \ is dropped. https://hl7.org/fhirpath/N1/#string
+'\p' => 'p'
+# HL7's tests have an error for this one, though the text of the specification gives u+041.
+'\u+041' => ERROR 0 \u
+'\uD83D' => ERROR 0 \u
+'A => ERROR 0 '
+`name => ERROR 0 `
+1 => ERROR 0 1
+0.5 => ERROR 0 0.5
+
+# = and !=: true, false and nothing.
+gender = 'male' => true
+gender = 'Male' => false
+gender != 'male' => false
+gender != 'female' => true
+'A'='A' => true
+photo.url = 'x' => nothing
+photo.url != 'x' => nothing
+photo = photo => nothing
+name.family = contact.name.family => false
+active = true => true
+active != true => false
+active = deceased => false
+# Of another type: not equal.
+active = 'true' => false
+active != 'true' => true
+name[0] = 'Peter' => false
+# As many on each side, in order. https://hl7.org/fhirpath/N1/#equals
+name.given = name.given => true
+name.given != name.given => false
+name.given = 'Peter' => false
+name.given != 'Peter' => true
+name.use = name.given => false
+name.given = 'Jim' = false => true
+name[0] = name[0] => ERROR 8 HumanName
+$this = $this => ERROR 6 Patient
+birthDate = '1974-12-25' => ERROR 10 date
+multipleBirth = multipleBirth => ERROR 14 integer
+name.exists() = true => true
+
+# and, or: https://hl7.org/fhirpath/N1/#boolean-logic
+true and true => true
+true and false => false
+false and true => false
+false and false => false
+true or true => true
+true or false => true
+false or true => true
+false or false => false
+true and photo => nothing
+photo and true => nothing
+false and photo => false
+photo and false => false
+photo and photo => nothing
+true or photo => true
+photo or true => true
+false or photo => nothing
+photo or false => nothing
+photo or photo => nothing
+gender and name.family => true
+name.given and true => ERROR 11 one item, not 3
+false and name.given => ERROR 6 one item, not 3
+# and before or, and = before both.
+true or true and false => true
+(true or true) and false => false
+false = true and false => false
+false = (true and false) => true
+gender = 'male' and deceased = false => true
+gender = 'x' or deceased = false => true
+true and true and false => false
+name.where(use = 'old' or use = 'usual' and given = 'Jim').given => string:Jim
+
+# ofType: the type itself, or one based on it. https://hl7.org/fhir/R4/fhirpath.html#functions
+deceased.ofType(boolean) => boolean:false
+deceased.ofType(dateTime) => nothing
+photo.ofType(Attachment) => nothing
+name.ofType(HumanName).given => string:Peter | string:James | string:Jim
+ofType(Patient).id => string:p1
+gender.ofType(code) => code:male
+gender.ofType(string) => nothing
+deceased.ofType(bool) => ERROR 16 R4 has no type bool
+gender.ofType(string1) => ERROR 14 R4 has no type string1
+ofType(DomainResource) => ERROR 7 DomainResource is abstract
+ofType('Patient') => ERROR 7 a type
+ofType() => ERROR 7 a type
+ofType(System.String) => ERROR 7 R4 has no type System
+
+# What a primitive holds, without its metadata.
+gender.value => 'male'
+active.value => true
+multipleBirth.value => 2
+name.given.value => 'Peter' | 'James' | 'Jim'
+birthDate.value => ERROR 10 date
+
+# What isn't supported is an error, never nothing.
+name.trace('x') => ERROR 5 trace isn't supported
+trace() => ERROR 0 trace isn't supported
+name.count() => ERROR 5 count isn't supported
+name | contact => ERROR 5 |
+gender ~ 'male' => ERROR 7 ~
+gender is code => ERROR 7 is
+multipleBirth > 1 => ERROR 14 >
+multipleBirth + 1 => ERROR 14 +
+true xor false => ERROR 5 xor
+{} => ERROR 0 {
+name // comment => ERROR 5 /
+@2012 => ERROR 0 @
+@@ => ERROR 0 @
+name. => ERROR 5 end
+.name => ERROR 0 .
+name..given => ERROR 5 .
+name given => ERROR 5 given
+name.'given' => ERROR 5 'given'
+name.true => ERROR 5 true
+(name => ERROR 5 end
+name) => ERROR 4 )
+name.exists( => ERROR 12 end
+true and => ERROR 8 end
+= true => ERROR 0 =
+name ! given => ERROR 5 !
+é => ERROR 0 é
+%name_use => ERROR 0 name_use
+%'a b' => ERROR 0 a b
+% => ERROR 1 end
+name.where(nmae = 'x') => ERROR 11 R4 has no element nmae
+
+# A null in `given` is an item, but where a value is needed, it counts as nothing.
+in Patient "active":null,"_active":{"extension":[{"url":"http://example.org/why","valueCode":"unknown"}]},"name":[{"given":[null,"Jim"],"_given":[{"id":"a"},null]}]
+name.given => string: | string:Jim
+name.given.id => string:a
+name.given.exists() => true
+name.given.first().exists() => true
+name.given.first() = 'x' => nothing
+name.given.join(',') => 'Jim'
+name.given.first().join() => nothing
+name.given.value => 'Jim'
+active.exists() => true
+active = true => nothing
+active and true => nothing
+active or true => true
+active.not() => nothing
+where(active) => nothing
+name.given = 'Jim' => true
+active.extension('http://example.org/why').value => code:unknown
+
+in Observation "status":"final","valueQuantity":{"value":75.50,"unit":"kg"},"component":[{"valueString":"x"},{"valueQuantity":{"unit":"cm"}}],"extension":[{"url":"http://example.org/a","valueAge":{"value":3,"unit":"a"}},{"url":"http://example.org/b","valueBoolean":true},{"url":"http://example.org/b","valueBoolean":false},{"url":"http://example.org/c","extension":[{"url":"d","valueString":"y"}]}]
+value => Quantity
+value.unit => string:kg
+value.ofType(Quantity).value => decimal:75.50
+value.ofType(string) => nothing
+component.value => string:x | Quantity
+component.value.unit => string:cm
+component.value.ofType(Quantity).unit => string:cm
+# Only Device.property has an element of this name, so R4's names alone don't tell.
+valueQuantity.unit => ERROR 0 value.ofType(Quantity)
+Observation.valueQuantity.unit => ERROR 12 value.ofType(Quantity)
+component.valueQuantity.unit => ERROR 10 value.ofType(Quantity)
+value = value => ERROR 6 Quantity
+value.value = value.value => ERROR 12 decimal
+# An Age is a Quantity.
+extension('http://example.org/a').value.ofType(Quantity).unit => string:a
+extension('http://example.org/a').value.ofType(Age).unit => string:a
+value.ofType(Age) => nothing
+extension('http://example.org/b').value => boolean:true | boolean:false
+extension('http://example.org/c').extension('d').value => string:y
+extension('http://example.org/B') => nothing
+extension('') => nothing
+extension(subject.reference) => nothing
+status.extension('http://example.org/a') => nothing
+component.extension('http://example.org/a') => nothing
+extension.url => uri:http://example.org/a | uri:http://example.org/b | uri:http://example.org/b | uri:http://example.org/c
+extension => Extension | Extension | Extension | Extension
+extension(true) => ERROR 0 not a text
+extension(component) => ERROR 0 one item, not 2
+extension() => ERROR 0 extension takes 1 argument, not 0
+
+# Nested resources.
+in Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p1","name":[{"family":"A"}]}},{"fullUrl":"urn:uuid:1"},{"resource":{"resourceType":"Observation","id":"o1","status":"final","code":{"text":"x"},"contained":[{"resourceType":"Patient","id":"p2"}]}}]
+entry.resource => Patient | Observation
+entry.resource.id => string:p1 | string:o1
+entry.resource.name.family => string:A
+entry.resource.ofType(Patient).id => string:p1
+entry.resource.ofType(Group) => nothing
+entry.resource.contained => Patient
+entry.resource.contained.id => string:p2
+entry.resource.where(Patient.id = 'p1') => ERROR 21 needs type Patient
+entry.resource.contained.where(Patient.id = 'p2') => Patient
+Bundle.type => code:collection
+DomainResource.type => ERROR 0 needs type DomainResource
+ValueSet.expansion => ERROR 0 needs type ValueSet
+expansion.contains.contains => nothing
+entry.resource.is => ERROR 15 R4 has no element is
+entry.resource.contained.`contained`.as => ERROR 37 R4 has no element as

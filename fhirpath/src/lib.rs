@@ -1,0 +1,165 @@
+//! Finds elements of a FHIR resource with a [FHIRPath](https://hl7.org/fhirpath/N1/), such as `name.given.first()`.
+//! `docs/spec.md` lists what it supports.
+
+use ironfly::{Element, Resource};
+use std::{borrow::Cow, collections::HashMap, fmt, ops::RangeInclusive};
+
+/// A path that was read, to evaluate on any number of resources.
+#[derive(Debug)]
+pub struct Path {}
+
+impl Path {
+    /// Fails if it isn't a FHIRPath, or needs something that isn't supported.
+    pub fn new(text: &str) -> Result<Path, Error> {
+        Path::new_with(text, &Context::new())
+    }
+
+    /// Like [`Path::new`], but the path can use the constants and functions of `context`.
+    pub fn new_with(_text: &str, _context: &Context) -> Result<Path, Error> {
+        Ok(Path {})
+    }
+
+    /// Finds the items, in order. `on` is a `&Resource`, an `&Element`, or what another path found.
+    pub fn evaluate<'a>(&self, on: impl Into<Item<'a>>) -> Result<Vec<Item<'a>>, Error> {
+        self.evaluate_with(on, &Context::new())
+    }
+
+    /// Like [`Path::evaluate`], for a path of [`Path::new_with`]. The constants may have other values by now.
+    pub fn evaluate_with<'a>(
+        &self,
+        _on: impl Into<Item<'a>>,
+        _context: &Context,
+    ) -> Result<Vec<Item<'a>>, Error> {
+        Err(Error {
+            at: usize::MAX,
+            message: "not built yet".into(),
+        })
+    }
+}
+
+/// One item of a result: found in the resource, or computed.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum Item<'a> {
+    /// The resource itself, or one inside another, as in `contained`.
+    Resource(&'a Resource),
+    /// Such as a `given` name, with its extensions.
+    Element(&'a Element),
+    /// Such as that of `name.exists()`.
+    Boolean(bool),
+    /// Such as a constant for the number of a row.
+    Integer(i32),
+    /// Such as `'A'`, or that of `name.given.join(' ')`.
+    String(String),
+}
+
+impl Item<'_> {
+    /// The value of a primitive, like [`Element::text`], or a computed one: `true`, `1`, `A`.
+    pub fn text(&self) -> Option<Cow<'_, str>> {
+        match self {
+            Item::Resource(_) => None,
+            Item::Element(element) => element.text(),
+            Item::Boolean(value) => Some(value.to_string().into()),
+            Item::Integer(value) => Some(value.to_string().into()),
+            Item::String(value) => Some(value.into()),
+        }
+    }
+
+    /// A computed boolean, or that of an element such as `active`.
+    pub fn as_bool(&self) -> Option<bool> {
+        match self {
+            Item::Element(element) => element.as_bool(),
+            Item::Boolean(value) => Some(*value),
+            _ => None,
+        }
+    }
+}
+
+impl<'a> From<&'a Resource> for Item<'a> {
+    fn from(resource: &'a Resource) -> Self {
+        Item::Resource(resource)
+    }
+}
+
+impl<'a> From<&'a Element> for Item<'a> {
+    fn from(element: &'a Element) -> Self {
+        match element.resource() {
+            Some(resource) => Item::Resource(resource),
+            None => Item::Element(element),
+        }
+    }
+}
+
+impl From<bool> for Item<'_> {
+    fn from(value: bool) -> Self {
+        Item::Boolean(value)
+    }
+}
+
+impl From<i32> for Item<'_> {
+    fn from(value: i32) -> Self {
+        Item::Integer(value)
+    }
+}
+
+impl From<&str> for Item<'_> {
+    fn from(value: &str) -> Self {
+        Item::String(value.into())
+    }
+}
+
+impl From<String> for Item<'_> {
+    fn from(value: String) -> Self {
+        Item::String(value)
+    }
+}
+
+type Function = dyn for<'a> Fn(&[Item<'a>], &[&str]) -> Result<Vec<Item<'a>>, String>;
+
+/// Constants and functions that paths can use.
+#[derive(Default)]
+pub struct Context {
+    constants: HashMap<String, Item<'static>>,
+    functions: HashMap<String, (RangeInclusive<usize>, Box<Function>)>,
+}
+
+impl Context {
+    /// Without any.
+    pub fn new() -> Context {
+        Context::default()
+    }
+
+    /// Adds `%name`, or gives it another value.
+    pub fn constant(&mut self, name: &str, value: impl Into<Item<'static>>) {
+        self.constants.insert(name.into(), value.into());
+    }
+
+    /// Adds `name()`, also instead of FHIRPath's own. It gets the items before its dot,
+    /// and as many `arguments` as this allows: each a type such as `Patient`, or a text such as `'x'`.
+    pub fn function(
+        &mut self,
+        name: &str,
+        arguments: RangeInclusive<usize>,
+        function: impl for<'a> Fn(&[Item<'a>], &[&str]) -> Result<Vec<Item<'a>>, String> + 'static,
+    ) {
+        self.functions
+            .insert(name.into(), (arguments, Box::new(function)));
+    }
+}
+
+/// What is wrong with a path. It prints as `5: trace isn't supported`.
+#[derive(Debug)]
+pub struct Error {
+    /// The byte in the path where the problem is, from 0.
+    pub at: usize,
+    /// The reason, for people.
+    pub message: String,
+}
+
+impl fmt::Display for Error {
+    fn fmt(&self, f: &mut fmt::Formatter) -> fmt::Result {
+        write!(f, "{}: {}", self.at, self.message)
+    }
+}
+
+impl std::error::Error for Error {}

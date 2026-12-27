@@ -71,6 +71,13 @@ dependencies = [
 ]
 
 [[package]]
+name = "ironfly-fhirpath"
+version = "0.1.0"
+dependencies = [
+ "ironfly",
+]
+
+[[package]]
 name = "ironfly-typed"
 version = "0.1.0"
 dependencies = [

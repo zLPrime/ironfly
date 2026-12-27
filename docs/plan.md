@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 25: its [API](spec.md#fhirpath) waits for the review. Then 26 to 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 25, then 26 to 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -167,8 +167,8 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 - [ ] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
   Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
   - [x] The draft of the [API](spec.md#fhirpath)
-  - [ ] Its review
-  - [ ] The crate, and a case for each part, all failing
+  - [x] Its review
+  - [x] The crate, and a case for each part, all failing
   - [ ] `Path::new`: reads a path, or tells what is wrong and where
   - [ ] `evaluate`: names, `[0]`, `where` and the other functions that find elements
   - [ ] `=`, `!=`, `and`, `or`, `not`, `join`

@@ -447,7 +447,7 @@ The seven primitive classes, `New`, `Edit` and `Many` are written by hand. `carg
 
 ## FHIRPath
 
-A draft for stage 25, not built yet. A separate, optional crate, `ironfly-fhirpath` in `fhirpath/`, that finds elements of a resource with a [FHIRPath](https://hl7.org/fhirpath/N1/).
+A separate, optional crate, `ironfly-fhirpath` in `fhirpath/`, that finds elements of a resource with a [FHIRPath](https://hl7.org/fhirpath/N1/).
 
 ```rust
 let path = Path::new("name.where(use = 'official').given")?;
