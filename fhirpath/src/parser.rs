@@ -55,10 +55,14 @@ pub enum Operator {
     LessOrEqual,
     Greater,
     GreaterOrEqual,
+    Add,
+    Subtract,
+    Multiply,
+    Divide,
 }
 
 /// The weakest first.
-const RANKS: [&[(&str, Operator)]; 4] = [
+const RANKS: [&[(&str, Operator)]; 6] = [
     &[("or", Operator::Or)],
     &[("and", Operator::And)],
     &[("=", Operator::Equal), ("!=", Operator::NotEqual)],
@@ -68,6 +72,8 @@ const RANKS: [&[(&str, Operator)]; 4] = [
         (">", Operator::Greater),
         (">=", Operator::GreaterOrEqual),
     ],
+    &[("+", Operator::Add), ("-", Operator::Subtract)],
+    &[("*", Operator::Multiply), ("/", Operator::Divide)],
 ];
 
 /// Names only in backticks: <https://hl7.org/fhirpath/N1/#keywords>.

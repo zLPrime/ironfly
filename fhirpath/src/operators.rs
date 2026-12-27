@@ -3,7 +3,7 @@
 use crate::{
     Error, Item, error,
     evaluate::{one, single, type_name, value},
-    number::Number,
+    number::{Number, calculate},
     parser::Operator,
     r4,
 };
@@ -29,6 +29,12 @@ pub fn operate<'a>(
         Operator::LessOrEqual => ordered(Ordering::is_le),
         Operator::Greater => ordered(Ordering::is_gt),
         Operator::GreaterOrEqual => ordered(Ordering::is_ge),
+        Operator::Add | Operator::Subtract | Operator::Multiply | Operator::Divide => {
+            return Ok(match (one(left, at)?, one(right, at)?) {
+                (Some(a), Some(b)) => math(&a, operator, &b, at)?,
+                _ => None,
+            });
+        }
         // For `and`, false decides whatever the other side is. For `or`, true does.
         Operator::And => either(false, left, right, at),
         Operator::Or => either(true, left, right, at),
@@ -103,6 +109,27 @@ fn order(a: &Item, b: &Item, at: usize) -> Result<Option<Ordering>, Error> {
         }
         _ => {
             let message = format!("can't compare {} with {}", type_name(a), type_name(b));
+            return Err(error(at, message));
+        }
+    })
+}
+
+/// `None` if the result is too large: <https://hl7.org/fhirpath/N1/#math-2>.
+fn math<'a>(a: &Item, operator: Operator, b: &Item, at: usize) -> Result<Option<Item<'a>>, Error> {
+    Ok(match (a, operator, b) {
+        (Item::String(a), Operator::Add, Item::String(b)) => Some(Item::String(format!("{a}{b}"))),
+        (Item::Integer(a), Operator::Add, Item::Integer(b)) => a.checked_add(*b).map(Item::Integer),
+        (Item::Integer(a), Operator::Subtract, Item::Integer(b)) => {
+            a.checked_sub(*b).map(Item::Integer)
+        }
+        (Item::Integer(a), Operator::Multiply, Item::Integer(b)) => {
+            a.checked_mul(*b).map(Item::Integer)
+        }
+        (Item::Integer(_) | Item::Decimal(_), _, Item::Integer(_) | Item::Decimal(_)) => {
+            calculate(&number(a, at)?, operator, &number(b, at)?).map(Item::Decimal)
+        }
+        _ => {
+            let message = format!("can't calculate {} and {}", type_name(a), type_name(b));
             return Err(error(at, message));
         }
     })
