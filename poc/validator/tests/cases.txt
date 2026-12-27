@@ -21,6 +21,7 @@ qty-3 value[x]                   | Observation "valueQuantity":{"value":5,"code"
 drt-1 length, qty-3 length       | Encounter "length":{"value":5,"code":"min"}
 rng-2 value[x]                   | Observation "valueRange":{"low":{"value":5},"high":{"value":4.5}}
 ok                               | Observation "valueRange":{"low":{"value":5,"unit":"g"},"high":{"value":4,"unit":"kg"}}
+rng-2 value[x]                   | Observation "valueRange":{"low":{"value":9,"unit":"mg","system":"http://unitsofmeasure.org","code":"mg"},"high":{"value":7,"system":"http://unitsofmeasure.org","code":"mg"}}
 ok                               | Observation "valueRange":{"low":{"value":5},"high":{"value":5.0}}
 sqty-1 value[x].low              | Observation "valueRange":{"low":{"value":5,"comparator":"<"},"high":{"value":7}}
 ok                               | Observation "valueQuantity":{"value":5,"comparator":"<"}

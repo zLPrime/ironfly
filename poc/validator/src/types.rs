@@ -34,7 +34,9 @@ pub fn holds(key: &str, place: &Place) -> Option<bool> {
             let is_same =
                 |name: &str| n.text(&format!("low.{name}")) == n.text(&format!("high.{name}"));
             let (low, high) = (number("low.value"), number("high.value"));
-            let is_comparable = is_same("system") && is_same("code") && is_same("unit");
+            // `unit` is only for people, so it counts only without a code.
+            let is_same_unit = n.has("low.code") || is_same("unit");
+            let is_comparable = is_same("system") && is_same("code") && is_same_unit;
             !is_comparable || low.zip(high).is_none_or(|(low, high)| low <= high)
         }
         "rat-1" => {
