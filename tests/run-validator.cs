@@ -1,4 +1,4 @@
-// What `tests/validator.cs`, `poc/validator/hl7.cs` and others share: running the HL7 validator.
+// What `tests/validator.cs`, `tests/synthea.cs` and `tests/mutations.cs` share: running the HL7 validator.
 // Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
 // else the one on your PATH.
 
@@ -42,11 +42,7 @@ static class Validator
 
     /// The errors in each of the files, or null if the validator can't run. Says why, and how far it is.
     /// With a terminology `server`, also its warnings that the server doesn't know a code system, as `UNKNOWN_CODESYSTEM`.
-    public static Dictionary<string, List<Issue>>? Run(string folder, List<string> files, string? java, string? server = null) =>
-        Outcomes(folder, files, java, server)?.ToDictionary(o => o.Key, o => Errors(o.Value, server));
-
-    /// The same, as the OperationOutcomes it writes, with its warnings and advice.
-    public static Dictionary<string, JsonElement>? Outcomes(string folder, List<string> files, string? java, string? server = null)
+    public static Dictionary<string, List<Issue>>? Run(string folder, List<string> files, string? java, string? server = null)
     {
         var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
         if (!File.Exists(jar) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(jar))) != Sha256)
@@ -67,18 +63,18 @@ static class Validator
         }
 
         // In parts of up to 40 MB, because large files fill the memory.
-        var outcomes = new Dictionary<string, JsonElement>();
+        var errors = new Dictionary<string, List<Issue>>();
         var size = 0L;
         var parts = files.GroupBy(file => (size += new FileInfo(Path.Combine(folder, file)).Length) / 40_000_000);
         foreach (var part in parts.SelectMany(part => part.Chunk(1000)))
         {
-            if (part.Length < files.Count) Console.Error.WriteLine($"{outcomes.Count} of {files.Count} files validated");
-            if (!Validate(java, jar, folder, part, outcomes, server)) return null;
+            if (part.Length < files.Count) Console.Error.WriteLine($"{errors.Count} of {files.Count} files validated");
+            if (!Validate(java, jar, folder, part, errors, server)) return null;
         }
-        return outcomes;
+        return errors;
     }
 
-    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, JsonElement> found, string? server)
+    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors, string? server)
     {
         // Numbered copies, because on Windows, Java can't open a name with an `í` from its command line.
         var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
@@ -116,20 +112,17 @@ static class Validator
         foreach (var outcome in outcomes)
         {
             var number = files.Length == 1 ? "0" : Path.GetFileNameWithoutExtension(Extension(outcome, "operationoutcome-file"));
-            found[files[int.Parse(number)]] = outcome.Clone();
+            errors[files[int.Parse(number)]] = [.. outcome.GetProperty("issue").EnumerateArray()
+                .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal"
+                    || server is not null && IsUnknownSystem(issue))
+                // Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
+                .Select(issue => new Issue(
+                    server is not null && IsUnknownSystem(issue) ? "UNKNOWN_CODESYSTEM" : Extension(issue, "operationoutcome-message-id").Split('#')[^1],
+                    issue.TryGetProperty("expression", out var at) ? at[0].GetString()! : "",
+                    issue.GetProperty("details").GetProperty("text").GetString()!))];
         }
         return true;
     }
-
-    static List<Issue> Errors(JsonElement outcome, string? server) =>
-        [.. outcome.GetProperty("issue").EnumerateArray()
-            .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal"
-                || server is not null && IsUnknownSystem(issue))
-            // Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
-            .Select(issue => new Issue(
-                server is not null && IsUnknownSystem(issue) ? "UNKNOWN_CODESYSTEM" : Extension(issue, "operationoutcome-message-id").Split('#')[^1],
-                issue.TryGetProperty("expression", out var at) ? at[0].GetString()! : "",
-                issue.GetProperty("details").GetProperty("text").GetString()!))];
 
     // Only the first about each code system has an id.
     static bool IsUnknownSystem(JsonElement issue) =>
