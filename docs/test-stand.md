@@ -170,11 +170,11 @@ name.given.join(',') => 'Peter,James,Jim'
 name.nmae => ERROR 5 R4 has no element nmae
 ```
 
-`fhirpath/tests/cases.txt` has a small resource, then what each path finds in it, or where it is wrong and why. `fhirpath/tests/usage.rs` is for what programs do: constants, functions, and going on from what a path found.
+`fhirpath/tests/cases.txt` has a small resource, then what each path finds in it, or where it is wrong and why. A constant there is named by its text, such as %`2012-03`. `fhirpath/tests/usage.rs` is for what programs do: constants, functions, and going on from what a path found.
 
 `dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. It lists by name the tests it can't pass:
 
-- **`LATER`:** 18 that need numbers, dates or boundaries. Each must still be an error, so a stale line fails.
+- **`LATER`:** 8 that need boundaries. Each must still be an error, so a stale line fails.
 - **`VIEWS`:** 5 that are about the view, not its paths, such as a union of different columns.
 
 ## Fuzzing
@@ -186,12 +186,15 @@ A fuzzer mutates the test files into new texts, and keeps those that reach new c
 - A text that parses is written as the same JSON, which parses to the same tree.
 - Reading its values, `validate` and `validate_with` never panic.
 
-CI does this for half an hour every night. To run it here:
+`fuzz/fuzz_targets/fhirpath.rs` does it with the paths of `fhirpath/tests/cases.txt`: none may panic, and each decimal it computes must be one of JSON.
+
+CI does this for half an hour every night, and 5 minutes for paths. To run it here:
 
 ```sh
 dotnet run tests/fuzz.cs                  # For an hour; Ctrl+C stops it sooner
 dotnet run tests/fuzz.cs -- 5             # For 5 minutes
 dotnet run tests/fuzz.cs -- path/to/file  # Only this text, such as a finding
+dotnet run tests/fuzz.cs -- 5 fhirpath    # FHIRPath instead, also with a file
 ```
 
 It works the same on Windows and Linux. Besides .NET 10, it needs this once:
@@ -203,8 +206,8 @@ cargo install cargo-fuzz
 
 On Windows it also needs the C++ AddressSanitizer, a component of the Visual Studio Installer.
 
-- **Inputs:** `fuzz/corpus/round_trip` keeps each text that reached new code. The next run goes on from them.
-- **Findings:** the run stops at the first, saves its text in `fuzz/artifacts/round_trip` and prints `FOUND` with its path. Make it a case first, then fix it.
+- **Inputs:** `fuzz/corpus/round_trip`, or `fhirpath`, keeps each text that reached new code. The next run goes on from them.
+- **Findings:** the run stops at the first, saves its text in `fuzz/artifacts` and prints `FOUND` with its path. Make it a case first, then fix it.
 - **Slow texts:** one that took 10 s or more is saved too, as `slow-unit-…`, and printed as `SLOW`. The run goes on. Time it with the path: if it is fast, the machine was busy, so delete it. Over 10 s is a `timeout-…` finding.
 - **More at once:** start it again in another terminal. They share their inputs.
 

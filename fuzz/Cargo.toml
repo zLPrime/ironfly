@@ -10,12 +10,20 @@ cargo-fuzz = true
 
 [dependencies]
 ironfly = { path = ".." }
+ironfly-fhirpath = { path = "../fhirpath" }
 libfuzzer-sys = "0.4"
 serde_json = { version = "1", features = ["raw_value"] }
 
 [[bin]]
 name = "round_trip"
 path = "fuzz_targets/round_trip.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "fhirpath"
+path = "fuzz_targets/fhirpath.rs"
 test = false
 doc = false
 bench = false
