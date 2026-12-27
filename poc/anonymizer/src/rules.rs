@@ -9,7 +9,7 @@ use serde_json::{Value, from_str, value::RawValue};
 use std::collections::BTreeMap;
 
 /// Rules that say what to remove, such as `{"fhirPathRules":[{"path":"Patient.name","method":"redact"}]}`,
-/// and their parameters, which `docs/spec.md` describes.
+/// and their parameters, which `poc/anonymizer/README.md` describes.
 ///
 /// A rule for `Bundle.entry` doesn't reach the resource in it: that needs its own, such as `nodesByType('HumanName')`.
 #[derive(Default)]

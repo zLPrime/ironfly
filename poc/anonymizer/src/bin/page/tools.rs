@@ -1,4 +1,4 @@
-//! Runs other software, by the first command of the tools file. `docs/test-stand.md` describes it.
+//! Runs other software, by the first command of the tools file. `poc/anonymizer/README.md` describes it.
 
 use std::{
     fs::{self, File},

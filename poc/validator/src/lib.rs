@@ -10,7 +10,7 @@
 //! ```
 //!
 //! It only takes and gives text: files, processes and the network are for the programs that use it.
-//! `docs/spec.md` lists what it checks. What it doesn't is an issue too, of severity `information`.
+//! `poc/validator/README.md` lists what it checks. What it doesn't is an issue too, of severity `information`.
 
 mod dates;
 mod follow;

@@ -98,13 +98,13 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 
 ### Anonymizer
 
-- [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by [rules](spec.md#anonymizer), such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
+- [x] **21. Anonymizer.** A library and a command-line tool that remove personal data by [rules](../poc/anonymizer/README.md), such as `nodesByType('HumanName')` with `redact`, like [Microsoft's](https://github.com/microsoft/Tools-for-Health-Data-Anonymization), which uses Firely.
   Done when what it can't follow is an error, and every test of that tool passes that has valid R4 and needs no `cryptoHash`.
-- [x] **21a. Hashing.** The method `cryptoHash`, as [specified](spec.md#hashing), also in references. It adds the crate `sha2`, only to the anonymizer.
-  Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of the spec's table has a test.
-- [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](test-stand.md#anonymizer), also in CI.
+- [x] **21a. Hashing.** The method `cryptoHash`, as [specified](../poc/anonymizer/README.md#hashing), also in references. It adds the crate `sha2`, only to the anonymizer.
+  Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of its table has a test.
+- [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](../poc/anonymizer/README.md#tests), also in CI.
   Done when 26 of its 28 comparisons give the expected JSON, its 4 error tests give an error, and every other difference is settled. The inputs of the other two aren't valid R4, so `parse` must reject them.
-- [x] **21c. Page.** A [local web page](spec.md#web-page) to try rules on, beside Microsoft's tool. The later proofs of concept use it too.
+- [x] **21c. Page.** A [local web page](../poc/anonymizer/README.md#web-page) to try rules on, beside Microsoft's tool. The later proofs of concept use it too.
   Done when a browser shows both tools on its example, with the same hashes.
 
 **Without what Ironfly's API misses:** it finds the paths of elements [itself](api-requests.md#every-element-with-its-path), and [can't remove a value but keep the extension on it](api-requests.md#remove-a-value-but-not-its-metadata), so that is an error.
@@ -131,7 +131,7 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 ### Validator
 
 - [x] **24. Validator.** A library and a command-line tool that report everything Ironfly can tell about a resource, as an R4 `OperationOutcome`, like the [HL7 validator](https://github.com/hapifhir/org.hl7.fhir.core).
-  Beside what `parse` and `validate` report, it checks R4's [own rules](spec.md#validator), such as `per-1`, follows references inside a resource or Bundle, and names the line of each issue.
+  Beside what `parse` and `validate` report, it checks R4's [own rules](../poc/validator/README.md#rules), such as `per-1`, follows references inside a resource or Bundle, and names the line of each issue.
   Done when each rule it knows has a case, and it names the rules of a resource that it doesn't check.
 - [x] **24a. Terminology server.** The option `-tx https://tx.fhir.org/r4`, as in the HL7 validator, for codes R4 doesn't list.
   Done when the codes of the official examples get the answers that `tests/terminology.cs` got, and `cargo test` stays offline.
