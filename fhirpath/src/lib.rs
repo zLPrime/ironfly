@@ -1,6 +1,8 @@
 //! Finds elements of a FHIR resource with a [FHIRPath](https://hl7.org/fhirpath/N1/), such as `name.given.first()`.
 //! `docs/spec.md` lists what it supports.
 
+mod token;
+
 use ironfly::{Element, Resource};
 use std::{borrow::Cow, collections::HashMap, fmt, ops::RangeInclusive};
 
@@ -15,7 +17,9 @@ impl Path {
     }
 
     /// Like [`Path::new`], but the path can use the constants and functions of `context`.
-    pub fn new_with(_text: &str, _context: &Context) -> Result<Path, Error> {
+    pub fn new_with(text: &str, _context: &Context) -> Result<Path, Error> {
+        let mut tokens = token::Tokens::new(text);
+        while tokens.next()?.1 != token::Token::End {}
         Ok(Path {})
     }
 
@@ -163,3 +167,8 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+fn error(at: usize, message: impl Into<String>) -> Error {
+    let message = message.into();
+    Error { at, message }
+}

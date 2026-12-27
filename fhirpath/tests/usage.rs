@@ -30,10 +30,10 @@ fn keys() -> Context {
                 return Err("only a Reference has a key".into());
             };
             let text = reference.get("reference").and_then(|r| r.text());
-            if let Some((name, id)) = text.as_ref().and_then(|t| t.split_once('/')) {
-                if arguments.first().is_none_or(|wanted| *wanted == name) {
-                    keys.push(id.into());
-                }
+            if let Some((name, id)) = text.as_ref().and_then(|t| t.split_once('/'))
+                && arguments.first().is_none_or(|wanted| *wanted == name)
+            {
+                keys.push(id.into());
             }
         }
         Ok(keys)

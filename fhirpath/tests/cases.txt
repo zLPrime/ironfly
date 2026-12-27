@@ -89,8 +89,8 @@ name.where(given = 'Jim').use => code:usual
 name.where('true') => ERROR 5 not a boolean
 name.given.where(true and $this) => string:Peter | string:James | string:Jim
 $this.where(name.use) => ERROR 6 not a boolean
-name.where() => ERROR 5 where takes 1 argument, not 0
-name.where(true, false) => ERROR 5 where takes 1 argument, not 2
+name.where() => ERROR 5 where can't take 0 arguments
+name.where(true, false) => ERROR 5 where can't take 2 arguments
 
 name.exists() => true
 name.family.exists() => true
@@ -103,13 +103,13 @@ name.exists(use) => ERROR 5 not a boolean
 name.empty() => false
 photo.empty() => true
 name.where(use = 'old').empty() => true
-name.empty(1) => ERROR 5 empty takes no argument
+name.empty(true) => ERROR 5 empty can't take 1 arguments
 
 name.first().use => code:official
 name.given.first() => string:Peter
 name.family.first() => string:Chalmers
 photo.first() => nothing
-name.first(1) => ERROR 5 first takes no argument
+name.first(true) => ERROR 5 first can't take 1 arguments
 
 active.not() => false
 deceased.not() => true
@@ -130,7 +130,7 @@ name.join(',') => ERROR 5 HumanName
 active.join() => ERROR 7 boolean
 name.given.join(active) => ERROR 11 not a text
 name.given.join(name.use) => ERROR 11 one item, not 2
-name.given.join(',', ',') => ERROR 11 join takes 0 or 1 arguments, not 2
+name.given.join(',', ',') => ERROR 11 join can't take 2 arguments
 
 # Values.
 'A' => 'A'
@@ -315,7 +315,7 @@ extension.url => uri:http://example.org/a | uri:http://example.org/b | uri:http:
 extension => Extension | Extension | Extension | Extension
 extension(true) => ERROR 0 not a text
 extension(component) => ERROR 0 one item, not 2
-extension() => ERROR 0 extension takes 1 argument, not 0
+extension() => ERROR 0 extension can't take 0 arguments
 
 # Nested resources.
 in Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p1","name":[{"family":"A"}]}},{"fullUrl":"urn:uuid:1"},{"resource":{"resourceType":"Observation","id":"o1","status":"final","code":{"text":"x"},"contained":[{"resourceType":"Patient","id":"p2"}]}}]
