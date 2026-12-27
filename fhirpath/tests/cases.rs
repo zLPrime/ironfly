@@ -2,7 +2,7 @@
 
 #![allow(clippy::panic, clippy::unwrap_used)]
 
-use ironfly_fhirpath::{Item, Path};
+use ironfly_fhirpath::{Context, Item, Path};
 
 /// As `cases.txt` writes an item.
 fn show(item: &Item) -> String {
@@ -22,7 +22,7 @@ fn show(item: &Item) -> String {
 
 #[test]
 fn every_case_gives_its_result() {
-    let mut resource = None;
+    let (mut resource, mut context) = (None, Context::new());
     let mut count = 0;
     let mut failures = String::new();
     let lines = include_str!("cases.txt").lines();
@@ -33,10 +33,24 @@ fn every_case_gives_its_result() {
             resource = Some(parsed.unwrap_or_else(|e| panic!("{line}\n{e:?}")));
             continue;
         }
+        if let Some((kind, texts)) = line.strip_prefix("constants ").and_then(|l| l.split_once(' ')) {
+            let kind = match kind {
+                "Decimal" => Item::Decimal,
+                "Date" => Item::Date,
+                "DateTime" => Item::DateTime,
+                "Time" => Item::Time,
+                _ => panic!("{line}"),
+            };
+            for text in texts.split(' ') {
+                context.constant(text, kind(text.into()));
+            }
+            continue;
+        }
         let (path, expected) = line.rsplit_once("=> ").unwrap();
         // Spaces inside are part of the case, but not those before the arrow.
         let path = path.trim_end();
-        let found = Path::new(path).and_then(|p| p.evaluate(resource.as_ref().unwrap()));
+        let found = Path::new_with(path, &context)
+            .and_then(|p| p.evaluate_with(resource.as_ref().unwrap(), &context));
         let passes = match (&found, expected.strip_prefix("ERROR ")) {
             (Err(error), Some(expected)) => {
                 let (at, message) = expected.split_once(' ').unwrap();

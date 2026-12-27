@@ -1,4 +1,5 @@
 # in      a resource: its type, then its fields
+# constants kind text text...    constants named by their text: %`2012-03`
 # path => what it finds in the resource above, with | between the items, or `nothing`:
 #         string:Peter    a primitive element and its text; `string:` has only metadata
 #         HumanName       any other element, and Patient a resource
@@ -61,7 +62,10 @@ name.given[multipleBirth] => string:Jim
 name[photo.size] => nothing
 name[id] => ERROR 4 not a number
 name[name.given] => ERROR 4 one item, not 3
-name[-1] => ERROR 5 -
+# https://hl7.org/fhirpath/N1/#index-integer-collection
+name[-1] => nothing
+name[0 + 1].given => string:Jim
+name[2 / 1] => ERROR 4 not a number
 name[1.5] => ERROR 5 1.5
 name[2147483648] => ERROR 5 2147483648
 name[] => ERROR 5 ]
@@ -150,8 +154,6 @@ false => false
 '\uD83D' => ERROR 0 \u
 'A => ERROR 0 '
 `name => ERROR 0 `
-1 => ERROR 0 1
-0.5 => ERROR 0 0.5
 
 # = and !=: true, false and nothing.
 gender = 'male' => true
@@ -179,8 +181,8 @@ name.use = name.given => false
 name.given = 'Jim' = false => true
 name[0] = name[0] => ERROR 8 HumanName
 $this = $this => ERROR 6 Patient
-birthDate = '1974-12-25' => ERROR 10 date
-multipleBirth = multipleBirth => ERROR 14 integer
+birthDate = '1974-12-25' => false
+multipleBirth = multipleBirth => true
 name.exists() = true => true
 
 # and, or: https://hl7.org/fhirpath/N1/#boolean-logic
@@ -235,7 +237,7 @@ gender.value => 'male'
 active.value => true
 multipleBirth.value => 2
 name.given.value => 'Peter' | 'James' | 'Jim'
-birthDate.value => ERROR 10 date
+birthDate.value => 1974-12-25
 
 # What isn't supported is an error, never nothing.
 name.trace('x') => ERROR 5 trace isn't supported
@@ -244,8 +246,10 @@ name.count() => ERROR 5 count isn't supported
 name | contact => ERROR 5 |
 gender ~ 'male' => ERROR 7 ~
 gender is code => ERROR 7 is
-multipleBirth > 1 => ERROR 14 >
-multipleBirth + 1 => ERROR 14 +
+5 mod 2 => ERROR 2 mod
+5 div 2 => ERROR 2 div
+5 'mg' => ERROR 2 'mg'
+'a' & 'b' => ERROR 4 &
 true xor false => ERROR 5 xor
 {} => ERROR 0 {
 name // comment => ERROR 5 /
@@ -301,7 +305,7 @@ valueQuantity.unit => ERROR 0 value.ofType(Quantity)
 Observation.valueQuantity.unit => ERROR 12 value.ofType(Quantity)
 component.valueQuantity.unit => ERROR 10 value.ofType(Quantity)
 value = value => ERROR 6 Quantity
-value.value = value.value => ERROR 12 decimal
+value.value = value.value => true
 # An Age is a Quantity.
 extension('http://example.org/a').value.ofType(Quantity).unit => string:a
 extension('http://example.org/a').value.ofType(Age).unit => string:a
@@ -336,3 +340,404 @@ ValueSet.expansion => ERROR 0 needs type ValueSet
 expansion.contains.contains => nothing
 entry.resource.is => ERROR 15 R4 has no element is
 entry.resource.contained.`contained`.as => ERROR 37 R4 has no element as
+
+# Numbers.
+in Observation "status":"final","valueQuantity":{"value":75.50,"unit":"kg"},"component":[{"valueInteger":3},{"valueInteger":-4},{"valueRange":{"low":{"value":1.0e2},"high":{"value":1E-2}}}],"extension":[{"url":"http://example.org/none","_valueDecimal":{"extension":[{"url":"http://example.org/why","valueCode":"unknown"}]}}]
+constants Decimal 0.30 -0.0 0e5 1e2 1E+2 -1.5e-3 1e100 2e100 -1e100 1e-100 1e999999999999 99999999999999999999999999999999999999 100000000000000000000000000000000000000 1234567890123456789012345678901234567890.1 1234567890123456789012345678901234567890.2 0.12345678901234567890123456789012345678 0.1234567890123456789 1.0000000000000000000000
+constants Decimal 1e99999999999999999999 1. .5 01 +1 1e x --1 1.e5 NaN
+1 => 1
+0 => 0
+007 => 7
+0.50 => 0.50
+00.5 => 0.5
+2147483647 => 2147483647
+2147483648 => ERROR 0 2147483648
+2147483648.0 => 2147483648.0
+1.5.exists() => true
+1.exists() => true
+1. => ERROR 2 end
+1.5.3 => ERROR 4 3
+1 2 => ERROR 2 2
+value.value.value => 75.50
+component[0].value.value => 3
+component.value.low.value => decimal:1.0e2
+extension.value.exists() => true
+extension.value.value => nothing
+%`1e2` => 1e2
+# Texts that aren't R4 decimals, or whose exponent is far too large.
+%`1e99999999999999999999` => ERROR 0 1e99999999999999999999
+%`1.` => ERROR 0 1.
+%`.5` => ERROR 0 .5
+%`01` => ERROR 0 01
+%`+1` => ERROR 0 +1
+%`1e` => ERROR 0 1e
+%`x` => ERROR 0 x
+%`--1` => ERROR 0 --1
+%`1.e5` => ERROR 0 1.e5
+%`NaN` => ERROR 0 NaN
+
+# = and != of numbers. https://hl7.org/fhirpath/N1/#equals
+1 = 1 => true
+1 = 2 => false
+1 != 2 => true
+1 != 1 => false
+1.10 = 1.1 => true
+1.10 != 1.1 => false
+1.1 = 1.2 => false
+1 = 1.0 => true
+0.0 = 0 => true
+1.0 != 1 => false
+10 = 1.0 => false
+%`-0.0` = 0 => true
+%`0e5` = %`-0.0` => true
+%`1e2` = 100 => true
+%`1e2` = %`1E+2` => true
+%`1e2` = component.value.low.value => true
+%`-1.5e-3` = -0.0015 => true
+%`1e100` = 1 => false
+%`1e100` = %`2e100` => false
+%`1e100` = %`1e100` => true
+%`1234567890123456789012345678901234567890.1` = %`1234567890123456789012345678901234567890.2` => false
+%`0.30` = 0.3 => true
+value.value = 75.5 => true
+component[0].value = 3 => true
+component[0].value = 3.0 => true
+component[0].value != %`0.30` => true
+extension.value = 1 => nothing
+subject.id = 1 => nothing
+1 = '1' => false
+1.0 != '1.0' => true
+1 = true => false
+value = 75.5 => ERROR 6 Quantity
+75.5 != value => ERROR 5 Quantity
+component[2].value = 1 => false
+component.value.ofType(integer) = component.value.ofType(integer) => true
+component.value.ofType(integer) = 3 => false
+
+# < <= > >= of numbers. https://hl7.org/fhirpath/N1/#comparison
+1 < 2 => true
+2 < 1 => false
+1 < 1 => false
+1 <= 2 => true
+1 <= 1 => true
+2 <= 1 => false
+2 > 1 => true
+1 > 1 => false
+1 >= 1 => true
+1 >= 2 => false
+1.0 < 1.2 => true
+1.2 <= 1.0 => false
+1.20 <= 1.2 => true
+1.20 >= 1.2 => true
+1.21 > 1.2 => true
+10 > 5.0 => true
+9.9 < 10 => true
+0.09 < 0.1 => true
+-1 < 0 => true
+-1 < 1 => true
+-2 < -1 => true
+-0.2 > -0.3 => true
+-10 < -9.9 => true
+0 > %`1e-100` => false
+0 > %`-1e100` => true
+%`1e100` > 1 => true
+%`2e100` > %`1e100` => true
+%`1e100` < %`1e999999999999` => true
+%`1e-100` < 0.1 => true
+%`1234567890123456789012345678901234567890.1` < %`1234567890123456789012345678901234567890.2` => true
+value.value > 75.4 => true
+value.value > component[0].value => true
+component.where(value.ofType(integer) < 0).value => integer:-4
+subject.id < 1 => nothing
+1 < subject.id => nothing
+extension.value < 1 => nothing
+component.value.ofType(integer) < 1 => ERROR 32 one item, not 2
+value > 5 => ERROR 6 Quantity
+1 < 'a' => ERROR 2 integer with text
+1.5 >= 'a' => ERROR 4 decimal with text
+true < 1 => ERROR 5 boolean
+true < false => ERROR 5 boolean
+$this < $this => ERROR 6 Observation
+1 < 2 < 3 => ERROR 6 boolean
+
+# Of texts, by their Unicode values.
+'a' < 'b' => true
+'B' < 'a' => true
+'a' < 'a' => false
+'a' <= 'a' => true
+'b' <= 'a' => false
+'b' > 'a' => true
+'a' > 'ab' => false
+'a' >= 'a' => true
+'a' >= 'b' => false
+'10' < '9' => true
+'\uFFFD' < '\uD83D\uDE00' => true
+status > 'a' => true
+status < 'a' => false
+
+# + - * / https://hl7.org/fhirpath/N1/#math-2
+1 + 2 => 3
+1 - 2 => -1
+2 * 3 => 6
+0.1 + 0.2 => 0.3
+0.1 + 0.2 = 0.3 => true
+1 + 0.50 => 1.50
+0.5 + 1 => 1.5
+1.8 - 1.2 => 0.6
+0.5 - 0.5 => 0.0
+0.2 - 0.3 => -0.1
+1.2 * 1.8 => 2.16
+0.5 * 2 => 1.0
+4 / 2 => 2
+3 / 2 => 1.5
+2 / 4 => 0.5
+4.0 / 2.0 => 2
+100 / 0.5 => 200
+0.5 / 100 => 0.005
+0 / 5 => 0
+1 / 8 => 0.125
+# It ends, though with more than 28 digits.
+1234567891 / 1073741824 => 1.149780946783721446990966796875
+1 / 3 => 0.3333333333333333333333333333
+2 / 3 => 0.6666666666666666666666666667
+200 / 3 => 66.66666666666666666666666667
+1 / 300 => 0.003333333333333333333333333333
+0 - 2 / 3 => -0.6666666666666666666666666667
+1 / 0 => nothing
+1 / 0.0 => nothing
+0 / 0 => nothing
+1.5 / 0 => nothing
+value.value + 1 => 76.50
+component[0].value + component[1].value => -1
+component[0].value * value.value => 226.50
+component[2].value.low.value + component[2].value.high.value => 100.01
+'a' + 'b' => 'ab'
+status + '!' => 'final!'
+'a' + subject.id => nothing
+subject.id + 1 => nothing
+1 - subject.id => nothing
+subject.id * 1 => nothing
+1 / subject.id => nothing
+extension.value + 1 => nothing
+# Too large, or too many digits.
+2147483647 + 1 => nothing
+-2147483647 - 2 => nothing
+65536 * 65536 => nothing
+2147483647.0 + 1 => 2147483648.0
+%`1e100` + 1 => nothing
+%`1e100` - 1 => nothing
+%`1e100` * 2 => nothing
+%`1e100` / 2 => nothing
+%`1e-100` + 1 => nothing
+%`1e-100` / 2 => nothing
+%`1e-100` * %`1e-100` => nothing
+%`1e999999999999` * %`1e999999999999` => nothing
+%`99999999999999999999999999999999999999` + 0 => 99999999999999999999999999999999999999
+%`99999999999999999999999999999999999999` + 1 => nothing
+%`99999999999999999999999999999999999999` / 99999999999999999999999999999999999998.0 => 1
+%`99999999999999999999999999999999999999` / 7 => 14285714285714285714285714290000000000
+%`100000000000000000000000000000000000000` + 1 => nothing
+%`1234567890123456789012345678901234567890.1` + 1 => nothing
+%`0.12345678901234567890123456789012345678` + 0 => 0.12345678901234567890123456789012345678
+%`0.12345678901234567890123456789012345678` + 1 => nothing
+%`0.1234567890123456789` * %`0.1234567890123456789` => 0.01524157875323883675019051998750190521
+%`0.1234567890123456789` * 0.01 * 0.1234567890123456789 => nothing
+# Only zeros are over the limit.
+%`1.0000000000000000000000` * %`1.0000000000000000000000` => 1
+0.00000000000000000002 * 0.0000000000000000005 => 0.00000000000000000000000000000000000001
+0.00000000000000000001 / 3 => 0.00000000000000000000333333333333333333
+1 + 'a' => ERROR 2 integer and text
+'a' + 1 => ERROR 4 text and integer
+'a' - 'b' => ERROR 4 text and text
+'a' * 2 => ERROR 4 text and integer
+'a' / 'b' => ERROR 4 text and text
+true + true => ERROR 5 boolean and boolean
+value + 1 => ERROR 6 Quantity and integer
+component.value.ofType(integer) + 1 => ERROR 32 one item, not 2
+
+# Signs. They bind weaker than a dot: https://hl7.org/fhirpath/N1/#operator-precedence
+-1 => -1
++1 => 1
+-0 => 0
+-0.50 => -0.50
+-0.0 => 0.0
+- 1 => -1
+--1 => 1
+-+-1 => 1
+-value.value => -75.50
++value.value => 75.50
+-component[1].value => 4
+-%`1e100` => -1e100
+-%`-1e100` => 1e100
+-(1 + 2) => -3
+5 * -2 => -10
+-2 * -3 => 6
+1 - -1 => 2
+2 * -3 + 1 => -5
+2 - -2 * 3 => 8
+6 / -2 => -3
+2.5 * -2 => -5.0
+-1 + 2 = 1 and true => true
++1 < +2 => true
+3 > -1 => true
+-3 != 3 => true
+-2147483648 => -2147483648
+-2147483648 - 1 => nothing
+-(-2147483647 - 1) => nothing
+-2147483649 => ERROR 1 2147483649
+-subject.id => nothing
+-'a' => ERROR 0 text
++'a' => ERROR 0 text
+-true => ERROR 0 boolean
+-value => ERROR 0 Quantity
+-1.exists() => ERROR 0 boolean
+-component.value => ERROR 0 one item, not 3
+1 - => ERROR 3 end
+* 2 => ERROR 0 *
+1 + + => ERROR 5 end
+1 // 2 => ERROR 2 //
+1 /* 2 */ => ERROR 2 /*
+
+# * and / before + and -, those before <, and that before =. From left to right.
+1 + 2 * 3 + 4 => 11
+(1 + 2) * 3 => 9
+10 - 3 - 2 => 5
+8 / 4 / 2 => 1
+8 / 4 * 2 => 4
+1 + 1 = 2 => true
+1 + 1 < 3 => true
+1 < 2 = true => true
+true = 1 < 2 => true
+1 < 2 and 2 < 3 => true
+0.and => ERROR 2 and
+1 and true => true
+
+# Dates and times: https://hl7.org/fhirpath/N1/#datetime-equality
+in Patient "birthDate":"2012-03-01","deceasedDateTime":"\u0032012-02-29T23:00:00-05:00","meta":{"lastUpdated":"2012-03-01T04:00:00.000Z"},"identifier":[{"period":{"start":"2012","end":"2012-03"}},{"period":{"start":"2011","end":"2012"}}],"_active":{"id":"a"}
+constants Date 2011 2012 2012-02 2012-03 2012-03-01 2012-03-02 2013-01-01 9999-12-31 0001
+constants DateTime 2012-03-01T10:00:00Z 2012-03-01T10:00:00.0Z 2012-03-01T10:00:00.001Z 2012-03-01T10:00:00+02:00 2012-03-01T08:00:00Z 2012-03-01T10:00:00-00:00 2013-01-01T00:30:00+14:00 2012-12-31T10:30:00Z 2016-12-31T23:59:60Z 2017-01-01T00:00:00Z 2017-01-01T00:59:60+01:00 0001-01-01T00:00:00+14:00 9999-12-31T23:59:59-14:00 2000-02-29T00:00:00Z 2000-03-01T00:00:00+01:00 2000-02-29T23:00:00Z 1900-02-28T23:30:00-01:00 1900-03-01T00:30:00Z
+constants Time 10:30:31 10:30:31.0 10:30:31.05 10:30:31.5 10:31:00 09:59:59
+constants Date yesterday 12 2012-3 2012-13 2012-00 2012-02-30 2011-02-29 0000 2012-03-01-01 +012 2012-03-01T00:00:00Z 2012- é012
+constants DateTime 2012-03-01T10:00:00 2012-03-01T10:00Z 2012-03-01T 2012-03T10:00:00Z 2012-03-01T24:00:00Z 2012-03-01T10:00:00+14:01 2012-03-01T10:00:00+2:00 2012-03-01T10:00:00.Z 2012-03-01T10:00:00é 2012-03-01T10:60:00Z
+constants Time 10:30 10 10:30:61 10:30:31Z 10:30:31. T10:30:31 ::
+birthDate.value => 2012-03-01
+deceased.value => 2012-02-29T23:00:00-05:00
+meta.lastUpdated.value => 2012-03-01T04:00:00.000Z
+%`10:30:31.0` => 10:30:31.0
+active.value => nothing
+# As precise as each other.
+%`2012` = %`2012` => true
+%`2012` = %`2011` => false
+%`2012` != %`2011` => true
+%`2012` != %`2012` => false
+%`2012-03` = %`2012-02` => false
+%`2012-03-01` = birthDate => true
+%`2012-03-02` = birthDate => false
+%`2012` < %`2012` => false
+%`2011` < %`2012` => true
+%`2012` <= %`2012` => true
+%`2012` <= %`2011` => false
+%`2012-03` > %`2012-02` => true
+%`2012-03-02` > %`2012-03-02` => false
+%`2012-03-02` >= %`2012-03-02` => true
+birthDate >= %`2012-03-02` => false
+%`0001` < %`9999-12-31` => true
+# Nothing, if it depends on what one doesn't tell.
+%`2012` < %`2012-03` => nothing
+%`2012` <= %`2012-03` => nothing
+%`2012` > %`2012-03` => nothing
+%`2012` >= %`2012-03` => nothing
+%`2012` = %`2012-03` => nothing
+%`2012` != %`2012-03` => nothing
+%`2012-03-01` = %`2012-03` => nothing
+%`2012-03-01` = %`2012-03-01T10:00:00Z` => nothing
+%`2012-03-01T10:00:00Z` > %`2012-03-01` => nothing
+identifier[0].period.where(start <= end) => nothing
+identifier[1].period.where(start <= end) => Period
+# But not if what both tell decides.
+%`2012` < %`2013-01-01` => true
+%`2012` = %`2013-01-01` => false
+%`2012-02` < %`2012-03-01T10:00:00Z` => true
+%`2012-03-01T10:00:00Z` < %`2012-03-02` => true
+# The same moment.
+%`2012-03-01T10:00:00+02:00` = %`2012-03-01T08:00:00Z` => true
+%`2012-03-01T10:00:00+02:00` != %`2012-03-01T08:00:00Z` => false
+%`2012-03-01T10:00:00+02:00` < %`2012-03-01T08:00:00Z` => false
+%`2012-03-01T10:00:00+02:00` >= %`2012-03-01T08:00:00Z` => true
+%`2012-03-01T10:00:00+02:00` < %`2012-03-01T10:00:00Z` => true
+%`2012-03-01T10:00:00-00:00` = %`2012-03-01T10:00:00Z` => true
+%`2013-01-01T00:30:00+14:00` = %`2012-12-31T10:30:00Z` => true
+%`2000-03-01T00:00:00+01:00` = %`2000-02-29T23:00:00Z` => true
+%`2000-02-29T00:00:00Z` < %`2000-03-01T00:00:00+01:00` => true
+%`1900-02-28T23:30:00-01:00` = %`1900-03-01T00:30:00Z` => true
+%`0001-01-01T00:00:00+14:00` < %`9999-12-31T23:59:59-14:00` => true
+deceased = meta.lastUpdated => true
+deceased <= meta.lastUpdated => true
+# A date has no zone, so it is read in that of the other.
+birthDate > deceased => true
+birthDate > meta.lastUpdated => nothing
+%`2013-01-01` = %`2013-01-01T00:30:00+14:00` => nothing
+%`2012` < %`2013-01-01T00:30:00+14:00` => true
+# Seconds are one number with their fraction. A leap second is a second of its own.
+%`2012-03-01T10:00:00Z` = %`2012-03-01T10:00:00.0Z` => true
+%`2012-03-01T10:00:00Z` < %`2012-03-01T10:00:00.001Z` => true
+%`2016-12-31T23:59:60Z` < %`2017-01-01T00:00:00Z` => true
+%`2016-12-31T23:59:60Z` = %`2017-01-01T00:59:60+01:00` => true
+%`10:30:31` = %`10:30:31.0` => true
+%`10:30:31` != %`10:30:31.0` => false
+%`10:30:31` < %`10:30:31.05` => true
+%`10:30:31.05` < %`10:30:31.5` => true
+%`10:30:31.5` <= %`10:30:31.05` => false
+%`10:31:00` > %`10:30:31.5` => true
+%`09:59:59` >= %`10:30:31` => false
+# Of different types.
+%`10:30:31` = %`2012` => false
+%`2012-03-01T10:00:00Z` != %`10:30:31` => true
+%`2012` = 2012 => false
+%`2012` = '2012' => false
+%`10:30:31` < %`2012` => ERROR 12 time with date
+%`2012` > 2011 => ERROR 8 date with integer
+birthDate < '2013' => ERROR 10 date with text
+%`2012-03-01T10:00:00Z` < '2013' => ERROR 24 dateTime with text
+active < birthDate => nothing
+birthDate + 1 => ERROR 10 date and integer
+birthDate - birthDate => ERROR 10 date and date
+birthDate * 2 => ERROR 10 date and integer
+birthDate / 2 => ERROR 10 date and integer
+%`10:30:31` + %`10:30:31` => ERROR 12 time and time
+-birthDate => ERROR 0 date
+identifier.period.start = identifier.period.start => true
+# A pair that differs decides, whatever the others are.
+identifier.period.start = identifier.period.end => false
+identifier.period.start < birthDate => ERROR 24 one item, not 2
+# Texts that aren't R4 dates or times.
+%`yesterday` => ERROR 0 yesterday
+%`12` => ERROR 0 12
+%`2012-3` => ERROR 0 2012-3
+%`2012-13` => ERROR 0 2012-13
+%`2012-00` => ERROR 0 2012-00
+%`2012-02-30` => ERROR 0 2012-02-30
+%`2011-02-29` => ERROR 0 2011-02-29
+%`0000` => ERROR 0 0000
+%`2012-03-01-01` => ERROR 0 2012-03-01-01
+%`+012` => ERROR 0 +012
+%`2012-03-01T00:00:00Z` => ERROR 0 2012-03-01T00:00:00Z
+%`2012-` => ERROR 0 2012-
+%`é012` => ERROR 0 é012
+%`2012-03-01T10:00:00` => ERROR 0 2012-03-01T10:00:00
+%`2012-03-01T10:00Z` => ERROR 0 2012-03-01T10:00Z
+%`2012-03-01T` => ERROR 0 2012-03-01T
+%`2012-03T10:00:00Z` => ERROR 0 2012-03T10:00:00Z
+%`2012-03-01T24:00:00Z` => ERROR 0 2012-03-01T24:00:00Z
+%`2012-03-01T10:00:00+14:01` => ERROR 0 2012-03-01T10:00:00+14:01
+%`2012-03-01T10:00:00+2:00` => ERROR 0 2012-03-01T10:00:00+2:00
+%`2012-03-01T10:00:00.Z` => ERROR 0 2012-03-01T10:00:00.Z
+%`2012-03-01T10:00:00é` => ERROR 0 2012-03-01T10:00:00é
+%`2012-03-01T10:60:00Z` => ERROR 0 2012-03-01T10:60:00Z
+%`10:30` => ERROR 0 10:30
+%`10` => ERROR 0 10
+%`10:30:61` => ERROR 0 10:30:61
+%`10:30:31Z` => ERROR 0 10:30:31Z
+%`10:30:31.` => ERROR 0 10:30:31.
+%`T10:30:31` => ERROR 0 T10:30:31
+%`::` => ERROR 0 ::
