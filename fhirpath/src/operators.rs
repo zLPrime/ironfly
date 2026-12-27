@@ -3,7 +3,7 @@
 use crate::{
     Error, Item, error,
     evaluate::{one, single, type_name, value},
-    number::{Number, calculate},
+    number::{Number, calculate, negate},
     parser::Operator,
     r4,
 };
@@ -132,6 +132,16 @@ fn math<'a>(a: &Item, operator: Operator, b: &Item, at: usize) -> Result<Option<
             let message = format!("can't calculate {} and {}", type_name(a), type_name(b));
             return Err(error(at, message));
         }
+    })
+}
+
+/// `None` if the integer would be too large.
+pub fn sign<'a>(is_negative: bool, item: Item<'a>, at: usize) -> Result<Option<Item<'a>>, Error> {
+    Ok(match item {
+        Item::Integer(_) | Item::Decimal(_) if !is_negative => Some(item),
+        Item::Integer(integer) => integer.checked_neg().map(Item::Integer),
+        Item::Decimal(text) => Some(Item::Decimal(negate(&text))),
+        _ => return Err(error(at, format!("no sign for {}", type_name(&item)))),
     })
 }
 

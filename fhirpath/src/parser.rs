@@ -20,6 +20,8 @@ pub enum Start {
     Type(String),
     Value(Item<'static>),
     Constant(String),
+    /// Such as `-1`, where this is true.
+    Signed(bool, Box<Expression>),
     /// Of one rank, from left to right: `a and b and c`.
     Operators(Box<Expression>, Vec<(usize, Operator, Expression)>),
 }
@@ -137,7 +139,7 @@ impl Parser<'_> {
 
     fn operators(&mut self, rank: usize) -> Result<Expression, Error> {
         let Some(operators) = RANKS.get(rank) else {
-            return self.path();
+            return self.signed();
         };
         let first = self.operators(rank + 1)?;
         let mut rest = Vec::new();
@@ -150,6 +152,29 @@ impl Parser<'_> {
         }
         Ok(Expression {
             start: (first.start.0, Start::Operators(Box::new(first), rest)),
+            steps: Vec::new(),
+        })
+    }
+
+    /// A path, also after signs. Any number of them is one level, so that they can't overflow the stack.
+    fn signed(&mut self) -> Result<Expression, Error> {
+        let sign_at = self.at;
+        let mut sign = None;
+        while self.is("+") || self.is("-") {
+            sign = Some(sign.unwrap_or(false) != self.is("-"));
+            self.take()?;
+        }
+        let Some(is_negative) = sign else {
+            return self.path();
+        };
+        // It is too large without its sign.
+        if is_negative && matches!(&self.token, Token::Number(n) if n == "2147483648") {
+            self.take()?;
+            return Ok(value(sign_at, Item::Integer(i32::MIN)));
+        }
+        let start = Start::Signed(is_negative, Box::new(self.path()?));
+        Ok(Expression {
+            start: (sign_at, start),
             steps: Vec::new(),
         })
     }

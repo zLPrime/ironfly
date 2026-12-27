@@ -177,3 +177,12 @@ fn write(mut value: i128, mut places: u32) -> Option<String> {
     let point = if places > 0 { "." } else { "" };
     Some(format!("{sign}{whole}{point}{fraction}"))
 }
+
+/// Of a number's text: `1.50` is `-1.50`, but 0 has no sign.
+pub fn negate(text: &str) -> String {
+    match text.strip_prefix('-') {
+        Some(positive) => positive.into(),
+        None if Number::read(text).is_some_and(|n| n.digits.is_empty()) => text.into(),
+        None => format!("-{text}"),
+    }
+}

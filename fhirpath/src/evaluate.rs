@@ -2,7 +2,7 @@
 
 use crate::{
     Context, Error, Item, error,
-    operators::{boolean, operate, values},
+    operators::{boolean, operate, sign, values},
     parser::{Expression, Start, Step},
     r4,
 };
@@ -22,6 +22,11 @@ pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context)
         }
         Start::Value(value) => vec![value.clone()],
         Start::Constant(name) => vec![context.constant_at(*at, name)?.clone()],
+        Start::Signed(is_negative, number) => {
+            let number = one(&evaluate(number, this, context)?, *at)?;
+            let signed = number.map(|number| sign(*is_negative, number, *at));
+            signed.transpose()?.flatten().into_iter().collect()
+        }
         Start::Operators(first, rest) => {
             let mut left = evaluate(first, this, context)?;
             for (at, operator, right) in rest {
