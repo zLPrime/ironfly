@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 22 is next. The [API requests](api-requests.md) of the anonymizer wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 22 is next. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -127,6 +127,20 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
   - **Dates stay useful:** all dates of one patient move by the same number of days.
   - **Nothing leaks:** no table has a name, address or identifier from the input.
   - **Size is no problem:** all 557 Bundles go through, within a time and memory target agreed at the start of the stage.
+
+### Validator
+
+- [x] **24. Validator.** A library and a command-line tool that report everything Ironfly can tell about a resource, as an R4 `OperationOutcome`, like the [HL7 validator](https://github.com/hapifhir/org.hl7.fhir.core).
+  Beside what `parse` and `validate` report, it checks R4's [own rules](spec.md#validator), such as `per-1`, follows references inside a resource or Bundle, and names the line of each issue.
+  Done when each rule it knows has a case, and it names the rules of a resource that it doesn't check.
+- [x] **24a. Terminology server.** The option `-tx https://tx.fhir.org/r4`, as in the HL7 validator, for codes R4 doesn't list.
+  Done when the codes of the official examples get the answers that `tests/terminology.cs` got, and `cargo test` stays offline.
+- [x] **24b. Comparison with the HL7 validator.** `dotnet run poc/validator/tests/compare.cs`, also in CI.
+  Done when both find the same in our cases, the official examples and HL7's test cases, or the difference is settled.
+- [x] **24c. Page.** The anonymizer's page, for one resource: each issue at its line, beside those of the HL7 validator.
+  Done when a browser shows both on its example.
+
+**Not in it:** profiles, such as US Core, and the rules that need [FHIRPath](#later). They come with those phases.
 
 ## Later
 

@@ -83,13 +83,13 @@ ironfly = { path = "../ironfly" }
 ironfly-typed = { path = "../ironfly/typed" } # Only for the typed classes
 ```
 
-`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin. [`examples/redact.rs`](examples/redact.rs) removes every name from a patient. `cargo run --release --bin page` starts a page to try [the anonymizer](docs/spec.md#anonymizer), which removes personal data by rules.
+`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin. [`examples/redact.rs`](examples/redact.rs) removes every name from a patient. `cargo run --release --bin page` starts a page to try [the anonymizer](docs/spec.md#anonymizer), which removes personal data by rules. `cargo run --release --bin validate-page` does so for [the validator](docs/spec.md#validator), which also checks R4's own rules, such as that a Period must not end before it starts.
 
 ## Test
 
 ```sh
 cargo test                      # Every case, offline
-dotnet run tests/report.cs      # Every suite but Synthea, fuzzing and terminology, with a line for each; about 15 minutes; needs .NET 10 and Java 17
+dotnet run tests/report.cs      # Every suite but Synthea, fuzzing and terminology, with a line for each; about 20 minutes; needs .NET 10 and Java 17
 ```
 
 The validator uses the Java whose path you pass after `--`, else one unpacked into `target/validator/java`, else the one on your `PATH`. Java 17 or later is needed: java.com still offers Java 8. [docs/test-stand.md](docs/test-stand.md) explains the cases, each suite's own command and [the fuzzer](docs/test-stand.md#fuzzing).

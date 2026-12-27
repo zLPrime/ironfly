@@ -78,6 +78,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ironfly-validator"
+version = "0.1.0"
+dependencies = [
+ "ironfly",
+ "serde_json",
+]
+
+[[package]]
 name = "itoa"
 version = "1.0.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"

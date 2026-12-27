@@ -10,10 +10,21 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | Request | For | Without it |
 |---|---|---|
 | [Remove a value, but not its metadata](#remove-a-value-but-not-its-metadata) | Anonymizer | Left out |
-| [Every element with its path](#every-element-with-its-path) | Anonymizer | A walk of its own, and slower |
+| [Every element with its path](#every-element-with-its-path) | Anonymizer, validator | A walk of its own, and slower |
 | [Whether R4 has a type](#whether-r4-has-a-type) | Anonymizer | Reads a file that only this repository has |
 | [A value from JSON text](#a-value-from-json-text) | Anonymizer | A conversion of its own, and a decimal needs quotes |
 | [An element's name in JSON](#an-elements-name-in-json) | Anonymizer | Compares name and type |
+| [Where an error is in the text](#where-an-error-is-in-the-text) | Validator | Reads the text again |
+| [Which types a reference allows](#which-types-a-reference-allows) | Validator | Edits a copy and validates it |
+| [Where R4 defines an element](#where-r4-defines-an-element) | Validator | Guesses it from the names around |
+| [Whether a Quantity is a SimpleQuantity](#whether-a-quantity-is-a-simplequantity) | Validator | Lists the 55 places |
+| [One type for resources and elements](#one-type-for-resources-and-elements) | Validator | An enum of its own |
+| [Compare dates](#compare-dates) | Validator | Computes days and zones itself |
+| [What a type is based on](#what-a-type-is-based-on) | Validator | A list of names |
+| [The questions of a resource](#the-questions-of-a-resource) | Validator | Validates with answers it makes up |
+| [Find an item by what is in it](#find-an-item-by-what-is-in-it) | Validator | A filter of its own |
+| [Print an error](#print-an-error) | Anonymizer, validator | Each writes it itself |
+| [A page to try a program on](#a-page-to-try-a-program-on) | Anonymizer, validator | Includes the other's files by path |
 
 ## Remove a value, but not its metadata
 
@@ -113,6 +124,8 @@ fn inside<'a>(
 
 **Less would do:** with only `Element::repeats()`, the caller's own walk is short.
 
+**The validator** uses the same file. It also needs to go into nested resources, which `walk` leaves to its caller.
+
 ## Whether R4 has a type
 
 ```rust
@@ -202,4 +215,282 @@ fn is_named(element: &Element, name: &str) -> bool {
         None => element.name() == name,
     }
 }
+```
+
+## Where an error is in the text
+
+```rust
+error.line, error.column   // 3, 13 of "active": "yes"
+```
+
+**For** the validator to name the line of each issue, and its page to mark it. In a Bundle of a million lines, `Bundle.entry[812].resource.status` alone doesn't help much.
+
+**Without it,** the validator reads the JSON text again for the paths it has. For malformed JSON, it takes the line from the end of the message, `expected ident at line 3 column 16`, which breaks if that text ever changes.
+This search by path once gave the line of `statusHistory` for an error in `status`. It still gives the line of `valueString` for a wrong `valueAddress` before it, as the path of both is `value[x]`.
+The errors of `validate` have the same need, and there the text is gone. So a resource would have to keep the place of each element, or the call takes the text: `error.place(json)`.
+
+This is the core of it, from [place.rs](../poc/validator/src/place.rs):
+
+```rust
+fn find(value: &RawValue, depth: usize, json: &str, wanted: &mut [&mut Wanted]) {
+    let place = value.get().as_ptr() as usize - json.as_ptr() as usize;
+    for issue in wanted.iter_mut().filter(|issue| issue.depth <= depth) {
+        (issue.depth, issue.place) = (depth, place);
+    }
+    let mut groups: HashMap<&str, Vec<&mut Wanted>> = HashMap::new();
+    for issue in wanted.iter_mut() {
+        if let Some(step) = issue.steps.get(depth) {
+            groups.entry(step).or_default().push(issue);
+        }
+    }
+    if groups.is_empty() {
+        return;
+    }
+    if let Ok(items) = from_str::<Vec<&RawValue>>(value.get()) {
+        for (step, mut group) in groups {
+            let index = step.strip_suffix(']').and_then(|i| i.parse::<usize>().ok());
+            if let Some(item) = index.and_then(|i| items.get(i)) {
+                find(item, depth + 1, json, &mut group);
+            }
+        }
+    } else if let Ok(fields) = from_str::<HashMap<String, &RawValue>>(value.get()) {
+        for (step, mut group) in groups {
+            // The metadata in `_birthDate` comes last: it has only what `birthDate` hasn't.
+            let mut values: Vec<_> = fields
+                .iter()
+                .filter(|(key, _)| is_named(key, step))
+                .collect();
+            // Of two choices, the second is the error.
+            values.sort_by_key(|(key, value)| (key.starts_with('_'), value.get().as_ptr()));
+            for (key, value) in values {
+                let mut group: Vec<_> = group.iter_mut().map(|issue| &mut **issue).collect();
+                // The value itself is a better place than its metadata.
+                if key.starts_with('_') && fields.contains_key(key.trim_start_matches('_')) {
+                    group.retain(|issue| issue.steps.len() > depth + 1);
+                }
+                find(value, depth + 1, json, &mut group);
+            }
+        }
+    }
+}
+```
+
+## Which types a reference allows
+
+```rust
+observation.get("subject")?.allows("Medication")   // false: only Patient, Group, Device or Location
+```
+
+**For** the validator to follow `#m1` to a contained Medication, and report that it can't be a `subject`. `validate` follows nothing, but `r4.txt` has the answer.
+
+**Without it,** the validator writes the type into a copy of the resource and validates that, once for each kind of reference. Editing the whole Bundle instead took over a minute for one of 57 MB, as each `set` takes longer the larger the resource is.
+
+From [follow.rs](../poc/validator/src/follow.rs):
+
+```rust
+fn why_not(resource: &Resource, path: &str, actual: &str) -> Option<String> {
+    let mut copy = resource.clone();
+    copy.set(&format!("{path}.type"), actual).ok()?;
+    let errors = copy.validate().err()?;
+    let path = format!("{}.{path}", resource.resource_type());
+    let is_same = |e: &Error| e.category == Category::InvalidReference && e.path == path;
+    errors.into_iter().find(is_same).map(|error| error.message)
+}
+```
+
+## Where R4 defines an element
+
+```rust
+element.definition()   // Patient.contact, or Questionnaire.item for an item in an item
+```
+
+**For** the rules of R4, which belong to such a name: `pat-1` to `Patient.contact`. `type_name()` is only `BackboneElement` there.
+
+**Without it,** the validator puts the names around the element together, and has to know which definitions are used twice.
+This guess missed `obs-3` in the components of an Observation, whose `referenceRange` R4 defines only at `Observation.referenceRange`.
+
+From [tree.rs](../poc/validator/src/tree.rs):
+
+```rust
+fn defined_at(outer: &str, name: &str) -> String {
+    let name = match (outer, name) {
+        ("Observation.component", "referenceRange") => return "Observation.referenceRange".into(),
+        ("Parameters.parameter" | "OperationDefinition.parameter", "part") => "parameter",
+        ("ValueSet.compose", "exclude") => "include",
+        ("Contract.term", "group") => "term",
+        _ => name,
+    };
+    let mut names: Vec<_> = outer.split('.').collect();
+    if let Some(same) = names.iter().skip(1).position(|n| *n == name) {
+        names.truncate(same + 1);
+    }
+    names.push(name);
+    names.join(".")
+}
+```
+
+## Whether a Quantity is a SimpleQuantity
+
+```rust
+range.get("low")?.profile()   // SimpleQuantity, where type_name() is Quantity
+```
+
+**For** the rule `sqty-1`: `{"value": 5, "comparator": "<"}` is a valid `Observation.valueQuantity`, but not a valid `low` of a Range. `r4.txt` doesn't keep the difference.
+
+**Without it,** the validator's `rules.cs` reads R4's definitions again, and writes the rule to `rules.txt` once for each of the 55 elements, such as `Range.low`. A choice such as `dose[x]` is there too, whatever type it holds: only a Quantity has a `comparator`.
+It finds them by [where R4 defines an element](#where-r4-defines-an-element), so that guess has to be right for each. For a `Contract.term.group` it wasn't.
+
+The rule itself, from [types.rs](../poc/validator/src/types.rs):
+
+```rust
+"sqty-1" => !n.has("comparator"),
+```
+
+## One type for resources and elements
+
+```rust
+fn has_name(node: &impl Read) -> bool { node.get("name").is_some() }   // A trait with get, all and children
+```
+
+**For** code that works on both: `Organization` and `Patient.contact` each have a rule that asks for a `name`. Both have the same methods, but no trait.
+
+**Without it,** the validator wraps them in an enum. It also finds every element at a path, such as `contained.meta.versionId`, which `get` can't: a `get_all("name.given")` would save that too.
+
+From [tree.rs](../poc/validator/src/tree.rs):
+
+```rust
+    pub fn all(self, path: &str) -> Vec<Node<'a>> {
+        path.split('.').fold(vec![self], |nodes, name| {
+            let inside = nodes.into_iter().flat_map(|node| match node {
+                Node::Resource(r) => r.all(name).map(Node::new).collect::<Vec<_>>(),
+                Node::Element(e) => e.all(name).map(Node::new).collect(),
+            });
+            inside.collect()
+        })
+    }
+```
+
+## Compare dates
+
+```rust
+start.partial_cmp(&end)   // None for 2012 and 2012-03, as it depends on the day
+```
+
+**For** `per-1`: a Period must not end before it starts. A pipeline that sorts Observations by date needs it too.
+
+**Without it,** the validator computes the days and the zones itself.
+
+From [dates.rs](../poc/validator/src/dates.rs):
+
+```rust
+pub fn compare(a: &Element, b: &Element) -> Option<Ordering> {
+    let (a, b) = (a.as_date_time()?, b.as_date_time()?);
+    if let (Some(at), Some(bt)) = (a.time, b.time) {
+        return Some(moment(&a, &at)?.cmp(&moment(&b, &bt)?));
+    }
+    let parts = |d: &DateTime| [Some(d.year), d.month.map(u16::from), d.day.map(u16::from)];
+    for pair in parts(&a).into_iter().zip(parts(&b)) {
+        match pair {
+            (Some(a), Some(b)) if a != b => return Some(a.cmp(&b)),
+            (Some(_), Some(_)) => {}
+            (None, None) => break,
+            _ => return None,
+        }
+    }
+    (a.time.is_none() && b.time.is_none()).then_some(Ordering::Equal)
+}
+```
+
+## What a type is based on
+
+```rust
+Resource::is_a("DomainResource")   // false for a Bundle
+```
+
+**For** the rules that every resource of a kind has, such as `dom-6`. `r4.txt` has it: `Patient  DomainResource`.
+
+**Without it,** the validator lists the three resources that aren't one. That is short, but only as R4 has so few.
+
+From [rules.rs](../poc/validator/src/rules.rs):
+
+```rust
+        let base = match place.node {
+            Node::Element(_) => "Element",
+            Node::Resource(_) if ["Bundle", "Binary", "Parameters"].contains(&name) => "Resource",
+            Node::Resource(_) => "DomainResource",
+        };
+```
+
+## The questions of a resource
+
+```rust
+let questions: HashSet<Question> = resource.questions();
+```
+
+**For** asking a server in one batch, as the [spec](spec.md#terminology) recommends.
+
+**Without it,** the validator calls `validate_with` with an answer it makes up, and throws the result away.
+
+From [terminology.rs](../poc/validator/src/terminology.rs):
+
+```rust
+let _ = resource.validate_with(|question| {
+    if !self.0.contains_key(question) && seen.insert(question.clone()) {
+        questions.push(question.clone());
+    }
+    Answer::Valid
+});
+```
+
+## Find an item by what is in it
+
+```rust
+parameters.find("parameter", "name", "result")   // As extension(url) does for extensions
+```
+
+**For** a `Parameters`, whose items are known only by their `name`. Codings by `system` and identifiers are alike.
+
+**Without it,** the validator filters `all("parameter")` with this, from [terminology.rs](../poc/validator/src/terminology.rs):
+
+```rust
+fn is_named(parameter: &ironfly::Element, name: &str) -> bool {
+    parameter.get("name").and_then(|n| n.text()).as_deref() == Some(name)
+}
+```
+
+## Print an error
+
+```rust
+println!("{error}")   // INVALID_TYPE Patient.active: not a boolean
+```
+
+**For** every program with a command line. `Category` can be printed, but `Error` can't, and isn't a `std::error::Error`, so `?` doesn't work in a `main` that returns `Box<dyn Error>`.
+
+**Without it,** the anonymizer, the validator and `examples/parse.rs` each write the same line. From [lib.rs](../poc/anonymizer/src/lib.rs):
+
+```rust
+fn lines(errors: Vec<ironfly::Error>) -> String {
+    let line = |e: &ironfly::Error| format!("{} {}: {}", e.category, e.path, e.message);
+    errors.iter().map(line).collect::<Vec<_>>().join("\n")
+}
+```
+
+## A page to try a program on
+
+```rust
+ironfly_page::serve(port, tools, page, |input| outcome(&validate(input, &answers)))   // A crate beside ironfly, like ironfly-typed
+```
+
+**For** each proof of concept: a local page with Ironfly's result beside another tool's. The next ones need it too.
+It has to be a crate of its own, as the library never uses files, processes or the network.
+
+**Without it,** the validator includes the anonymizer's web server and its code that runs other tools. A change for one page can break the other, and the validator passes empty rules, which only the anonymizer has.
+
+From [main.rs](../poc/validator/src/bin/validate-page/main.rs):
+
+```rust
+#[path = "../../../../anonymizer/src/bin/page/http.rs"]
+mod http;
+#[path = "../../../../anonymizer/src/bin/page/tools.rs"]
+mod tools;
 ```

@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-// Runs every suite and prints a line for each: `dotnet run tests/report.cs`. Fails if any does. It takes about 15 minutes.
+// Runs every suite and prints a line for each: `dotnet run tests/report.cs`. Fails if any does. It takes about 20 minutes.
 // `target/report` keeps what each printed. Those that take an hour, or need the network, are left out.
 // Given the path of a Java after `--`, the validator uses that one.
 
@@ -19,6 +19,7 @@ using System.Text.RegularExpressions;
     ("dotnet run tests/hl7.cs", []),
     ("dotnet run tests/examples.cs", []),
     ("dotnet run poc/anonymizer/tests/compare.cs", []),
+    ("dotnet run poc/validator/tests/compare.cs", []),
     ("cargo bench --bench speed", []),
 ];
 

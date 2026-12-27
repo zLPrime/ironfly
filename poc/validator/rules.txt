@@ -1,0 +1,299 @@
+# The invariants of R4: name, severity, where it applies, and what it says. poc/validator/rules.cs writes it.
+ele-1    error    Element  All FHIR elements must have a @value or children
+age-1    error    Age  There SHALL be a code if there is a value and it SHALL be an expression of time. If system is present, it SHALL be UCUM. If value is present, it SHALL be positive.
+qty-3    error    Age  If a code for the unit is present, the system SHALL also be present
+att-1    error    Attachment  If the Attachment has data, it SHALL have a contentType
+cpt-2    error    ContactPoint  A system is required if a value is provided.
+cnt-3    error    Count  There SHALL be a code with a value of "1" if there is a value. If system is present, it SHALL be UCUM. If present, the value SHALL be a whole number.
+qty-3    error    Count  If a code for the unit is present, the system SHALL also be present
+drq-1    error    DataRequirement.codeFilter  Either a path or a searchParam must be provided, but not both
+drq-2    error    DataRequirement.dateFilter  Either a path or a searchParam must be provided, but not both
+dis-1    error    Distance  There SHALL be a code if there is a value and it SHALL be an expression of length. If system is present, it SHALL be UCUM.
+qty-3    error    Distance  If a code for the unit is present, the system SHALL also be present
+sqty-1   error    Dosage.doseAndRate.dose[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    Dosage.doseAndRate.rate[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    Dosage.maxDosePerAdministration  The comparator is not used on a SimpleQuantity
+sqty-1   error    Dosage.maxDosePerLifetime  The comparator is not used on a SimpleQuantity
+drt-1    error    Duration  There SHALL be a code if there is a value and it SHALL be an expression of time. If system is present, it SHALL be UCUM.
+qty-3    error    Duration  If a code for the unit is present, the system SHALL also be present
+eld-2    error    ElementDefinition  Min <= Max
+eld-5    error    ElementDefinition  if the element definition has a contentReference, it cannot have type, defaultValue, fixed, pattern, example, minValue, maxValue, maxLength, or binding
+eld-6    error    ElementDefinition  Fixed value may only be specified if there is one type
+eld-7    error    ElementDefinition  Pattern may only be specified if there is one type
+eld-8    error    ElementDefinition  Pattern and fixed are mutually exclusive
+eld-11   error    ElementDefinition  Binding can only be present for coded elements, string, and uri
+eld-13   error    ElementDefinition  Types must be unique by code
+eld-14   error    ElementDefinition  Constraints must be unique by key
+eld-15   error    ElementDefinition  default value and meaningWhenMissing are mutually exclusive
+eld-16   error    ElementDefinition  sliceName must be composed of proper tokens separated by "/"
+eld-18   error    ElementDefinition  Must have a modifier reason if isModifier = true
+eld-19   error    ElementDefinition  Element names cannot include some special characters
+eld-20   warning  ElementDefinition  Element names should be simple alphanumerics with a max of 64 characters, or code generation tools may be broken
+eld-22   error    ElementDefinition  sliceIsConstraining can only appear if slicename is present
+eld-1    error    ElementDefinition.slicing  If there are no discriminators, there must be a definition
+eld-3    error    ElementDefinition.max  Max SHALL be a number or "*"
+eld-4    error    ElementDefinition.type  Aggregation may only be specified if one of the allowed types for the element is a reference
+eld-17   error    ElementDefinition.type  targetProfile is only allowed if the type is Reference or canonical
+eld-21   warning  ElementDefinition.constraint  Constraints should have an expression or else validators will not be able to enforce them
+eld-12   error    ElementDefinition.binding  ValueSet SHALL start with http:// or https:// or urn:
+exp-1    error    Expression  An expression or a reference must be provided
+ext-1    error    Extension  Must have either extensions or value[x], not both
+txt-1    error    Narrative.div  The narrative SHALL contain only the basic html formatting elements and attributes described in chapters 7-11 (except section 4 of chapter 9) and 15 of the HTML 4.0 standard, <a> elements (either name or href), images and internally contained style attributes
+txt-2    error    Narrative.div  The narrative SHALL have some non-whitespace content
+per-1    error    Period  If present, start SHALL have a lower value than end
+qty-3    error    Quantity  If a code for the unit is present, the system SHALL also be present
+rng-2    error    Range  If present, low SHALL have a lower value than high
+sqty-1   error    Range.low  The comparator is not used on a SimpleQuantity
+sqty-1   error    Range.high  The comparator is not used on a SimpleQuantity
+rat-1    error    Ratio  Numerator and denominator SHALL both be present, or both are absent. If both are absent, there SHALL be some extension present
+ref-1    error    Reference  SHALL have a contained resource if a local reference is provided
+sqty-1   error    SampledData.origin  The comparator is not used on a SimpleQuantity
+tim-1    error    Timing.repeat  if there's a duration, there needs to be duration units
+tim-2    error    Timing.repeat  if there's a period, there needs to be period units
+tim-4    error    Timing.repeat  duration SHALL be a non-negative value
+tim-5    error    Timing.repeat  period SHALL be a non-negative value
+tim-6    error    Timing.repeat  If there's a periodMax, there must be a period
+tim-7    error    Timing.repeat  If there's a durationMax, there must be a duration
+tim-8    error    Timing.repeat  If there's a countMax, there must be a count
+tim-9    error    Timing.repeat  If there's an offset, there must be a when (and not C, CM, CD, CV)
+tim-10   error    Timing.repeat  If there's a timeOfDay, there cannot be a when, or vice versa
+trd-1    error    TriggerDefinition  Either timing, or a data requirement, but not both
+trd-2    error    TriggerDefinition  A condition only if there is a data requirement
+trd-3    error    TriggerDefinition  A named event requires a name, a periodic event requires timing, and a data event requires data
+adf-0    warning  ActivityDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+sqty-1   error    ActivityDefinition.quantity  The comparator is not used on a SimpleQuantity
+ait-1    error    AllergyIntolerance  AllergyIntolerance.clinicalStatus SHALL be present if verificationStatus is not entered-in-error.
+ait-2    error    AllergyIntolerance  AllergyIntolerance.clinicalStatus SHALL NOT be present if verification Status is entered-in-error
+app-2    error    Appointment  Either start and end are specified, or neither
+app-3    error    Appointment  Only proposed or cancelled appointments can be missing start/end dates
+app-4    error    Appointment  Cancelation reason is only used for appointments that have been cancelled, or no-show
+app-1    error    Appointment.participant  Either the type or actor on the participant SHALL be specified
+apr-1    error    AppointmentResponse  Either the participantType or actor must be specified
+sev-1    error    AuditEvent.entity  Either a name or a query (NOT both)
+bdl-1    error    Bundle  total only when a search or history
+bdl-2    error    Bundle  entry.search only when a search
+bdl-3    error    Bundle  entry.request mandatory for batch/transaction/history, otherwise prohibited
+bdl-4    error    Bundle  entry.response mandatory for batch-response/transaction-response/history, otherwise prohibited
+bdl-7    error    Bundle  FullUrl must be unique in a bundle, or else entries with the same fullUrl must have different meta.versionId (except in history bundles)
+bdl-9    error    Bundle  A document must have an identifier with a system and a value
+bdl-10   error    Bundle  A document must have a date
+bdl-11   error    Bundle  A document must have a Composition as the first resource
+bdl-12   error    Bundle  A message must have a MessageHeader as the first resource
+bdl-5    error    Bundle.entry  must be a resource unless there's a request or response
+bdl-8    error    Bundle.entry  fullUrl cannot be a version specific reference
+cpb-0    warning  CapabilityStatement  Name should be usable as an identifier for the module by machine processing applications such as code generation
+cpb-1    error    CapabilityStatement  A Capability Statement SHALL have at least one of REST, messaging or document element.
+cpb-2    error    CapabilityStatement  A Capability Statement SHALL have at least one of description, software, or implementation element.
+cpb-3    error    CapabilityStatement  Messaging end-point is required (and is only permitted) when a statement is for an implementation.
+cpb-7    error    CapabilityStatement  The set of documents must be unique by the combination of profile and mode.
+cpb-14   error    CapabilityStatement  If kind = instance, implementation must be present and software may be present
+cpb-15   error    CapabilityStatement  If kind = capability, implementation must be absent, software must be present
+cpb-16   error    CapabilityStatement  If kind = requirements, implementation and software must be absent
+cpb-9    error    CapabilityStatement.rest  A given resource can only be described once per RESTful mode.
+cpb-12   error    CapabilityStatement.rest.resource  Search parameter names must be unique in the context of a resource.
+cpl-3    error    CarePlan.activity  Provide a reference or detail, not both
+sqty-1   error    CarePlan.activity.detail.dailyAmount  The comparator is not used on a SimpleQuantity
+sqty-1   error    CarePlan.activity.detail.quantity  The comparator is not used on a SimpleQuantity
+ctm-1    error    CareTeam.participant  CareTeam.participant.onBehalfOf can only be populated when CareTeam.participant.member is a Practitioner
+cid-0    warning  ChargeItemDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+sqty-1   error    Claim.item.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Claim.item.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Claim.item.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ClaimResponse.addItem.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ClaimResponse.addItem.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ClaimResponse.addItem.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
+csd-0    warning  CodeSystem  Name should be usable as an identifier for the module by machine processing applications such as code generation
+csd-1    error    CodeSystem  Within a code system definition, all the codes SHALL be unique
+cpd-0    warning  CompartmentDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+cmp-1    error    Composition.section  A section must contain at least one of text, entries, or sub-sections
+cmp-2    error    Composition.section  A section can only have an emptyReason if it is empty
+cmd-0    warning  ConceptMap  Name should be usable as an identifier for the module by machine processing applications such as code generation
+cmd-1    error    ConceptMap.group.element.target  If the map is narrower or inexact, there SHALL be some comments
+cmd-2    error    ConceptMap.group.unmapped  If the mode is 'fixed', a code must be provided
+cmd-3    error    ConceptMap.group.unmapped  If the mode is 'other-map', a url must be provided
+con-3    warning  Condition  Condition.clinicalStatus SHALL be present if verificationStatus is not entered-in-error and category is problem-list-item
+con-4    error    Condition  If condition is abated, then clinicalStatus must be either inactive, resolved, or remission
+con-5    error    Condition  Condition.clinicalStatus SHALL NOT be present if verification Status is entered-in-error
+con-1    error    Condition.stage  Stage SHALL have summary or assessment
+con-2    error    Condition.evidence  evidence SHALL have code or details
+ppc-1    error    Consent  Either a Policy or PolicyRule
+ppc-2    error    Consent  IF Scope=privacy, there must be a patient
+ppc-3    error    Consent  IF Scope=research, there must be a patient
+ppc-4    error    Consent  IF Scope=adr, there must be a patient
+ppc-5    error    Consent  IF Scope=treatment, there must be a patient
+sqty-1   error    Contract.term.asset.valuedItem.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Coverage.costToBeneficiary.value[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    CoverageEligibilityRequest.item.quantity  The comparator is not used on a SimpleQuantity
+ces-1    error    CoverageEligibilityResponse.insurance.item  SHALL contain a category or a billcode but not both.
+dom-2    error    DomainResource  If the resource is contained in another resource, it SHALL NOT contain nested Resources
+dom-3    error    DomainResource  If the resource is contained in another resource, it SHALL be referred to from elsewhere in the resource or SHALL refer to the containing resource
+dom-4    error    DomainResource  If a resource is contained in another resource, it SHALL NOT have a meta.versionId or a meta.lastUpdated
+dom-5    error    DomainResource  If a resource is contained in another resource, it SHALL NOT have a security label
+dom-6    warning  DomainResource  A resource should have narrative for robust management
+ees-0    warning  EffectEvidenceSynthesis  Name should be usable as an identifier for the module by machine processing applications such as code generation
+evd-0    warning  EventDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+evi-0    warning  Evidence  Name should be usable as an identifier for the module by machine processing applications such as code generation
+evv-0    warning  EvidenceVariable  Name should be usable as an identifier for the module by machine processing applications such as code generation
+esc-0    warning  ExampleScenario  Name should be usable as an identifier for the module by machine processing applications such as code generation
+sqty-1   error    ExplanationOfBenefit.item.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.item.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.item.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.addItem.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.addItem.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.addItem.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
+fhs-1    error    FamilyMemberHistory  Can have age[x] or born[x], but not both
+fhs-2    error    FamilyMemberHistory  Can only have estimatedAge if age[x] is present
+gol-1    error    Goal.target  Goal.target.measure is required if Goal.target.detail is populated
+gdf-0    warning  GraphDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+grp-1    error    Group  Can only have members if group is "actual"
+sqty-1   error    Immunization.doseQuantity  The comparator is not used on a SimpleQuantity
+imm-1    error    Immunization.education  One of documentType or reference SHALL be present
+imr-1    error    ImmunizationRecommendation.recommendation  One of vaccineCode or targetDisease SHALL be present
+ig-0     warning  ImplementationGuide  Name should be usable as an identifier for the module by machine processing applications such as code generation
+ig-2     error    ImplementationGuide  If a resource has a fhirVersion, it must be oe of the versions defined for the Implementation Guide
+ig-1     error    ImplementationGuide.definition  If a resource has a groupingId, it must refer to a grouping defined in the Implementation Guide
+ipn-1    error    InsurancePlan  The organization SHALL at least have a name or an idendtifier, and possibly more than one
+lib-0    warning  Library  Name should be usable as an identifier for the module by machine processing applications such as code generation
+lnk-1    error    Linkage  Must have at least two items
+lst-1    error    List  A list can only have an emptyReason if it is empty
+lst-2    error    List  The deleted flag can only be used if the mode of the list is "changes"
+lst-3    error    List  An entry date can only be used if the mode of the list is "working"
+mea-0    warning  Measure  Name should be usable as an identifier for the module by machine processing applications such as code generation
+mea-1    error    Measure  Stratifier SHALL be either a single criteria or a set of criteria components
+mrp-1    error    MeasureReport  Measure Reports used for data collection SHALL NOT communicate group and score information
+mrp-2    error    MeasureReport  Stratifiers SHALL be either a single criteria or a set of criteria components
+mad-1    error    MedicationAdministration.dosage  SHALL have at least one of dosage.dose or dosage.rate[x]
+sqty-1   error    MedicationAdministration.dosage.dose  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationAdministration.dosage.rate[x]  The comparator is not used on a SimpleQuantity
+mdd-1    error    MedicationDispense  whenHandedOver cannot be before whenPrepared
+sqty-1   error    MedicationDispense.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationDispense.daysSupply  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.amount  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.administrationGuidelines.patientCharacteristics.characteristic[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.packaging.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.drugCharacteristic.value[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.regulatory.maxDispense.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.kinetics.areaUnderCurve  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.kinetics.lethalDose50  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationRequest.dispenseRequest.initialFill.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationRequest.dispenseRequest.quantity  The comparator is not used on a SimpleQuantity
+msd-0    warning  MessageDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+md-1     error    MessageDefinition.focus  Max must be postive int or *
+msq-3    error    MolecularSequence  Only 0 and 1 are valid for coordinateSystem
+msq-5    error    MolecularSequence.referenceSeq  GenomeBuild and chromosome must be both contained if either one of them is contained
+msq-6    error    MolecularSequence.referenceSeq  Have and only have one of the following elements in referenceSeq : 1. genomeBuild ; 2 referenceSeqId; 3. referenceSeqPointer; 4. referenceSeqString;
+nsd-0    warning  NamingSystem  Name should be usable as an identifier for the module by machine processing applications such as code generation
+nsd-1    error    NamingSystem  Root systems cannot have uuid identifiers
+nsd-2    error    NamingSystem  Can't have more than one preferred identifier for a type
+nor-1    warning  NutritionOrder  Nutrition Order SHALL contain either Oral Diet , Supplement, or Enteral Formula class
+sqty-1   error    NutritionOrder.oralDiet.nutrient.amount  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.supplement.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.caloricDensity  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.administration.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.administration.rate[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.maxVolumeToDeliver  The comparator is not used on a SimpleQuantity
+obs-6    error    Observation  dataAbsentReason SHALL only be present if Observation.value[x] is not present
+obs-7    error    Observation  If Observation.code is the same as an Observation.component.code then the value element associated with the code SHALL NOT be present
+obs-3    error    Observation.referenceRange  Must have at least a low or a high or text
+sqty-1   error    Observation.referenceRange.low  The comparator is not used on a SimpleQuantity
+sqty-1   error    Observation.referenceRange.high  The comparator is not used on a SimpleQuantity
+opd-0    warning  OperationDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+opd-1    error    OperationDefinition.parameter  Either a type must be provided, or parts
+opd-2    error    OperationDefinition.parameter  A search type can only be specified for parameters of type string
+opd-3    error    OperationDefinition.parameter  A targetProfile can only be specified for parameters of type Reference or Canonical
+org-1    error    Organization  The organization SHALL at least have a name or an identifier, and possibly more than one
+org-3    error    Organization.telecom  The telecom of an organization can never be of use 'home'
+org-2    error    Organization.address  An address of an organization can never be of use 'home'
+inv-1    error    Parameters.parameter  A parameter must have one and only one of (value, resource, part)
+pat-1    error    Patient.contact  SHALL at least contain a contact's details or a reference to an organization
+pdf-0    warning  PlanDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+que-0    warning  Questionnaire  Name should be usable as an identifier for the module by machine processing applications such as code generation
+que-2    error    Questionnaire  The link ids for groups and questions must be unique within the questionnaire
+que-1    error    Questionnaire.item  Group items must have nested items, display items cannot have nested items
+que-3    error    Questionnaire.item  Display items cannot have a "code" asserted
+que-4    error    Questionnaire.item  A question cannot have both answerOption and answerValueSet
+que-5    error    Questionnaire.item  Only 'choice' and 'open-choice' items can have answerValueSet
+que-6    error    Questionnaire.item  Required and repeat aren't permitted for display items
+que-8    error    Questionnaire.item  Initial values can't be specified for groups or display items
+que-9    error    Questionnaire.item  Read-only can't be specified for "display" items
+que-10   error    Questionnaire.item  Maximum length can only be declared for simple question types
+que-11   error    Questionnaire.item  If one or more answerOption is present, initial[x] must be missing
+que-12   error    Questionnaire.item  If there are more than one enableWhen, enableBehavior must be specified
+que-13   error    Questionnaire.item  Can only have multiple initial values for repeating items
+que-7    error    Questionnaire.item.enableWhen  If the operator is 'exists', the value must be a boolean
+qrs-1    error    QuestionnaireResponse.item  Nested item can't be beneath both item and answer
+rqg-1    error    RequestGroup.action  Must have resource or action but not both
+rsd-0    warning  ResearchDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+red-0    warning  ResearchElementDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+ras-2    error    RiskAssessment.prediction  Must be <= 100
+ras-1    error    RiskAssessment.prediction.probability[x]  low and high must be percentages, if present
+rvs-0    warning  RiskEvidenceSynthesis  Name should be usable as an identifier for the module by machine processing applications such as code generation
+spd-0    warning  SearchParameter  Name should be usable as an identifier for the module by machine processing applications such as code generation
+spd-1    error    SearchParameter  If an xpath is present, there SHALL be an xpathUsage
+spd-2    error    SearchParameter  Search parameters can only have chain names when the search parameter type is 'reference'
+prr-1    error    ServiceRequest  orderDetail SHALL only be present if code is present
+sqty-1   error    Specimen.collection.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Specimen.container.capacity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Specimen.container.specimenQuantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    SpecimenDefinition.typeTested.container.capacity  The comparator is not used on a SimpleQuantity
+sqty-1   error    SpecimenDefinition.typeTested.container.minimumVolume[x]  The comparator is not used on a SimpleQuantity
+sdf-0    warning  StructureDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+sdf-1    error    StructureDefinition  Element paths must be unique unless the structure is a constraint
+sdf-15a  error    StructureDefinition  If the first element in a differential has no "." in the path and it's not a logical model, it has no type
+sdf-4    error    StructureDefinition  If the structure is not abstract, then there SHALL be a baseDefinition
+sdf-5    error    StructureDefinition  If the structure defines an extension then the structure must have context information
+sdf-6    error    StructureDefinition  A structure must have either a differential, or a snapshot (or both)
+sdf-9    error    StructureDefinition  In any snapshot or differential, no label, code or requirements on an element without a "." in the path (e.g. the first element)
+sdf-11   error    StructureDefinition  If there's a type, its content must match the path name in the first element of a snapshot
+sdf-14   error    StructureDefinition  All element definitions must have an id
+sdf-15   error    StructureDefinition  The first element in a snapshot has no type unless model is a logical model.
+sdf-16   error    StructureDefinition  All element definitions must have unique ids (snapshot)
+sdf-17   error    StructureDefinition  All element definitions must have unique ids (diff)
+sdf-18   error    StructureDefinition  Context Invariants can only be used for extensions
+sdf-19   error    StructureDefinition  FHIR Specification models only use FHIR defined types
+sdf-21   error    StructureDefinition  Default values can only be specified on specializations
+sdf-22   error    StructureDefinition  FHIR Specification models never have default values
+sdf-23   error    StructureDefinition  No slice name on root
+sdf-2    error    StructureDefinition.mapping  Must have at least a name or a uri (or both)
+sdf-3    error    StructureDefinition.snapshot  Each element definition in a snapshot must have a formal definition and cardinalities
+sdf-8    error    StructureDefinition.snapshot  All snapshot elements must start with the StructureDefinition's specified type for non-logical models, or with the same type name for logical models
+sdf-8b   error    StructureDefinition.snapshot  All snapshot elements must have a base definition
+sdf-10   error    StructureDefinition.snapshot.element  provide either a binding reference or a description (or both)
+sdf-20   error    StructureDefinition.differential  No slicing on the root element
+sdf-8a   error    StructureDefinition.differential  In any differential, all the elements must start with the StructureDefinition's specified type for non-logical models, or with the same type name for logical models
+smp-0    warning  StructureMap  Name should be usable as an identifier for the module by machine processing applications such as code generation
+smp-1    error    StructureMap.group.rule.target  Can only have an element if you have a context
+smp-2    error    StructureMap.group.rule.target  Must have a contextType if you have a context
+sqty-1   error    Substance.instance.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    SupplyDelivery.suppliedItem.quantity  The comparator is not used on a SimpleQuantity
+inv-1    error    Task  Last modified date must be greater than or equal to authored-on date.
+tcp-0    warning  TerminologyCapabilities  Name should be usable as an identifier for the module by machine processing applications such as code generation
+tcp-2    error    TerminologyCapabilities  A Capability Statement SHALL have at least one of description, software, or implementation element.
+tcp-3    error    TerminologyCapabilities  If kind = instance, implementation must be present and software may be present
+tcp-4    error    TerminologyCapabilities  If kind = capability, implementation must be absent, software must be present
+tcp-5    error    TerminologyCapabilities  If kind = requirements, implementation and software must be absent
+tcp-1    error    TerminologyCapabilities.codeSystem  If there is more than one version, a version code must be defined
+inv-1    error    TestReport.setup.action  Setup action SHALL contain either an operation or assert but not both.
+inv-2    error    TestReport.test.action  Test action SHALL contain either an operation or assert but not both.
+tst-0    warning  TestScript  Name should be usable as an identifier for the module by machine processing applications such as code generation
+tst-4    error    TestScript.metadata  TestScript metadata capability SHALL contain required or validated or both.
+tst-3    error    TestScript.variable  Variable can only contain one of expression, headerField or path.
+tst-1    error    TestScript.setup.action  Setup action SHALL contain either an operation or assert but not both.
+tst-7    error    TestScript.setup.action.operation  Setup operation SHALL contain either sourceId or targetId or params or url.
+tst-5    error    TestScript.setup.action.assert  Only a single assertion SHALL be present within setup action assert element.
+tst-10   error    TestScript.setup.action.assert  Setup action assert SHALL contain either compareToSourceId and compareToSourceExpression, compareToSourceId and compareToSourcePath or neither.
+tst-12   error    TestScript.setup.action.assert  Setup action assert response and responseCode SHALL be empty when direction equals request
+tst-2    error    TestScript.test.action  Test action SHALL contain either an operation or assert but not both.
+tst-8    error    TestScript.test.action.operation  Test operation SHALL contain either sourceId or targetId or params or url.
+tst-6    error    TestScript.test.action.assert  Only a single assertion SHALL be present within test action assert element.
+tst-11   error    TestScript.test.action.assert  Test action assert SHALL contain either compareToSourceId and compareToSourceExpression, compareToSourceId and compareToSourcePath or neither.
+tst-13   error    TestScript.test.action.assert  Test action assert response and response and responseCode SHALL be empty when direction equals request
+tst-9    error    TestScript.teardown.action.operation  Teardown operation SHALL contain either sourceId or targetId or params or url.
+vsd-0    warning  ValueSet  Name should be usable as an identifier for the module by machine processing applications such as code generation
+vsd-1    error    ValueSet.compose.include  A value set include/exclude SHALL have a value set or a system
+vsd-2    error    ValueSet.compose.include  A value set with concepts or filters SHALL include a system
+vsd-3    error    ValueSet.compose.include  Cannot have both concept and filter
+vsd-6    error    ValueSet.expansion.contains  SHALL have a code or a display
+vsd-9    error    ValueSet.expansion.contains  Must have a code if not abstract
+vsd-10   error    ValueSet.expansion.contains  Must have a system if a code is present
+sqty-1   error    VisionPrescription.lensSpecification.duration  The comparator is not used on a SimpleQuantity

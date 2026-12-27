@@ -161,3 +161,13 @@ Walk once, and again only after a rule that changed something.
 **Gain:** at most three quarters: a version with a tree of its own took 0.7 s.
 
 **Watch for:** a rule sees what the ones before it changed, such as the `id` that `dateShift` uses.
+
+## Check a resource in one walk
+
+The validator in `poc/` walks the whole resource once to follow references and once for the rules, and writes the path of every element each time, though only an issue needs one: for the largest Synthea Bundle, 57 MB, 12 s in total.
+
+Do both in one walk, and write a path only for an issue.
+
+**Gain:** not measured, nor is how much of the 12 s the walks take. Measure that first.
+
+**Watch for:** a reference may lead to an entry that comes later in the Bundle.
