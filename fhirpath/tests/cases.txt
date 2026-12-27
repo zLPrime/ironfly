@@ -225,7 +225,7 @@ deceased.ofType(bool) => ERROR 16 R4 has no type bool
 gender.ofType(string1) => ERROR 14 R4 has no type string1
 ofType(DomainResource) => ERROR 7 DomainResource is abstract
 ofType('Patient') => ERROR 7 a type
-ofType() => ERROR 7 a type
+ofType() => ERROR 0 ofType can't take 0 arguments
 ofType(System.String) => ERROR 7 R4 has no type System
 
 # What a primitive holds, without its metadata.

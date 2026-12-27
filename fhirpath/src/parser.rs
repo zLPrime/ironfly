@@ -28,6 +28,15 @@ pub enum Start {
 pub enum Step {
     Name(String),
     Index(Expression),
+    Where(Expression),
+    Exists(Option<Expression>),
+    Empty,
+    Not,
+    OfType(String),
+    Extension(Expression),
+    Join(Option<Expression>),
+    /// One of the context, with its arguments.
+    Function(String, Vec<String>),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -203,9 +212,87 @@ impl Parser<'_> {
             token => return Err(token.unexpected(at)),
         };
         match self.is("(") {
-            true => Err(error(at, format!("{name} isn't supported"))),
+            true => self.function(at, name),
             false if r4::has_element(&name) => Ok(Step::Name(name)),
             false => Err(error(at, format!("R4 has no element {name}"))),
+        }
+    }
+
+    fn function(&mut self, at: usize, name: String) -> Result<Step, Error> {
+        let wrong = |count| error(at, format!("{name} can't take {count} arguments"));
+        if let Ok((allowed, _)) = self.context.function_at(at, &name) {
+            let arguments = self.arguments(|parser, _| match &parser.token {
+                Token::Text(text) => {
+                    let text = text.clone();
+                    parser.take().map(|_| text)
+                }
+                _ => parser.type_name(),
+            })?;
+            return match allowed.contains(&arguments.len()) {
+                true => Ok(Step::Function(name, arguments)),
+                false => Err(wrong(arguments.len())),
+            };
+        }
+        if name == "ofType" {
+            let mut types = self.arguments(|parser, _| parser.type_name())?;
+            return match (types.pop(), types.len()) {
+                (Some(name), 0) => Ok(Step::OfType(name)),
+                (_, others) => Err(wrong(others)),
+            };
+        }
+        if ![
+            "where",
+            "exists",
+            "empty",
+            "first",
+            "not",
+            "extension",
+            "join",
+        ]
+        .contains(&name.as_str())
+        {
+            return Err(error(at, format!("{name} isn't supported")));
+        }
+        let mut arguments = self.arguments(Self::nested)?;
+        let count = arguments.len();
+        match (name.as_str(), arguments.pop(), count) {
+            ("where", Some(criteria), 1) => Ok(Step::Where(criteria)),
+            ("exists", criteria, 0 | 1) => Ok(Step::Exists(criteria)),
+            ("empty", None, _) => Ok(Step::Empty),
+            ("first", None, _) => Ok(Step::Index(value(at, Item::Integer(0)))),
+            ("not", None, _) => Ok(Step::Not),
+            ("extension", Some(url), 1) => Ok(Step::Extension(url)),
+            ("join", separator, 0 | 1) => Ok(Step::Join(separator)),
+            _ => Err(wrong(count)),
+        }
+    }
+
+    /// Everything in the brackets, where `read` reads one argument. It gets the place of the bracket.
+    fn arguments<T>(
+        &mut self,
+        read: impl Fn(&mut Self, usize) -> Result<T, Error>,
+    ) -> Result<Vec<T>, Error> {
+        let (bracket, _) = self.take()?;
+        let mut arguments = Vec::new();
+        while !self.is(")") {
+            if !arguments.is_empty() {
+                self.expect(",")?;
+            }
+            arguments.push(read(self, bracket)?);
+        }
+        self.take()?;
+        Ok(arguments)
+    }
+
+    fn type_name(&mut self) -> Result<String, Error> {
+        let (at, token) = self.take()?;
+        let (Token::Name(name) | Token::Quoted(name)) = token else {
+            return Err(error(at, "not a type, such as HumanName"));
+        };
+        match r4::is_abstract(&name) {
+            Some(false) => Ok(name),
+            Some(true) => Err(error(at, format!("{name} is abstract"))),
+            None => Err(error(at, format!("R4 has no type {name}"))),
         }
     }
 }

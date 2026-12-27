@@ -169,7 +169,7 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
   - [x] The draft of the [API](spec.md#fhirpath)
   - [x] Its review
   - [x] The crate, and a case for each part, all failing
-  - [ ] `Path::new`: reads a path, or tells what is wrong and where
+  - [x] `Path::new`: reads a path, or tells what is wrong and where
   - [ ] `evaluate`: names, `[0]`, `where` and the other functions that find elements
   - [ ] `=`, `!=`, `and`, `or`, `not`, `join`
   - [ ] `Context`: constants and functions
