@@ -538,7 +538,7 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 |---|---|
 | `name.`, `@@`, `'\u+041'` | Not a FHIRPath |
 | `name.trace('x')`, `a \| b`, `$index`, a comment | Not supported, or no FHIRPath either |
-| `name.nmae`, `ofType(string1)` | R4 has no such element or type |
+| `name.nmae`, `Pateint.name`, `ofType(string1)` | R4 has no such element or type |
 | `ofType(DomainResource)` | [Only concrete types](https://hl7.org/fhir/R4/fhirpath.html#functions) |
 | `%wrong_name` | No such constant |
 | `name.first(1)` | A wrong number of arguments |
@@ -551,7 +551,7 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 | `Encounter.status` on a Patient | [Another type](https://hl7.org/fhirpath/N1/#path-selection) |
 | `name.join(',')`, `name = name` | Doesn't work on a HumanName |
 | `Observation.valueQuantity` | [R4 names it `value`](https://hl7.org/fhir/R4/fhirpath.html#polymorphism), so `value.ofType(Quantity)` |
-| `birthDate = %day`, `multipleBirth.ofType(integer) = %n` | Until stage 26 |
+| `birthDate = '1974-12-25'`, `multipleBirth.ofType(integer) = %n` | Until stage 26 |
 
 **The gap:** a name that R4 has, but not there, such as `birthDate.family`, gives nothing, not an error. `valueQuantity` is an error only on an element that has it.
 An exact check needs to know the type of every step. The element doesn't tell it for a `Patient.contact`, and `value.low` is right if only some of the values are a Range.
@@ -572,7 +572,7 @@ An exact check needs to know the type of every step. The element doesn't tell it
 | `extension('http://…')` | The extensions with exactly this URL |
 | `active.not()` | The other boolean. Nothing stays nothing |
 | `name.given.join(', ')`, `name.given.join()` | [One text](https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#joinseparator-string--string). Nothing stays nothing |
-| `'it\'s'`, `true`, `false` | The value |
+| `'it\'s'`, `true`, `false` | The value. In a text, `\p` is [only `p`](https://hl7.org/fhirpath/N1/#string), but `\u` needs four digits, as in HL7's tests |
 
 **`=` and `!=`**
 

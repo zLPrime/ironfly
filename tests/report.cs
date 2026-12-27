@@ -18,6 +18,7 @@ using System.Text.RegularExpressions;
     ("dotnet run tests/mutations.cs", args),
     ("dotnet run tests/hl7.cs", []),
     ("dotnet run tests/examples.cs", []),
+    ("dotnet run tests/sql-on-fhir.cs", []),
     ("dotnet run poc/anonymizer/tests/compare.cs", []),
     ("dotnet run poc/validator/tests/compare.cs", []),
     ("cargo bench --bench speed", []),

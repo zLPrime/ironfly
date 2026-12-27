@@ -35,6 +35,7 @@ Patient.name.family => string:Chalmers
 DomainResource.id => id:p1
 Resource.id => id:p1
 Encounter.status => ERROR 0 needs type Encounter
+(Encounter).status => ERROR 1 needs type Encounter
 Element.id => ERROR 0 needs type Element
 name.where(HumanName.use = 'usual').given => string:Jim
 name.where(Patient.active) => ERROR 11 needs type Patient

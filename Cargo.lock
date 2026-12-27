@@ -75,6 +75,7 @@ name = "ironfly-fhirpath"
 version = "0.1.0"
 dependencies = [
  "ironfly",
+ "serde_json",
 ]
 
 [[package]]

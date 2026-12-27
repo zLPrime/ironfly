@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 25, then 26 to 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 26 is next, then 27 and 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -115,7 +115,7 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
   It needs the FHIRPath of [phase 8](#phase-8-fhirpath-for-the-table-maker), so that is built first and not in this stage.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
-  Done when every R4 test of SQL on FHIR passes, 128 today, and the page and the test stand compare.
+  Done when every R4 test of SQL on FHIR passes, 144 today, and the page and the test stand compare.
 
 ### Research pipeline
 
@@ -164,16 +164,9 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 - **Anything else is an error** of `Path::new`, such as `name.trace('x')`: never an empty result.
 - **`getResourceKey()` and `getReferenceKey(Patient)`** are SQL on FHIR's own, not FHIRPath. So the table maker has to be able to add functions. The anonymizer needs the same for `nodesByType`.
 
-- [ ] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
+- [x] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
+  `dotnet run tests/sql-on-fhir.cs` runs the paths of SQL on FHIR's tests, [described](test-stand.md#fhirpath). Stages 26 and 28 empty its list `LATER`.
   Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
-  - [x] The draft of the [API](spec.md#fhirpath)
-  - [x] Its review
-  - [x] The crate, and a case for each part, all failing
-  - [x] `Path::new`: reads a path, or tells what is wrong and where
-  - [x] `evaluate`: names, `[0]`, `where` and the other functions that find elements
-  - [x] `=`, `!=`, `and`, `or`, `not`, `join`
-  - [x] `Context`: constants and functions
-  - [ ] The paths of SQL on FHIR's tests, downloaded, pinned and hashed
 - [ ] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
   `2012 < 2012-03` is empty, as it depends on the month. What happens to too many digits, as in `1 / 3`, is specified first.
   Done when each operator has a case for each type it takes, and no number or date panics, also when fuzzed.

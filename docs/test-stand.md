@@ -163,6 +163,20 @@ patient.active().set("yes")   // Must not compile
 
 `cargo test` runs all of these, because `Cargo.toml` lists both crates as default members.
 
+## FHIRPath
+
+```text
+name.given.join(',') => 'Peter,James,Jim'
+name.nmae => ERROR 5 R4 has no element nmae
+```
+
+`fhirpath/tests/cases.txt` has a small resource, then what each path finds in it, or where it is wrong and why. `fhirpath/tests/usage.rs` is for what programs do: constants, functions, and going on from what a path found.
+
+`dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. It lists by name the tests it can't pass:
+
+- **`LATER`:** 18 that need numbers, dates or boundaries. Each must still be an error, so a stale line fails.
+- **`VIEWS`:** 5 that are about the view, not its paths, such as a union of different columns.
+
 ## Fuzzing
 
 A fuzzer mutates the test files into new texts, and keeps those that reach new code.

@@ -140,7 +140,7 @@ impl Parser<'_> {
 
     fn path(&mut self) -> Result<Expression, Error> {
         let mut steps = Vec::new();
-        let (at, token) = self.take()?;
+        let (mut at, token) = self.take()?;
         let start = match token {
             Token::This => Start::This,
             Token::Text(text) => Start::Value(text.into()),
@@ -157,6 +157,7 @@ impl Parser<'_> {
                 let inside = self.nested(at)?;
                 self.expect(")")?;
                 steps = inside.steps;
+                at = inside.start.0;
                 inside.start.1
             }
             Token::Name(name) if name == "true" || name == "false" => {

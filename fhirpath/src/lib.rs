@@ -1,5 +1,21 @@
 //! Finds elements of a FHIR resource with a [FHIRPath](https://hl7.org/fhirpath/N1/), such as `name.given.first()`.
 //! `docs/spec.md` lists what it supports.
+//!
+//! ```
+//! use ironfly_fhirpath::{Context, Path};
+//!
+//! let json = r#"{"resourceType":"Patient","name":[{"use":"official","given":["Peter","James"]},{"given":["Jim"]}]}"#;
+//! let patient = ironfly::parse(json).unwrap();
+//!
+//! let mut context = Context::new();
+//! context.constant("name_use", "official");
+//! let path = Path::new_with("name.where(use = %name_use).given", &context).unwrap();
+//! let given = path.evaluate_with(&patient, &context).unwrap();
+//! assert_eq!(given[1].text().unwrap(), "James");
+//!
+//! let error = Path::new("name.nmae").unwrap_err();
+//! assert_eq!(error.to_string(), "5: R4 has no element nmae");
+//! ```
 
 mod evaluate;
 mod operators;
