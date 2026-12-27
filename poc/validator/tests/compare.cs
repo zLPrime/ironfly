@@ -28,6 +28,9 @@ var settled = new HashSet<string>
     // "The characters between the first '>' and the last '<' delimiters is the content of the <div> element",
     // which isn't XHTML here. It reads only the first div: https://hl7.org/fhir/R4/narrative.html
     """only ironfly txt-1 | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\">a</div><div/>"}""",
+    // The XPath of txt-1 allows each of its attributes on any element, among them `start`, `value`, `compact` and `bgcolor`:
+    // https://hl7.org/fhir/R4/narrative.profile.json
+    """only hl7 txt-1 | Patient "text":{"status":"generated","div":"<div xmlns=\"http://www.w3.org/1999/xhtml\"><p border=\"1\">a</p><ol start=\"2\" compact=\"compact\"><li value=\"2\">b</li></ol><table bgcolor=\"#fff\"><tr><td cellhalign=\"left\" cellvalign=\"top\">c</td></tr></table><img src=\"#a\" hspace=\"1\" vspace=\"1\"/></div>"}""",
     // A reference that starts with `#` leads to a contained resource, and no id is `/`. R4 has only `#` for the resource around:
     // https://hl7.org/fhir/R4/references.html#contained
     """only ironfly ref-1 | Patient "managingOrganization":{"reference":"#/"}""",
