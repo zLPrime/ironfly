@@ -171,7 +171,7 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
   - [x] The crate, and a case for each part, all failing
   - [x] `Path::new`: reads a path, or tells what is wrong and where
   - [x] `evaluate`: names, `[0]`, `where` and the other functions that find elements
-  - [ ] `=`, `!=`, `and`, `or`, `not`, `join`
+  - [x] `=`, `!=`, `and`, `or`, `not`, `join`
   - [ ] `Context`: constants and functions
   - [ ] The paths of SQL on FHIR's tests, downloaded, pinned and hashed
 - [ ] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.

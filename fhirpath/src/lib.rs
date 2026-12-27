@@ -2,6 +2,7 @@
 //! `docs/spec.md` lists what it supports.
 
 mod evaluate;
+mod operators;
 mod parser;
 mod r4;
 mod token;

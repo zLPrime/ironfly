@@ -2,6 +2,7 @@
 
 use crate::{
     Context, Error, Item, error,
+    operators::{boolean, operate, values},
     parser::{Expression, Start, Step},
     r4,
 };
@@ -21,7 +22,15 @@ pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context)
         }
         Start::Value(value) => vec![value.clone()],
         Start::Constant(name) => vec![context.constant_at(*at, name)?.clone()],
-        Start::Operators(..) => return Err(error(*at, "not built yet")),
+        Start::Operators(first, rest) => {
+            let mut left = evaluate(first, this, context)?;
+            for (at, operator, right) in rest {
+                let right = evaluate(right, this, context)?;
+                let result = operate(&left, *operator, &right, *at)?;
+                left = result.map(Item::Boolean).into_iter().collect();
+            }
+            left
+        }
     };
     for (at, step) in &expression.steps {
         items = apply(step, *at, items, this, context)?;
@@ -89,7 +98,30 @@ fn apply<'a>(
             }
             return Ok(found);
         }
-        _ => return Err(error(at, "not built yet")),
+        Step::Not => {
+            let result = boolean(&items, at)?;
+            return Ok(result.map(|b| Item::Boolean(!b)).into_iter().collect());
+        }
+        Step::Join(separator) => {
+            let separator = match separator {
+                Some(separator) => text(&argument(separator)?, at)?,
+                None => Some(String::new()),
+            };
+            let mut texts = Vec::new();
+            for item in values(&items, at)? {
+                match item {
+                    Item::String(text) => texts.push(text),
+                    other => {
+                        let message = format!("needs text, not {}", type_name(&other));
+                        return Err(error(at, message));
+                    }
+                }
+            }
+            let separator = separator.filter(|_| !texts.is_empty());
+            let joined = separator.map(|separator| Item::String(texts.join(&separator)));
+            return Ok(joined.into_iter().collect());
+        }
+        Step::Function(..) => return Err(error(at, "not built yet")),
     }
     Ok(items)
 }
@@ -151,7 +183,7 @@ fn filter<'a>(
     Ok(kept)
 }
 
-fn single<'i, 'a>(items: &'i [Item<'a>], at: usize) -> Result<Option<&'i Item<'a>>, Error> {
+pub fn single<'i, 'a>(items: &'i [Item<'a>], at: usize) -> Result<Option<&'i Item<'a>>, Error> {
     match items {
         [] => Ok(None),
         [item] => Ok(Some(item)),
@@ -171,7 +203,7 @@ fn text(items: &[Item], at: usize) -> Result<Option<String>, Error> {
 }
 
 /// A primitive element as a computed value, or `None` if it has only metadata. Other items stay as they are.
-fn value<'a>(item: &Item<'a>, at: usize) -> Result<Option<Item<'a>>, Error> {
+pub fn value<'a>(item: &Item<'a>, at: usize) -> Result<Option<Item<'a>>, Error> {
     let Item::Element(element) = item else {
         return Ok(Some(item.clone()));
     };
@@ -189,7 +221,7 @@ fn value<'a>(item: &Item<'a>, at: usize) -> Result<Option<Item<'a>>, Error> {
     })
 }
 
-fn type_name<'i>(item: &'i Item) -> &'i str {
+pub fn type_name<'i>(item: &'i Item) -> &'i str {
     match item {
         Item::Resource(resource) => resource.resource_type(),
         Item::Element(element) => element.type_name(),
