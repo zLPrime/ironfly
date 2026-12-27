@@ -457,7 +457,7 @@ for item in path.evaluate(&patient)? {
 
 Path::new("name.nmae")                         // Err: 5: R4 has no element nmae
 Path::new("name.trace('x')")                   // Err: 5: trace isn't supported
-Path::new("name.given and true")?.evaluate(&patient)  // Err: 11: and needs one item, not 2
+Path::new("name.given and true")?.evaluate(&patient)  // Err: 11: needs one item, not 2
 ```
 
 It uses only the public API of `ironfly`, and reads R4's names and types from `meta/r4.txt`.

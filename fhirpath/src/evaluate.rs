@@ -121,7 +121,11 @@ fn apply<'a>(
             let joined = separator.map(|separator| Item::String(texts.join(&separator)));
             return Ok(joined.into_iter().collect());
         }
-        Step::Function(..) => return Err(error(at, "not built yet")),
+        Step::Function(name, arguments) => {
+            let (_, function) = context.function_at(at, name)?;
+            let arguments: Vec<_> = arguments.iter().map(String::as_str).collect();
+            return function(&items, &arguments).map_err(|message| error(at, message));
+        }
     }
     Ok(items)
 }

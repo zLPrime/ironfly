@@ -8,11 +8,15 @@ mod r4;
 mod token;
 
 use ironfly::{Element, Resource};
+use parser::{Expression, Used};
 use std::{borrow::Cow, collections::HashMap, fmt, ops::RangeInclusive};
 
 /// A path that was read, to evaluate on any number of resources.
 #[derive(Debug)]
-pub struct Path(parser::Expression);
+pub struct Path {
+    expression: Expression,
+    used: Vec<Used>,
+}
 
 impl Path {
     /// Fails if it isn't a FHIRPath, or needs something that isn't supported.
@@ -22,7 +26,8 @@ impl Path {
 
     /// Like [`Path::new`], but the path can use the constants and functions of `context`.
     pub fn new_with(text: &str, context: &Context) -> Result<Path, Error> {
-        parser::parse(text, context).map(Path)
+        let (expression, used) = parser::parse(text, context)?;
+        Ok(Path { expression, used })
     }
 
     /// Finds the items, in order. `on` is a `&Resource`, an `&Element`, or what another path found.
@@ -36,7 +41,14 @@ impl Path {
         on: impl Into<Item<'a>>,
         context: &Context,
     ) -> Result<Vec<Item<'a>>, Error> {
-        evaluate::evaluate(&self.0, &on.into(), context)
+        // First, as the path may not get as far as each.
+        for used in &self.used {
+            match used {
+                Used::Constant(at, name) => context.constant_at(*at, name).map(|_| ())?,
+                Used::Function(at, name) => context.function_at(*at, name).map(|_| ())?,
+            }
+        }
+        evaluate::evaluate(&self.expression, &on.into(), context)
     }
 }
 

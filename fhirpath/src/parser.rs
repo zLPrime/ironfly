@@ -39,6 +39,12 @@ pub enum Step {
     Function(String, Vec<String>),
 }
 
+#[derive(Debug)]
+pub enum Used {
+    Constant(usize, String),
+    Function(usize, String),
+}
+
 #[derive(Clone, Copy, Debug)]
 pub enum Operator {
     Or,
@@ -59,7 +65,8 @@ const RESERVED: [&str; 8] = ["and", "or", "xor", "implies", "div", "mod", "true"
 
 const MAX_DEPTH: usize = 100;
 
-pub fn parse(text: &str, context: &Context) -> Result<Expression, Error> {
+/// Also the constants and functions of `context` that it uses.
+pub fn parse(text: &str, context: &Context) -> Result<(Expression, Vec<Used>), Error> {
     let mut tokens = Tokens::new(text);
     let (at, token) = tokens.next()?;
     let mut parser = Parser {
@@ -67,11 +74,12 @@ pub fn parse(text: &str, context: &Context) -> Result<Expression, Error> {
         at,
         token,
         context,
+        used: Vec::new(),
         depth: 0,
     };
     let expression = parser.operators(0)?;
     match parser.token {
-        Token::End => Ok(expression),
+        Token::End => Ok((expression, parser.used)),
         token => Err(token.unexpected(parser.at)),
     }
 }
@@ -82,6 +90,7 @@ struct Parser<'p> {
     token: Token,
     at: usize,
     context: &'p Context,
+    used: Vec<Used>,
     depth: usize,
 }
 
@@ -139,6 +148,7 @@ impl Parser<'_> {
             Token::Symbol("%") => match self.take()? {
                 (_, Token::Name(name) | Token::Quoted(name) | Token::Text(name)) => {
                     self.context.constant_at(at, &name)?;
+                    self.used.push(Used::Constant(at, name.clone()));
                     Start::Constant(name)
                 }
                 (at, token) => return Err(token.unexpected(at)),
@@ -221,6 +231,7 @@ impl Parser<'_> {
     fn function(&mut self, at: usize, name: String) -> Result<Step, Error> {
         let wrong = |count| error(at, format!("{name} can't take {count} arguments"));
         if let Ok((allowed, _)) = self.context.function_at(at, &name) {
+            self.used.push(Used::Function(at, name.clone()));
             let arguments = self.arguments(|parser, _| match &parser.token {
                 Token::Text(text) => {
                     let text = text.clone();
