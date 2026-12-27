@@ -27,6 +27,8 @@ pub fn holds(key: &str, place: &Place) -> Option<bool> {
         }
         "dis-1" => is_ucum(n),
         "drt-1" => !n.has("code") || n.is("system", &[UCUM]) && n.has("value"),
+        // `rules.txt` has it at each SimpleQuantity, such as `Range.low`, as `type_name()` is only `Quantity`.
+        "sqty-1" => !n.has("comparator"),
         "qty-3" => !n.has("code") || n.has("system"),
         "rng-2" => {
             let is_same =

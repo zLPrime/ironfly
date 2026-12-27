@@ -22,6 +22,12 @@ drt-1 length, qty-3 length       | Encounter "length":{"value":5,"code":"min"}
 rng-2 value[x]                   | Observation "valueRange":{"low":{"value":5},"high":{"value":4.5}}
 ok                               | Observation "valueRange":{"low":{"value":5,"unit":"g"},"high":{"value":4,"unit":"kg"}}
 ok                               | Observation "valueRange":{"low":{"value":5},"high":{"value":5.0}}
+sqty-1 value[x].low              | Observation "valueRange":{"low":{"value":5,"comparator":"<"},"high":{"value":7}}
+ok                               | Observation "valueQuantity":{"value":5,"comparator":"<"}
+sqty-1 component[0].referenceRange[0].high | Observation "component":[{"code":{"text":"a"},"valueString":"x","referenceRange":[{"high":{"value":5,"comparator":"<"}}]}]
+sqty-1 dosageInstruction[0].doseAndRate[0].dose[x] | MedicationRequest "dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"comparator":"<"}}]}]
+sqty-1 dosageInstruction[0].doseAndRate[0].dose[x].low | MedicationRequest "dosageInstruction":[{"doseAndRate":[{"doseRange":{"low":{"value":5,"comparator":"<"}}}]}]
+sqty-1 term[0].group[0].asset[0].valuedItem[0].quantity | Contract "term":[{"group":[{"asset":[{"valuedItem":[{"quantity":{"value":5,"comparator":"<"}}]}]}]}]
 rat-1 value[x]                   | Observation "valueRatio":{"numerator":{"value":5}}
 rat-1 value[x]                   | Observation "valueRatio":{"id":"a","denominator":{"value":5}}
 ok                               | Observation "valueRatio":{"numerator":{"value":5},"denominator":{"value":5}}
