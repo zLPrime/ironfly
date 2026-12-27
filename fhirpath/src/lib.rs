@@ -17,6 +17,7 @@
 //! assert_eq!(error.to_string(), "5: R4 has no element nmae");
 //! ```
 
+mod date;
 mod evaluate;
 mod number;
 mod operators;

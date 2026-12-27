@@ -1,7 +1,9 @@
 //! The operators, such as `and` and `=`, on items that were found.
 
 use crate::{
-    Error, Item, error,
+    Error, Item,
+    date::Date,
+    error,
     evaluate::{one, single, type_name, value},
     number::{Number, calculate, negate},
     parser::Operator,
@@ -107,6 +109,10 @@ fn order(a: &Item, b: &Item, at: usize) -> Result<Option<Ordering>, Error> {
         (Item::Integer(_) | Item::Decimal(_), Item::Integer(_) | Item::Decimal(_)) => {
             Some(number(a, at)?.compare(&number(b, at)?))
         }
+        (Item::Time(_), Item::Time(_))
+        | (Item::Date(_) | Item::DateTime(_), Item::Date(_) | Item::DateTime(_)) => {
+            date(a, at)?.compare(&date(b, at)?)
+        }
         _ => {
             let message = format!("can't compare {} with {}", type_name(a), type_name(b));
             return Err(error(at, message));
@@ -149,8 +155,16 @@ pub fn sign<'a>(is_negative: bool, item: Item<'a>, at: usize) -> Result<Option<I
 pub fn check(item: &Item, at: usize) -> Result<(), Error> {
     match item {
         Item::Decimal(_) => number(item, at).map(|_| ()),
+        Item::Date(_) | Item::DateTime(_) | Item::Time(_) => date(item, at).map(|_| ()),
         _ => Ok(()),
     }
+}
+
+fn date<'i>(item: &'i Item, at: usize) -> Result<Date<'i>, Error> {
+    Date::read(item).ok_or_else(|| {
+        let text = item.text().unwrap_or_default();
+        error(at, format!("{text} isn't a {} of R4", type_name(item)))
+    })
 }
 
 fn number(item: &Item, at: usize) -> Result<Number, Error> {

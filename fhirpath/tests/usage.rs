@@ -127,6 +127,42 @@ fn constants() {
     assert!(find("name[%rowIndex].family", &context).unwrap().is_empty());
 }
 
+/// Such as a number that a table maker reads from a view, or a date that a function computes.
+#[test]
+fn numbers_and_dates() {
+    let mut context = Context::new();
+    context.constant("limit", Item::Decimal("1.20".into()));
+    context.constant("day", Item::Date("yesterday".into()));
+    context.function("born", 0..=1, |_, arguments| {
+        let date = arguments.first().unwrap_or(&"1974-12-25");
+        Ok(vec![Item::Date((*date).into())])
+    });
+    let patient = patient();
+    let find = |text: &str, context: &Context| {
+        Path::new_with(text, context)?.evaluate_with(&patient, context)
+    };
+    let found = find("%limit + 1", &context).unwrap();
+    assert!(matches!(found.as_slice(), [Item::Decimal(text)] if text == "2.20"));
+    assert_eq!(texts(&find("%limit", &context).unwrap()), ["1.20"]);
+
+    // Before any resource is read, as with a constant that isn't there.
+    let error = Path::new_with("photo.where(true = %day)", &context).unwrap_err();
+    assert_eq!(error.to_string(), "19: yesterday isn't a date of R4");
+    context.constant("day", Item::Date("1974-12".into()));
+    let path = Path::new_with("born() > %day", &context).unwrap();
+    assert!(path.evaluate_with(&patient, &context).unwrap().is_empty());
+    context.constant("day", Item::DateTime("1974-12-24T10:00:00Z".into()));
+    assert_eq!(
+        texts(&path.evaluate_with(&patient, &context).unwrap()),
+        ["true"]
+    );
+    context.constant("day", Item::Date("1974-13".into()));
+    assert_eq!(path.evaluate_with(&patient, &context).unwrap_err().at, 9);
+    context.constant("day", Item::Date("1974".into()));
+    let error = find("born('tomorrow') = %day", &context).unwrap_err();
+    assert_eq!(error.to_string(), "17: tomorrow isn't a date of R4");
+}
+
 /// Also where the path wouldn't get as far: this patient has no photo.
 #[test]
 fn an_unknown_constant_or_function_is_an_error() {
@@ -209,6 +245,10 @@ fn deep_and_long_paths() {
     assert_eq!(texts(&found), ["true"]);
     let error = Path::new(&nested(101)).unwrap_err();
     assert_eq!((error.at, error.message.contains("100")), (100, true));
+    // An operator of every rank on each level.
+    let ranks = " and true or 1 * 1 + 1 < 1 = true)".repeat(100);
+    let found = Path::new(&format!("{}true{ranks}", "(".repeat(100)));
+    assert_eq!(texts(&found.unwrap().evaluate(&patient).unwrap()), ["true"]);
     assert!(Path::new(&"(".repeat(1_000_000)).is_err());
     assert!(Path::new(&"name[".repeat(1_000_000)).is_err());
     assert!(Path::new(&"where(".repeat(1_000_000)).is_err());
@@ -217,6 +257,11 @@ fn deep_and_long_paths() {
     assert_eq!(
         texts(&Path::new(&long).unwrap().evaluate(&patient).unwrap()),
         ["true"]
+    );
+    let long = format!("{}1{}", "-".repeat(100_000), " + 1".repeat(100_000));
+    assert_eq!(
+        texts(&Path::new(&long).unwrap().evaluate(&patient).unwrap()),
+        ["100001"]
     );
     let long = format!("name{}.family", ".where(true)".repeat(100_000));
     let found = Path::new(&long).unwrap().evaluate(&patient).unwrap();
