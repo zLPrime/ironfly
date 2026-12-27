@@ -1,0 +1,217 @@
+//! Reads a path into steps.
+
+use crate::{
+    Context, Error, Item, error, r4,
+    token::{Token, Tokens},
+};
+
+/// Such as `name.given[0]`. Long paths and many operators make it longer, not deeper, so only brackets nest.
+#[derive(Debug)]
+pub struct Expression {
+    pub start: (usize, Start),
+    /// Each with where it is in the text.
+    pub steps: Vec<(usize, Step)>,
+}
+
+#[derive(Debug)]
+pub enum Start {
+    This,
+    /// The same, if it is of this type: `Patient.name`.
+    Type(String),
+    Value(Item<'static>),
+    Constant(String),
+    /// Of one rank, from left to right: `a and b and c`.
+    Operators(Box<Expression>, Vec<(usize, Operator, Expression)>),
+}
+
+#[derive(Debug)]
+pub enum Step {
+    Name(String),
+    Index(Expression),
+}
+
+#[derive(Clone, Copy, Debug)]
+pub enum Operator {
+    Or,
+    And,
+    Equal,
+    NotEqual,
+}
+
+/// The weakest first.
+const RANKS: [&[(&str, Operator)]; 3] = [
+    &[("or", Operator::Or)],
+    &[("and", Operator::And)],
+    &[("=", Operator::Equal), ("!=", Operator::NotEqual)],
+];
+
+/// Names only in backticks: <https://hl7.org/fhirpath/N1/#keywords>.
+const RESERVED: [&str; 8] = ["and", "or", "xor", "implies", "div", "mod", "true", "false"];
+
+const MAX_DEPTH: usize = 100;
+
+pub fn parse(text: &str, context: &Context) -> Result<Expression, Error> {
+    let mut tokens = Tokens::new(text);
+    let (at, token) = tokens.next()?;
+    let mut parser = Parser {
+        tokens,
+        at,
+        token,
+        context,
+        depth: 0,
+    };
+    let expression = parser.operators(0)?;
+    match parser.token {
+        Token::End => Ok(expression),
+        token => Err(token.unexpected(parser.at)),
+    }
+}
+
+struct Parser<'p> {
+    tokens: Tokens<'p>,
+    /// The next token, and where it is.
+    token: Token,
+    at: usize,
+    context: &'p Context,
+    depth: usize,
+}
+
+impl Parser<'_> {
+    fn take(&mut self) -> Result<(usize, Token), Error> {
+        let (at, token) = self.tokens.next()?;
+        Ok((
+            std::mem::replace(&mut self.at, at),
+            std::mem::replace(&mut self.token, token),
+        ))
+    }
+
+    /// Whether the next token is this symbol, or a name such as `and`.
+    fn is(&self, text: &str) -> bool {
+        match &self.token {
+            Token::Symbol(symbol) => *symbol == text,
+            Token::Name(name) => name == text,
+            _ => false,
+        }
+    }
+
+    fn expect(&mut self, symbol: &str) -> Result<(), Error> {
+        match self.is(symbol) {
+            true => self.take().map(|_| ()),
+            false => Err(self.token.unexpected(self.at)),
+        }
+    }
+
+    fn operators(&mut self, rank: usize) -> Result<Expression, Error> {
+        let Some(operators) = RANKS.get(rank) else {
+            return self.path();
+        };
+        let first = self.operators(rank + 1)?;
+        let mut rest = Vec::new();
+        while let Some((_, operator)) = operators.iter().find(|(o, _)| self.is(o)) {
+            let (at, _) = self.take()?;
+            rest.push((at, *operator, self.operators(rank + 1)?));
+        }
+        if rest.is_empty() {
+            return Ok(first);
+        }
+        Ok(Expression {
+            start: (first.start.0, Start::Operators(Box::new(first), rest)),
+            steps: Vec::new(),
+        })
+    }
+
+    fn path(&mut self) -> Result<Expression, Error> {
+        let mut steps = Vec::new();
+        let (at, token) = self.take()?;
+        let start = match token {
+            Token::This => Start::This,
+            Token::Text(text) => Start::Value(text.into()),
+            Token::Number(n) => return Err(error(at, format!("{n}: no numbers yet"))),
+            Token::Symbol("%") => match self.take()? {
+                (_, Token::Name(name) | Token::Quoted(name) | Token::Text(name)) => {
+                    self.context.constant_at(at, &name)?;
+                    Start::Constant(name)
+                }
+                (at, token) => return Err(token.unexpected(at)),
+            },
+            Token::Symbol("(") => {
+                let inside = self.nested(at)?;
+                self.expect(")")?;
+                steps = inside.steps;
+                inside.start.1
+            }
+            Token::Name(name) if name == "true" || name == "false" => {
+                Start::Value((name == "true").into())
+            }
+            Token::Name(name) if name.starts_with(char::is_uppercase) && !self.is("(") => {
+                if r4::is_abstract(&name).is_none() {
+                    return Err(error(at, format!("R4 has no type {name}")));
+                }
+                Start::Type(name)
+            }
+            token => {
+                steps.push((at, self.step(at, token)?));
+                Start::This
+            }
+        };
+        loop {
+            if self.is(".") {
+                self.take()?;
+                let (at, token) = self.take()?;
+                steps.push((at, self.step(at, token)?));
+            } else if self.is("[") {
+                let (at, _) = self.take()?;
+                steps.push((at, Step::Index(self.index(at)?)));
+                self.expect("]")?;
+            } else {
+                break;
+            }
+        }
+        let start = (at, start);
+        Ok(Expression { start, steps })
+    }
+
+    /// What is in the brackets that start at `at`.
+    fn nested(&mut self, at: usize) -> Result<Expression, Error> {
+        if self.depth == MAX_DEPTH {
+            return Err(error(at, format!("over {MAX_DEPTH} brackets deep")));
+        }
+        self.depth += 1;
+        let inside = self.operators(0);
+        self.depth -= 1;
+        inside
+    }
+
+    fn index(&mut self, bracket: usize) -> Result<Expression, Error> {
+        let Token::Number(number) = &self.token else {
+            return self.nested(bracket);
+        };
+        let Ok(number) = number.parse() else {
+            return Err(error(self.at, format!("{number} can't be an index")));
+        };
+        let (at, _) = self.take()?;
+        Ok(value(at, Item::Integer(number)))
+    }
+
+    /// The name or function that starts with `token`.
+    fn step(&mut self, at: usize, token: Token) -> Result<Step, Error> {
+        let name = match token {
+            Token::Name(name) if RESERVED.contains(&name.as_str()) => {
+                return Err(error(at, format!("{name} needs backticks to be a name")));
+            }
+            Token::Name(name) | Token::Quoted(name) => name,
+            token => return Err(token.unexpected(at)),
+        };
+        match self.is("(") {
+            true => Err(error(at, format!("{name} isn't supported"))),
+            false if r4::has_element(&name) => Ok(Step::Name(name)),
+            false => Err(error(at, format!("R4 has no element {name}"))),
+        }
+    }
+}
+
+fn value(at: usize, item: Item<'static>) -> Expression {
+    let start = (at, Start::Value(item));
+    let steps = Vec::new();
+    Expression { start, steps }
+}

@@ -1,6 +1,8 @@
 //! Finds elements of a FHIR resource with a [FHIRPath](https://hl7.org/fhirpath/N1/), such as `name.given.first()`.
 //! `docs/spec.md` lists what it supports.
 
+mod parser;
+mod r4;
 mod token;
 
 use ironfly::{Element, Resource};
@@ -8,7 +10,7 @@ use std::{borrow::Cow, collections::HashMap, fmt, ops::RangeInclusive};
 
 /// A path that was read, to evaluate on any number of resources.
 #[derive(Debug)]
-pub struct Path {}
+pub struct Path(parser::Expression);
 
 impl Path {
     /// Fails if it isn't a FHIRPath, or needs something that isn't supported.
@@ -17,10 +19,8 @@ impl Path {
     }
 
     /// Like [`Path::new`], but the path can use the constants and functions of `context`.
-    pub fn new_with(text: &str, _context: &Context) -> Result<Path, Error> {
-        let mut tokens = token::Tokens::new(text);
-        while tokens.next()?.1 != token::Token::End {}
-        Ok(Path {})
+    pub fn new_with(text: &str, context: &Context) -> Result<Path, Error> {
+        parser::parse(text, context).map(Path)
     }
 
     /// Finds the items, in order. `on` is a `&Resource`, an `&Element`, or what another path found.
@@ -148,6 +148,21 @@ impl Context {
     ) {
         self.functions
             .insert(name.into(), (arguments, Box::new(function)));
+    }
+
+    /// The constant that a path uses at `at`.
+    fn constant_at(&self, at: usize, name: &str) -> Result<&Item<'static>, Error> {
+        let constant = self.constants.get(name);
+        constant.ok_or_else(|| error(at, format!("no constant {name}")))
+    }
+
+    fn function_at(
+        &self,
+        at: usize,
+        name: &str,
+    ) -> Result<&(RangeInclusive<usize>, Box<Function>), Error> {
+        let function = self.functions.get(name);
+        function.ok_or_else(|| error(at, format!("{name} isn't supported")))
     }
 }
 
