@@ -9,6 +9,7 @@ const ALLERGY: &str = "http://terminology.hl7.org/CodeSystem/allergyintolerance-
 const VERIFICATION: &str = "http://terminology.hl7.org/CodeSystem/condition-ver-status";
 const CLINICAL: &str = "http://terminology.hl7.org/CodeSystem/condition-clinical";
 const CATEGORY: &str = "http://terminology.hl7.org/CodeSystem/condition-category";
+const SCOPE: &str = "http://terminology.hl7.org/CodeSystem/consentscope";
 const UCUM: &str = "http://unitsofmeasure.org";
 const WRONG: &str = "entered-in-error";
 
@@ -79,11 +80,11 @@ pub fn holds(key: &str, context: &str, n: Node) -> Option<bool> {
             !n.has_code("verificationStatus", VERIFICATION, WRONG) || !n.has("clinicalStatus")
         }
         "ppc-1" => n.has_any(&["policy", "policyRule"]),
-        // `something` is what R4 has there.
-        "ppc-2" => n.has("patient") || !n.has_code("scope", "something", "patient-privacy"),
-        "ppc-3" => n.has("patient") || !n.has_code("scope", "something", "research"),
-        "ppc-4" => n.has("patient") || !n.has_code("scope", "something", "adr"),
-        "ppc-5" => n.has("patient") || !n.has_code("scope", "something", "treatment"),
+        // R4's FHIRPath has the system `something`, but it is `consentscope`: https://hl7.org/fhir/R4/valueset-consent-scope.html
+        "ppc-2" => n.has("patient") || !n.has_code("scope", SCOPE, "patient-privacy"),
+        "ppc-3" => n.has("patient") || !n.has_code("scope", SCOPE, "research"),
+        "ppc-4" => n.has("patient") || !n.has_code("scope", SCOPE, "adr"),
+        "ppc-5" => n.has("patient") || !n.has_code("scope", SCOPE, "treatment"),
         "ces-1" => n.has("category") != n.has("productOrService"),
         "fhs-1" => !n.has("age[x]") || !n.has("born[x]"),
         "fhs-2" => n.has("age[x]") || !n.has("estimatedAge"),

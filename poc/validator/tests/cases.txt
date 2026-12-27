@@ -140,10 +140,10 @@ con-4 .                          | Condition "abatementString":"a","clinicalStat
 ok                               | Condition "abatementString":"a","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"resolved"}]}
 con-5 .                          | Condition "clinicalStatus":{"text":"a"},"verificationStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-ver-status","code":"entered-in-error"}]}
 ppc-1 .                          | Consent "status":"draft"
-ppc-2 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"patient-privacy"}]}
-ppc-3 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"research"}]}
-ppc-4 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"adr"}]}
-ppc-5 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"treatment"}]}
+ppc-2 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"patient-privacy"}]}
+ppc-3 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"research"}]}
+ppc-4 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"adr"}]}
+ppc-5 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"treatment"}]}
 ces-1 insurance[0].item[0]       | CoverageEligibilityResponse "insurance":[{"coverage":{"display":"a"},"item":[{"category":{"text":"a"},"productOrService":{"text":"b"}}]}]
 fhs-1 .                          | FamilyMemberHistory "ageString":"a","bornString":"b"
 fhs-2 .                          | FamilyMemberHistory "estimatedAge":true

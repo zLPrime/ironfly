@@ -50,6 +50,12 @@ var settled = new HashSet<string>
     // "clinicalStatus SHALL be present if .. category is problem-list-item". Its FHIRPath compares a CodeableConcept with that text,
     // so it can't find one: https://hl7.org/fhir/R4/condition.html#invs
     """only ironfly con-3 | Condition "category":[{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-category","code":"problem-list-item"}]}]""",
+    // "IF Scope=privacy, there must be a patient". Its FHIRPath has the system `something`, but the codes are in `consentscope`:
+    // https://hl7.org/fhir/R4/valueset-consent-scope.html
+    """only ironfly ppc-2 | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"patient-privacy"}]}""",
+    """only ironfly ppc-3 | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"research"}]}""",
+    """only ironfly ppc-4 | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"adr"}]}""",
+    """only ironfly ppc-5 | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"treatment"}]}""",
     // "If kind = instance", and there is no `kind`, which is a missing element: https://hl7.org/fhir/R4/terminologycapabilities.html#invs
     "only hl7 tcp-3 | TerminologyCapabilities \"description\":\"b\"",
     "only hl7 tcp-4 | TerminologyCapabilities \"description\":\"b\"",
