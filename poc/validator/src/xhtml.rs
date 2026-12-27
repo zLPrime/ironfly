@@ -2,30 +2,12 @@
 
 const ELEMENTS: &str = " a abbr acronym b big blockquote br caption cite code col colgroup dd dfn div dl dt em h1 h2 h3 h4 h5 h6 \
     hr i img li ol p pre q samp small span strong sub sup table tbody td tfoot th thead tr tt ul var ";
-/// Of any element, then of some.
-const ATTRIBUTES: &str = " title style class id lang xml:lang dir accesskey tabindex ";
-const OWN: [(&str, &str); 8] = [
-    (
-        "a",
-        " href name charset type hreflang rel rev shape coords ",
-    ),
-    ("img", " src alt longdesc height width usemap ismap "),
-    (
-        "table",
-        " summary width border frame rules cellspacing cellpadding ",
-    ),
-    (
-        "td",
-        " abbr axis headers scope rowspan colspan align valign char charoff bgcolor width height nowrap ",
-    ),
-    (
-        "th",
-        " abbr axis headers scope rowspan colspan align valign char charoff bgcolor width height nowrap ",
-    ),
-    ("tr", " align valign char charoff bgcolor "),
-    ("col", " span width align valign char charoff "),
-    ("colgroup", " span width align valign char charoff "),
-];
+/// On any element, as in the XPath of `txt-1`: <https://hl7.org/fhir/R4/narrative.profile.json>.
+/// It lacks the last three, which XHTML has for languages and images.
+const ATTRIBUTES: &str = " abbr accesskey align alt axis bgcolor border cellhalign cellpadding cellspacing cellvalign char charoff \
+    charset cite class colspan compact coords dir frame headers height href hreflang hspace id lang longdesc name nowrap \
+    rel rev rowspan rules scope shape span src start style summary tabindex title type valign value vspace width \
+    xml:lang usemap ismap ";
 const NAMESPACE: &str = "http://www.w3.org/1999/xhtml";
 
 /// Whether it is one `div` in well-formed XML, with only the elements and attributes R4 allows.
@@ -94,10 +76,6 @@ fn start(text: &str) -> Option<(Tag<'_>, &str)> {
     if !has(ELEMENTS, name) {
         return None;
     }
-    let own = OWN
-        .iter()
-        .find(|(element, _)| *element == name)
-        .map_or("", |(_, own)| own);
     let mut seen = Vec::new();
     let mut has_namespace = false;
     loop {
@@ -121,7 +99,7 @@ fn start(text: &str) -> Option<(Tag<'_>, &str)> {
         let (value, after) = after.strip_prefix(quote)?.split_once(quote)?;
         // In XML, any element may repeat its namespace.
         let is_namespace = attribute == "xmlns" && value == NAMESPACE;
-        let is_known = is_namespace || has(ATTRIBUTES, attribute) || has(own, attribute);
+        let is_known = is_namespace || has(ATTRIBUTES, attribute);
         if !is_known
             || seen.contains(&attribute)
             || value.contains('<')
