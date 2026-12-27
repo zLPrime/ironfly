@@ -66,7 +66,7 @@ static class Validator
         var errors = new Dictionary<string, List<Issue>>();
         var size = 0L;
         var parts = files.GroupBy(file => (size += new FileInfo(Path.Combine(folder, file)).Length) / 40_000_000);
-        foreach (var part in parts.SelectMany(part => part.Chunk(1000)))
+        foreach (var part in parts.Select(part => part.ToArray()))
         {
             if (part.Length < files.Count) Console.Error.WriteLine($"{errors.Count} of {files.Count} files validated");
             if (!Validate(java, jar, folder, part, errors, server)) return null;
@@ -76,7 +76,7 @@ static class Validator
 
     static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors, string? server)
     {
-        // Numbered copies, because on Windows, Java can't open a name with an `í` from its command line.
+        // Numbered copies in a folder, to pass only that: a command can't hold thousands of names, and each start loads for about 10 s.
         var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
         for (var i = 0; i < files.Length; i++) File.Copy(Path.Combine(folder, files[i]), Path.Combine(copies, $"{i}.json"));
         var output = Path.Combine(copies, "output.json");
@@ -92,7 +92,7 @@ static class Validator
             // It keeps the server's answers there. Without a server, it would still use those of other runs.
             "-txCache", server is null ? "n/a" : Path.GetFullPath(Path.Combine(Check.Tests, "../target/terminology/validator")),
         ];
-        foreach (var arg in new[] { "-Xmx8g", "-jar", jar }.Concat(files.Select((_, i) => $"{i}.json")).Concat(options)) start.ArgumentList.Add(arg);
+        foreach (var arg in new[] { "-Xmx8g", "-jar", jar, "." }.Concat(options)) start.ArgumentList.Add(arg);
         using var validator = Process.Start(start)!;
         var log = validator.StandardOutput.ReadToEnd();
         validator.WaitForExit();
