@@ -12,7 +12,7 @@ pub struct Number {
     exponent: i128,
 }
 
-/// The most digits of a result, written out. `i128` holds any number of so many.
+/// The most digits of a result, written out. `u128` holds any number of so many.
 const MOST_DIGITS: u32 = 38;
 /// Of a division that doesn't end: <https://hl7.org/fhirpath/N1/#decimal>.
 const ROUNDED_DIGITS: u32 = 28;
@@ -61,17 +61,15 @@ impl Number {
     }
 
     /// 7550 and 2 places after the point. `None` if it has over 38 digits, written out.
-    fn fixed(&self) -> Option<(i128, u32)> {
+    fn fixed(&self) -> Option<(u128, i64)> {
         if self.digits.is_empty() {
             let places = u32::try_from(-self.exponent).unwrap_or(0);
-            return Some((0, places.min(MOST_DIGITS)));
+            return Some((0, places.min(MOST_DIGITS).into()));
         }
         let places = u32::try_from(-self.exponent.min(0)).ok()?;
-        let zeros = 10_i128.checked_pow(self.exponent.max(0).try_into().ok()?)?;
-        let value = self.digits.parse::<i128>().ok()?.checked_mul(zeros)?;
-        let fits = digits(value.unsigned_abs()).max(places) <= MOST_DIGITS;
-        let value = if self.is_negative { -value } else { value };
-        fits.then_some((value, places))
+        let zeros = 10_u128.checked_pow(self.exponent.max(0).try_into().ok()?)?;
+        let value = self.digits.parse::<u128>().ok()?.checked_mul(zeros)?;
+        (digits(value).max(places) <= MOST_DIGITS).then_some((value, places.into()))
     }
 
     /// `1.50` as `1.5`.
@@ -88,37 +86,72 @@ impl Number {
     }
 }
 
-/// `a operator b`, as text. `None` if it needs over 38 digits, and for a division by zero:
-/// <https://hl7.org/fhirpath/N1/#math-2>.
+/// `a operator b`, as text. `None` if one of them or the result has over 38 digits, written out,
+/// and for a division by zero: <https://hl7.org/fhirpath/N1/#math-2>.
 pub fn calculate(a: &Number, operator: Operator, b: &Number) -> Option<String> {
-    let short = (a.without_zeros(), b.without_zeros());
+    let (short_a, short_b) = (a.without_zeros(), b.without_zeros());
+    let is_negative = a.is_negative != b.is_negative;
+    // `1.50 + 1` keeps its zero, unless there is no room for it.
     match operator {
-        Operator::Divide => divide(short.0.fixed()?, short.1.fixed()?),
-        // `1.50 + 1` keeps its zero, unless there is no room for it.
-        _ => exact(a, operator, b).or_else(|| exact(&short.0, operator, &short.1)),
+        Operator::Divide => divide(is_negative, short_a.fixed()?, short_b.fixed()?),
+        Operator::Multiply => {
+            let full = || {
+                let ((x, x_places), (y, y_places)) = (a.fixed()?, b.fixed()?);
+                Some((x.checked_mul(y)?, x_places + y_places))
+            };
+            let short = || multiply(short_a.fixed()?, short_b.fixed()?);
+            let (product, places) = full().or_else(short)?;
+            write(is_negative, product, places)
+        }
+        Operator::Subtract => {
+            let flip = |b: &Number| Number {
+                is_negative: !b.is_negative,
+                digits: b.digits.clone(),
+                exponent: b.exponent,
+            };
+            add(a, &flip(b)).or_else(|| add(&short_a, &flip(&short_b)))
+        }
+        _ => add(a, b).or_else(|| add(&short_a, &short_b)),
     }
 }
 
-fn exact(a: &Number, operator: Operator, b: &Number) -> Option<String> {
-    let ((a, a_places), (b, b_places)) = (a.fixed()?, b.fixed()?);
-    if matches!(operator, Operator::Multiply) {
-        return write(a.checked_mul(b)?, a_places + b_places);
-    }
-    let places = a_places.max(b_places);
-    let a = a.checked_mul(10_i128.checked_pow(places - a_places)?)?;
-    let b = b.checked_mul(10_i128.checked_pow(places - b_places)?)?;
-    let result = match operator {
-        Operator::Subtract => a.checked_sub(b)?,
-        _ => a.checked_add(b)?,
+fn add(a: &Number, b: &Number) -> Option<String> {
+    let ((x, x_places), (y, y_places)) = (a.fixed()?, b.fixed()?);
+    let places = x_places.max(y_places);
+    // Twice the largest result fits, so if this overflows, the result has too many digits as well.
+    let scale = |value: u128, own: i64| {
+        let zeros = 10_u128.checked_pow((places - own).try_into().ok()?)?;
+        value.checked_mul(zeros)
     };
-    write(result, places)
+    let (x, y) = (scale(x, x_places)?, scale(y, y_places)?);
+    match (a.is_negative == b.is_negative, x > y) {
+        (true, _) => write(a.is_negative, x.checked_add(y)?, places),
+        (false, true) => write(a.is_negative, x - y, places),
+        (false, false) => write(b.is_negative, y - x, places),
+    }
 }
 
-fn divide((a, a_places): (i128, u32), (b, b_places): (i128, u32)) -> Option<String> {
-    let (dividend, divisor) = (a.unsigned_abs(), b.unsigned_abs());
+/// Without zeros at the end, so that only a product with too many digits overflows.
+fn multiply((mut a, a_places): (u128, i64), (mut b, b_places): (u128, i64)) -> Option<(u128, i64)> {
+    let mut places = a_places + b_places;
+    for (x, y) in [(10, 1), (1, 10), (2, 5), (5, 2)] {
+        while a != 0 && b != 0 && a % x == 0 && b % y == 0 {
+            a /= x;
+            b /= y;
+            places -= 1;
+        }
+    }
+    Some((a.checked_mul(b)?, places))
+}
+
+fn divide(
+    is_negative: bool,
+    (dividend, a_places): (u128, i64),
+    (divisor, b_places): (u128, i64),
+) -> Option<String> {
     let mut result = dividend.checked_div(divisor)?;
     let mut rest = dividend % divisor;
-    let mut places = i64::from(a_places) - i64::from(b_places);
+    let mut places = a_places - b_places;
     while rest != 0 && digits(result) < MOST_DIGITS {
         // The next digit is `rest * 10 / divisor`, but that could be too large for `u128`.
         let (step, mut digit) = (rest, 0);
@@ -147,33 +180,31 @@ fn divide((a, a_places): (i128, u32), (b, b_places): (i128, u32)) -> Option<Stri
         result /= 10;
         places -= 1;
     }
-    // Such as 1 / 0.01.
-    while places < 0 {
-        result = result.checked_mul(10)?;
-        places += 1;
-    }
-    let sign = a.signum() * b.signum();
-    write(i128::try_from(result).ok()? * sign, places.try_into().ok()?)
+    write(is_negative, result, places)
 }
 
 fn digits(number: u128) -> u32 {
     number.checked_ilog10().map_or(0, |log| log + 1)
 }
 
-/// 7550 with 2 places is `75.50`.
-fn write(mut value: i128, mut places: u32) -> Option<String> {
-    let is_long = |value: i128, places| digits(value.unsigned_abs()).max(places) > MOST_DIGITS;
-    while is_long(value, places) && places > 0 && value % 10 == 0 {
+/// 7550 with 2 places is `75.50`, and with -1 it is `75500`. 0 has no sign.
+fn write(is_negative: bool, mut value: u128, mut places: i64) -> Option<String> {
+    while places < 0 {
+        value = value.checked_mul(10)?;
+        places += 1;
+    }
+    let is_long = |value, places| i64::from(digits(value)).max(places) > MOST_DIGITS.into();
+    while is_long(value, places) && places > 0 && value.is_multiple_of(10) {
         value /= 10;
         places -= 1;
     }
     if is_long(value, places) {
         return None;
     }
-    let places = places as usize;
-    let digits = format!("{:0>1$}", value.unsigned_abs(), places + 1);
+    let places = usize::try_from(places).ok()?;
+    let digits = format!("{value:0>0$}", places + 1);
     let (whole, fraction) = digits.split_at_checked(digits.len() - places)?;
-    let sign = if value < 0 { "-" } else { "" };
+    let sign = if is_negative && value != 0 { "-" } else { "" };
     let point = if places > 0 { "." } else { "" };
     Some(format!("{sign}{whole}{point}{fraction}"))
 }
