@@ -474,13 +474,17 @@ impl Path {
 
 /// One item of a result: found in the resource, or computed.
 #[derive(Clone, Debug)]
-#[non_exhaustive]                              // Stage 26 adds decimals, dates and times
+#[non_exhaustive]
 pub enum Item<'a> {
     Resource(&'a Resource),                    // Also a nested one, as in contained
     Element(&'a Element),
     Boolean(bool),                             // name.exists()
     Integer(i32),                              // %rowIndex
     String(String),                            // 'A', name.given.join(' ')
+    Decimal(String),                           // 0.5, 1 / 3: the exact text, such as 75.50
+    Date(String),                              // birthDate.value, as precise as its text: 1974-12
+    DateTime(String),                          // Also that of an instant
+    Time(String),                              // 18:12:00
 }
 
 impl Item<'_> {
@@ -491,6 +495,8 @@ impl Item<'_> {
 
 - **A result is a list,** in the order of the JSON. Nothing found is an empty list, not an error.
 - **An element stays one:** `name.given` gives each `given` with its extensions and type. Only what no element holds is computed.
+- **Numbers and dates are text,** so none loses digits or precision. A program can give one: `Item::Date("1978-03-12".into())`.
+  Where a path uses one that R4 doesn't allow, such as `Item::Date("yesterday".into())` or a time of day without a zone in a `DateTime`, that is an error.
 - **`evaluate` starts anywhere:** from a `&Resource`, an `&Element` or an `Item`. So the table maker finds each `name`, then evaluates `family` on it.
 
 ### Constants and functions
@@ -499,6 +505,7 @@ impl Item<'_> {
 let mut context = Context::new();
 context.constant("name_use", "official");      // Or a bool, i32 or String
 context.constant("rowIndex", 0);
+context.constant("born", Item::Date("1978-03-12".into()));
 context.function("getReferenceKey", 0..=1, |input, arguments| {   // Up to one argument
     reference_keys(input, arguments.first())   // Ok(the items), or Err(why)
 });
@@ -542,6 +549,8 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 | `ofType(DomainResource)` | [Only concrete types](https://hl7.org/fhir/R4/fhirpath.html#functions) |
 | `%wrong_name` | No such constant |
 | `name.first(1)` | A wrong number of arguments |
+| `2147483648` | Too large for an integer. `2147483648.0` works |
+| `-1`, `@2012`, `5 'mg'` | No signs, dates or quantities yet. `0 - 1` works, and a constant can be a date |
 | Brackets inside each other over 100 levels | Too deep |
 
 | From `evaluate` | |
@@ -551,7 +560,8 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 | `Encounter.status` on a Patient | [Another type](https://hl7.org/fhirpath/N1/#path-selection) |
 | `name.join(',')`, `name = name` | Doesn't work on a HumanName |
 | `Observation.valueQuantity` | [R4 names it `value`](https://hl7.org/fhir/R4/fhirpath.html#polymorphism), so `value.ofType(Quantity)` |
-| `birthDate = '1974-12-25'`, `multipleBirth.ofType(integer) = %n` | Until stage 26 |
+| `1 + 'a'`, `birthDate + 1`, `1 < 'a'`, `active < true` | [Types that don't fit](https://hl7.org/fhirpath/N1/#comparison) |
+| `value > 5`, `value = 5`, with a Quantity | No units yet. `value.value > 5` ignores the unit |
 
 **The gap:** a name that R4 has, but not there, such as `birthDate.family`, gives nothing, not an error. `valueQuantity` is an error only on an element that has it.
 An exact check needs to know the type of every step. The element doesn't tell it for a `Patient.contact`, and `value.low` is right if only some of the values are a Range.
@@ -572,6 +582,7 @@ An exact check needs to know the type of every step. The element doesn't tell it
 | `extension('http://…')` | The extensions with exactly this URL |
 | `active.not()` | The other boolean. Nothing stays nothing |
 | `name.given.join(', ')`, `name.given.join()` | [One text](https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#joinseparator-string--string). Nothing stays nothing |
+| `1`, `0.50` | An integer, and a decimal with its exact text |
 | `'it\'s'`, `true`, `false` | The value. In a text, `\p` is [only `p`](https://hl7.org/fhirpath/N1/#string), but `\u` needs four digits, as in HL7's tests |
 
 **`=` and `!=`**
@@ -579,15 +590,46 @@ An exact check needs to know the type of every step. The element doesn't tell it
 | Path | Result |
 |---|---|
 | `gender = 'male'` | `true` or `false`. Every type that is text in JSON, but not a date or time, compares as text |
+| `1.10 = 1.1`, `1 = 1.0` | `true`: [numbers compare by value](https://hl7.org/fhirpath/N1/#equals), exactly, however many digits they have |
 | `gender = 'male'` without a `gender` | Nothing |
 | `name.given = 'Peter'`, with two `given` | `false`, as [the numbers differ](https://hl7.org/fhirpath/N1/#equals). With as many on each side, in order |
-| `active = 'true'`, `name = 'Peter'` | `false`, as the types differ |
+| `active = 'true'`, `name = 'Peter'`, `birthDate = '1974-12-25'` | `false`, as the types differ |
+
+**`<`, `<=`, `>` and `>=`** compare two numbers, two texts, or two dates or times. Texts compare by their Unicode values, so `'B' < 'a'`. More than one item on a side is an error.
+
+**Dates and times,** with every one of these operators:
+
+| Compared | Result |
+|---|---|
+| `2012` and `2013-03` | Different: [the years decide](https://hl7.org/fhirpath/N1/#datetime-equality) |
+| `2012` and `2012-03`, `2012-03-01` and `2012-03-01T10:00:00Z` | Nothing, as it depends on the rest |
+| `10:30:31` and `10:30:31.0` | Equal: seconds are one number with their fraction |
+| `10:00:00+02:00` and `08:00:00Z` on one day | Equal: the same moment |
+| `2012-03-01` and `2012-02-29T23:00:00-05:00` | The first is later. A date has no zone, so it is read in that of the other. [FHIRPath leaves this open](https://hl7.org/fhirpath/N1/#datetime-equality) |
+| A date and a time of day | Of different types, so `=` is `false` and `<` an error |
+
+R4 has no time of day without a zone in a dateTime, so two times always compare, and the zone of the computer never matters.
+
+**`+`, `-`, `*` and `/`** take one number on each side, or nothing, which gives nothing.
+
+| Path | Result |
+|---|---|
+| `1 + 2`, `2 * 3` | An integer: `3`, `6` |
+| `0.1 + 0.2`, `1 + 0.50` | A decimal, exact: `0.3`, `1.50` |
+| `3 / 2`, `4 / 2` | [Always a decimal](https://hl7.org/fhirpath/N1/#division), without zeros at the end: `1.5`, `2` |
+| `1 / 3`, `2 / 3` | Rounded to the 28 digits FHIRPath [requires](https://hl7.org/fhirpath/N1/#decimal). Only a division rounds |
+| `1 / 0` | [Nothing](https://hl7.org/fhirpath/N1/#division) |
+| `2147483647 + 1` | [Nothing](https://hl7.org/fhirpath/N1/#math-2), as it is too large for an integer |
+| `value.value + 1`, where the value is `1e100` or `1e-100` | Nothing: a decimal that would need over 38 digits, written out |
+| `'a' + 'b'` | `'ab'` |
+
+`*` and `/` bind stronger than `+` and `-`, then come `<` and the like, then `=`. Operators of the same strength go from left to right.
 
 **`and` and `or`** also take nothing: `false and` nothing is `false`, `true or` nothing is `true`, and otherwise the result is nothing. [One item that isn't a boolean](https://hl7.org/fhirpath/N1/#singleton-evaluation-of-collections) counts as `true`. `and` binds stronger than `or`, and `=` stronger than both.
 
 **A primitive with only an extension,** such as a `given` that is `null`, is an item: `exists()` is `true`. Where a value is needed, as in `=`, `and` and `join`, it counts as nothing. The specification doesn't say so.
 
-**`birthDate.value`** is the primitive's value without its metadata, as [R4 has it](https://hl7.org/fhir/R4/fhirpath.html#functions). For numbers, dates and times, it is an error until stage 26.
+**`birthDate.value`** is the primitive's value without its metadata, as [R4 has it](https://hl7.org/fhir/R4/fhirpath.html#functions).
 
 ## Errors
 
