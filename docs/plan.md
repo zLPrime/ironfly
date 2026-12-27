@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 22 is next. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 25 is next, then 26 to 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -112,10 +112,10 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 ### Table maker
 
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
-  It needs the FHIRPath subset under [Later](#later), which is a phase of its own, so that is built first and not in this stage. Views with only plain paths, such as `name.family`, don't need it.
+  It needs the FHIRPath of [phase 8](#phase-8-fhirpath-for-the-table-maker), so that is built first and not in this stage.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
-  Done when every R4 test of SQL on FHIR passes, and the page and the test stand compare.
+  Done when every R4 test of SQL on FHIR passes, 128 today, and the page and the test stand compare.
 
 ### Research pipeline
 
@@ -142,11 +142,43 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 
 **Not in it:** profiles, such as US Core, and the rules that need [FHIRPath](#later). They come with those phases.
 
+## Phase 8: FHIRPath for the table maker
+
+```rust
+let path = Path::new("name.where(use = 'official').first().family")?;   // Err: what it can't read or doesn't support
+path.evaluate(&patient)?                                                // Chalmers. Err: such as `name.given + 1`
+```
+
+A draft of the API. Only the part of [FHIRPath](https://hl7.org/fhirpath/) that SQL on FHIR needs: what it [requires](https://github.com/HL7/sql-on-fhir/blob/main/input/pagecontent/StructureDefinition-ShareableViewDefinition-notes.md), and what its tests also use.
+
+| Part | Stage |
+|---|---|
+| `name.given`, `name[0]`, `$this`, `%constant`, parentheses, `'text'`, `true` | 25 |
+| `where`, `exists`, `empty`, `first`, `ofType`, `extension`, `not`, `join` | 25 |
+| `and`, `or`, and `=` and `!=` of text and booleans | 25 |
+| `1`, `0.5`, `+ - * /`, `< <= > >=`, and `=` and `!=` of numbers, dates and times | 26 |
+| `lowBoundary`, `highBoundary` | 28 |
+
+- **In `ironfly` itself,** as `src/fhirpath/`: it needs no resource names and no new dependency, and the anonymizer and the validator can use it later.
+  A crate of its own would first need some of the [API requests](api-requests.md), such as [comparing dates](api-requests.md#compare-dates). Those stay undecided.
+- **Anything else is an error** of `Path::new`, such as `name.trace('x')`: never an empty result.
+- **`getResourceKey()` and `getReferenceKey(Patient)`** are SQL on FHIR's own, not FHIRPath. So the table maker has to be able to add functions. The anonymizer needs the same for `nodesByType`.
+
+- [ ] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: where it lives, what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
+  Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
+- [ ] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
+  `2012 < 2012-03` is empty, as it depends on the month. What happens to too many digits, as in `1 / 3`, is specified first.
+  Done when each operator has a case for each type it takes, and no number or date panics, also when fuzzed.
+- [ ] **27. Comparison with HL7's tests and Firely.** `dotnet run tests/fhirpath.cs`, also in CI. The [suite](test-stand.md#who-decides-what-is-right) that `tests/hl7.cs` downloads has 1,762 FHIRPath tests for R4. About 245 need only stages 25 and 26. Most read XML, which Firely turns into JSON.
+  Done when each of those passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
+- [ ] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.
+  Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
+
 ## Later
 
 Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
 
-1. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
+1. **The rest of FHIRPath,** after [phase 8](#phase-8-fhirpath-for-the-table-maker).
    When it is there, the anonymizer uses it instead of its own `path.rs`, and for the cases of `generalize`, such as `$this>=0 and $this<20`.
    Only `nodesByType('Address')` stays in the anonymizer, as it is Microsoft's own function and not FHIRPath.
    Done when `path.rs` is gone or holds only that, and the comparison with Microsoft's tool gives the same results as before.
