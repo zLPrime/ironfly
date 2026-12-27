@@ -27,7 +27,7 @@ pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context)
             for (at, operator, right) in rest {
                 let right = evaluate(right, this, context)?;
                 let result = operate(&left, *operator, &right, *at)?;
-                left = result.map(Item::Boolean).into_iter().collect();
+                left = result.into_iter().collect();
             }
             left
         }
@@ -56,18 +56,13 @@ fn apply<'a>(
             return Ok(found);
         }
         Step::Index(index) => {
-            let index = argument(index)?;
-            let index = match single(&index, at)? {
-                Some(index) => value(index, at)?,
-                None => None,
-            };
-            return match index {
+            return match one(&argument(index)?, at)? {
                 Some(Item::Integer(index)) => {
                     let index = usize::try_from(index).ok();
                     let item = index.and_then(|i| items.into_iter().nth(i));
                     Ok(item.into_iter().collect())
                 }
-                Some(_) => Err(error(at, "not a number")),
+                Some(_) => Err(error(at, "not a number of an item")),
                 None => Ok(Vec::new()),
             };
         }
@@ -108,7 +103,7 @@ fn apply<'a>(
                 None => Some(String::new()),
             };
             let mut texts = Vec::new();
-            for item in values(&items, at)? {
+            for item in values(&items) {
                 match item {
                     Item::String(text) => texts.push(text),
                     other => {
@@ -158,7 +153,7 @@ fn children<'a>(
         Item::Resource(resource) => resource.children().try_for_each(add),
         // R4 gives each primitive a `value`: https://hl7.org/fhir/R4/fhirpath.html#functions
         Item::Element(e) if name == "value" && r4::is_primitive(e.type_name()) => {
-            found.extend(value(item, at)?);
+            found.extend(value(item));
             Ok(())
         }
         Item::Element(element) => element.children().try_for_each(&mut add),
@@ -195,11 +190,13 @@ pub fn single<'i, 'a>(items: &'i [Item<'a>], at: usize) -> Result<Option<&'i Ite
     }
 }
 
+/// The value of the only item.
+pub fn one<'a>(items: &[Item<'a>], at: usize) -> Result<Option<Item<'a>>, Error> {
+    Ok(single(items, at)?.and_then(value))
+}
+
 fn text(items: &[Item], at: usize) -> Result<Option<String>, Error> {
-    let Some(item) = single(items, at)? else {
-        return Ok(None);
-    };
-    match value(item, at)? {
+    match one(items, at)? {
         Some(Item::String(text)) => Ok(Some(text)),
         Some(_) => Err(error(at, "not a text")),
         None => Ok(None),
@@ -207,22 +204,24 @@ fn text(items: &[Item], at: usize) -> Result<Option<String>, Error> {
 }
 
 /// A primitive element as a computed value, or `None` if it has only metadata. Other items stay as they are.
-pub fn value<'a>(item: &Item<'a>, at: usize) -> Result<Option<Item<'a>>, Error> {
+pub fn value<'a>(item: &Item<'a>) -> Option<Item<'a>> {
     let Item::Element(element) = item else {
-        return Ok(Some(item.clone()));
+        return Some(item.clone());
     };
     let name = element.type_name();
     if !r4::is_primitive(name) {
-        return Ok(Some(item.clone()));
+        return Some(item.clone());
     }
-    Ok(match name {
-        "boolean" => element.as_bool().map(Item::Boolean),
-        "integer" | "positiveInt" | "unsignedInt" => element.as_i32().map(Item::Integer),
-        "decimal" | "date" | "dateTime" | "instant" | "time" if element.text().is_some() => {
-            return Err(error(at, format!("no {name} values yet")));
-        }
-        _ => element.text().map(|text| Item::String(text.into())),
-    })
+    let kind = match name {
+        "boolean" => return element.as_bool().map(Item::Boolean),
+        "integer" | "positiveInt" | "unsignedInt" => return element.as_i32().map(Item::Integer),
+        "decimal" => Item::Decimal,
+        "date" => Item::Date,
+        "dateTime" | "instant" => Item::DateTime,
+        "time" => Item::Time,
+        _ => Item::String,
+    };
+    element.text().map(|text| kind(text.into()))
 }
 
 pub fn type_name<'i>(item: &'i Item) -> &'i str {
@@ -232,5 +231,9 @@ pub fn type_name<'i>(item: &'i Item) -> &'i str {
         Item::Boolean(_) => "boolean",
         Item::Integer(_) => "integer",
         Item::String(_) => "text",
+        Item::Decimal(_) => "decimal",
+        Item::Date(_) => "date",
+        Item::DateTime(_) => "dateTime",
+        Item::Time(_) => "time",
     }
 }

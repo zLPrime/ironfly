@@ -18,6 +18,7 @@
 //! ```
 
 mod evaluate;
+mod number;
 mod operators;
 mod parser;
 mod r4;
@@ -82,6 +83,14 @@ pub enum Item<'a> {
     Integer(i32),
     /// Such as `'A'`, or that of `name.given.join(' ')`.
     String(String),
+    /// Such as `0.5`, `1 / 3`, or the value of a `decimal`: its exact text, such as `75.50`.
+    Decimal(String),
+    /// The value of a `date`, as precise as its text: `1974-12` has no day.
+    Date(String),
+    /// The value of a `dateTime` or an `instant`.
+    DateTime(String),
+    /// The value of a `time`, such as `18:12:00`.
+    Time(String),
 }
 
 impl Item<'_> {
@@ -92,7 +101,11 @@ impl Item<'_> {
             Item::Element(element) => element.text(),
             Item::Boolean(value) => Some(value.to_string().into()),
             Item::Integer(value) => Some(value.to_string().into()),
-            Item::String(value) => Some(value.into()),
+            Item::String(value)
+            | Item::Decimal(value)
+            | Item::Date(value)
+            | Item::DateTime(value)
+            | Item::Time(value) => Some(value.into()),
         }
     }
 
@@ -160,7 +173,8 @@ impl Context {
         Context::default()
     }
 
-    /// Adds `%name`, or gives it another value.
+    /// Adds `%name`, or gives it another value, such as `Item::Date("1978-03-12".into())`.
+    /// If its text isn't one of R4, that is an error where a path uses it.
     pub fn constant(&mut self, name: &str, value: impl Into<Item<'static>>) {
         self.constants.insert(name.into(), value.into());
     }
@@ -180,7 +194,8 @@ impl Context {
     /// The constant that a path uses at `at`.
     fn constant_at(&self, at: usize, name: &str) -> Result<&Item<'static>, Error> {
         let constant = self.constants.get(name);
-        constant.ok_or_else(|| error(at, format!("no constant {name}")))
+        let constant = constant.ok_or_else(|| error(at, format!("no constant {name}")))?;
+        operators::check(constant, at).map(|()| constant)
     }
 
     fn function_at(

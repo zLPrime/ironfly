@@ -33,7 +33,10 @@ fn every_case_gives_its_result() {
             resource = Some(parsed.unwrap_or_else(|e| panic!("{line}\n{e:?}")));
             continue;
         }
-        if let Some((kind, texts)) = line.strip_prefix("constants ").and_then(|l| l.split_once(' ')) {
+        if let Some((kind, texts)) = line
+            .strip_prefix("constants ")
+            .and_then(|l| l.split_once(' '))
+        {
             let kind = match kind {
                 "Decimal" => Item::Decimal,
                 "Date" => Item::Date,

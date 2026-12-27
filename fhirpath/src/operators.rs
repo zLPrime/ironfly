@@ -1,26 +1,43 @@
-//! `and`, `or`, `=` and `!=`, on items that were found.
+//! The operators, such as `and` and `=`, on items that were found.
 
 use crate::{
     Error, Item, error,
-    evaluate::{single, type_name, value},
+    evaluate::{one, single, type_name, value},
+    number::Number,
     parser::Operator,
     r4,
 };
+use std::cmp::Ordering;
 
 /// `None` is an empty result.
-pub fn operate(
-    left: &[Item],
+pub fn operate<'a>(
+    left: &[Item<'a>],
     operator: Operator,
-    right: &[Item],
+    right: &[Item<'a>],
     at: usize,
-) -> Result<Option<bool>, Error> {
-    // For `and`, false decides whatever the other side is. For `or`, true does.
-    let decides = match operator {
-        Operator::Equal => return equal(left, right, at),
-        Operator::NotEqual => return Ok(equal(left, right, at)?.map(|is_equal| !is_equal)),
-        Operator::And => false,
-        Operator::Or => true,
+) -> Result<Option<Item<'a>>, Error> {
+    let ordered = |fits: fn(Ordering) -> bool| {
+        Ok(match (one(left, at)?, one(right, at)?) {
+            (Some(a), Some(b)) => order(&a, &b, at)?.map(fits),
+            _ => None,
+        })
     };
+    let result = match operator {
+        Operator::Equal => equal(left, right, at),
+        Operator::NotEqual => Ok(equal(left, right, at)?.map(|is_equal| !is_equal)),
+        Operator::Less => ordered(Ordering::is_lt),
+        Operator::LessOrEqual => ordered(Ordering::is_le),
+        Operator::Greater => ordered(Ordering::is_gt),
+        Operator::GreaterOrEqual => ordered(Ordering::is_ge),
+        // For `and`, false decides whatever the other side is. For `or`, true does.
+        Operator::And => either(false, left, right, at),
+        Operator::Or => either(true, left, right, at),
+    };
+    Ok(result?.map(Item::Boolean))
+}
+
+/// `decides`, if one side is that.
+fn either(decides: bool, left: &[Item], right: &[Item], at: usize) -> Result<Option<bool>, Error> {
     Ok(match (boolean(left, at)?, boolean(right, at)?) {
         (Some(a), Some(b)) if a != decides && b != decides => Some(!decides),
         (a, b) if a == Some(decides) || b == Some(decides) => Some(decides),
@@ -43,28 +60,68 @@ pub fn boolean(items: &[Item], at: usize) -> Result<Option<bool>, Error> {
 }
 
 fn equal(left: &[Item], right: &[Item], at: usize) -> Result<Option<bool>, Error> {
-    let (left, right) = (values(left, at)?, values(right, at)?);
+    let (left, right) = (values(left), values(right));
     if left.is_empty() || right.is_empty() {
         return Ok(None);
     }
-    let mut is_equal = left.len() == right.len();
+    let mut result = Some(left.len() == right.len());
     for (a, b) in left.iter().zip(&right) {
-        is_equal &= match (a, b) {
-            (Item::Boolean(a), Item::Boolean(b)) => a == b,
-            (Item::String(a), Item::String(b)) => a == b,
-            (Item::Resource(_) | Item::Element(_), Item::Resource(_) | Item::Element(_))
-            | (Item::Integer(_), Item::Integer(_)) => {
-                let message = format!("can't compare {} yet", type_name(a));
-                return Err(error(at, message));
-            }
-            _ => false,
+        let is_equal = match (a, b) {
+            (Item::Boolean(a), Item::Boolean(b)) => Some(a == b),
+            _ if comparable(a, b) => order(a, b, at)?.map(Ordering::is_eq),
+            _ => Some(false),
         };
+        // One pair that differs decides. Otherwise, one that nobody knows does.
+        if result == Some(true) || is_equal == Some(false) {
+            result = is_equal;
+        }
     }
-    Ok(Some(is_equal))
+    Ok(result)
+}
+
+/// Whether `=` has to look at the values, or can't: a Quantity also compares with a number.
+fn comparable(a: &Item, b: &Item) -> bool {
+    let kind = |item: &Item| match item {
+        Item::Boolean(_) => "boolean",
+        Item::Integer(_) | Item::Decimal(_) => "number",
+        Item::Element(e) if r4::is_a(e.type_name(), "Quantity") => "number",
+        Item::String(_) => "text",
+        Item::Date(_) | Item::DateTime(_) => "date",
+        Item::Time(_) => "time",
+        Item::Resource(_) | Item::Element(_) => "",
+    };
+    let is_found = |item: &Item| matches!(item, Item::Resource(_) | Item::Element(_));
+    kind(a) == kind(b) || is_found(a) && is_found(b)
+}
+
+/// `None` if it depends on what one of them doesn't tell.
+fn order(a: &Item, b: &Item, at: usize) -> Result<Option<Ordering>, Error> {
+    Ok(match (a, b) {
+        (Item::String(a), Item::String(b)) => Some(a.cmp(b)),
+        (Item::Integer(_) | Item::Decimal(_), Item::Integer(_) | Item::Decimal(_)) => {
+            Some(number(a, at)?.compare(&number(b, at)?))
+        }
+        _ => {
+            let message = format!("can't compare {} with {}", type_name(a), type_name(b));
+            return Err(error(at, message));
+        }
+    })
+}
+
+/// Whether R4 allows the text of an item that a program made.
+pub fn check(item: &Item, at: usize) -> Result<(), Error> {
+    match item {
+        Item::Decimal(_) => number(item, at).map(|_| ()),
+        _ => Ok(()),
+    }
+}
+
+fn number(item: &Item, at: usize) -> Result<Number, Error> {
+    let text = item.text().unwrap_or_default();
+    Number::read(&text).ok_or_else(|| error(at, format!("{text} isn't a decimal, or too large")))
 }
 
 /// Without the primitives that have only metadata.
-pub fn values<'a>(items: &[Item<'a>], at: usize) -> Result<Vec<Item<'a>>, Error> {
-    let values = items.iter().map(|item| value(item, at));
-    values.filter_map(Result::transpose).collect()
+pub fn values<'a>(items: &[Item<'a>]) -> Vec<Item<'a>> {
+    items.iter().filter_map(value).collect()
 }

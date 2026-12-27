@@ -32,7 +32,14 @@ impl<'t> Tokens<'t> {
     pub fn next(&mut self) -> Result<(usize, Token), Error> {
         self.rest = self.rest.trim_start_matches([' ', '\t', '\r', '\n']);
         let at = self.at();
-        for symbol in ["!=", "=", ".", ",", "(", ")", "[", "]", "%"] {
+        for comment in ["//", "/*"] {
+            if self.rest.starts_with(comment) {
+                return Err(error(at, format!("{comment} isn't supported")));
+            }
+        }
+        for symbol in [
+            "!=", "<=", ">=", "=", "<", ">", "+", "-", "*", "/", ".", ",", "(", ")", "[", "]", "%",
+        ] {
             if let Some(rest) = self.rest.strip_prefix(symbol) {
                 self.rest = rest;
                 return Ok((at, Token::Symbol(symbol)));
@@ -46,11 +53,24 @@ impl<'t> Tokens<'t> {
                 "$this" => Token::This,
                 other => return Err(error(at, format!("{other} isn't supported"))),
             },
-            Some('0'..='9') => Token::Number(self.take(|c| c == '.' || c.is_ascii_digit()).into()),
+            Some('0'..='9') => Token::Number(self.number()),
             Some(c) if is_letter(c) => Token::Name(self.take(is_letter).into()),
             Some(c) => return Err(error(at, format!("{c} isn't supported"))),
         };
         Ok((at, token))
+    }
+
+    /// `1.5`, but only the `1` of `1.exists()`.
+    fn number(&mut self) -> String {
+        let is_digit = |c: char| c.is_ascii_digit();
+        let whole = self.take(is_digit);
+        match self.rest.strip_prefix('.') {
+            Some(rest) if rest.starts_with(is_digit) => {
+                self.rest = rest;
+                format!("{whole}.{}", self.take(is_digit))
+            }
+            _ => whole.into(),
+        }
     }
 
     fn take(&mut self, belongs: impl Fn(char) -> bool) -> &'t str {

@@ -51,13 +51,23 @@ pub enum Operator {
     And,
     Equal,
     NotEqual,
+    Less,
+    LessOrEqual,
+    Greater,
+    GreaterOrEqual,
 }
 
 /// The weakest first.
-const RANKS: [&[(&str, Operator)]; 3] = [
+const RANKS: [&[(&str, Operator)]; 4] = [
     &[("or", Operator::Or)],
     &[("and", Operator::And)],
     &[("=", Operator::Equal), ("!=", Operator::NotEqual)],
+    &[
+        ("<", Operator::Less),
+        ("<=", Operator::LessOrEqual),
+        (">", Operator::Greater),
+        (">=", Operator::GreaterOrEqual),
+    ],
 ];
 
 /// Names only in backticks: <https://hl7.org/fhirpath/N1/#keywords>.
@@ -144,7 +154,7 @@ impl Parser<'_> {
         let start = match token {
             Token::This => Start::This,
             Token::Text(text) => Start::Value(text.into()),
-            Token::Number(n) => return Err(error(at, format!("{n}: no numbers yet"))),
+            Token::Number(number) => Start::Value(literal(at, &number)?),
             Token::Symbol("%") => match self.take()? {
                 (_, Token::Name(name) | Token::Quoted(name) | Token::Text(name)) => {
                     self.context.constant_at(at, &name)?;
@@ -203,14 +213,12 @@ impl Parser<'_> {
     }
 
     fn index(&mut self, bracket: usize) -> Result<Expression, Error> {
-        let Token::Number(number) = &self.token else {
-            return self.nested(bracket);
-        };
-        let Ok(number) = number.parse() else {
-            return Err(error(self.at, format!("{number} can't be an index")));
-        };
-        let (at, _) = self.take()?;
-        Ok(value(at, Item::Integer(number)))
+        match &self.token {
+            Token::Number(number) if number.contains('.') => {
+                Err(error(self.at, format!("{number} can't be an index")))
+            }
+            _ => self.nested(bracket),
+        }
     }
 
     /// The name or function that starts with `token`.
@@ -307,6 +315,19 @@ impl Parser<'_> {
             None => Err(error(at, format!("R4 has no type {name}"))),
         }
     }
+}
+
+/// `1` is an integer, `1.0` a decimal.
+fn literal(at: usize, number: &str) -> Result<Item<'static>, Error> {
+    if !number.contains('.') {
+        let too_large = |_| format!("{number} is too large for an integer, but {number}.0 works");
+        let integer = number.parse().map_err(too_large);
+        return integer.map(Item::Integer).map_err(|why| error(at, why));
+    }
+    // R4 has no `00.5`.
+    let digits = number.trim_start_matches('0');
+    let zero = if digits.starts_with('.') { "0" } else { "" };
+    Ok(Item::Decimal(format!("{zero}{digits}")))
 }
 
 fn value(at: usize, item: Item<'static>) -> Expression {
