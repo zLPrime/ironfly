@@ -225,6 +225,7 @@ error.line, error.column   // 3, 13 of "active": "yes"
 **For** the validator to name the line of each issue, and its page to mark it. In a Bundle of a million lines, `Bundle.entry[812].resource.status` alone doesn't help much.
 
 **Without it,** the validator reads the JSON text again for the paths it has. For malformed JSON, it takes the line from the end of the message, `expected ident at line 3 column 16`, which breaks if that text ever changes.
+This search by path once gave the line of `statusHistory` for an error in `status`.
 The errors of `validate` have the same need, and there the text is gone. So a resource would have to keep the place of each element, or the call takes the text: `error.place(json)`.
 
 This is the core of it, from [place.rs](../poc/validator/src/place.rs):
@@ -258,7 +259,8 @@ fn find(value: &RawValue, depth: usize, json: &str, wanted: &mut [&mut Wanted]) 
                 .iter()
                 .filter(|(key, _)| is_named(key, step))
                 .collect();
-            values.sort_by_key(|(key, _)| key.starts_with('_'));
+            // Of two choices, the second is the error.
+            values.sort_by_key(|(key, value)| (key.starts_with('_'), value.get().as_ptr()));
             for (key, value) in values {
                 let mut group: Vec<_> = group.iter_mut().map(|issue| &mut **issue).collect();
                 // The value itself is a better place than its metadata.

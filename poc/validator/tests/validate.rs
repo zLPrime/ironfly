@@ -64,6 +64,100 @@ fn an_issue_is_at_its_value() {
     );
 }
 
+/// `status` isn't `statusHistory`, but `value[x]` is `valueQuantity`.
+#[test]
+fn an_issue_is_not_at_a_longer_name() {
+    let encounter = r#"{ "resourceType": "Encounter",
+  "statusHistory": [{ "status": "planned", "period": { "start": "2012" } }],
+  "status": "nonsense",
+  "classHistory": [{ "class": { "code": "AMB" }, "period": { "start": "2012" } }]
+}"#;
+    let types = r#"{ "resourceType": "Encounter",
+  "statusHistory": [{ "status": "planned", "period": { "start": "2012" } }],
+  "status": 5,
+  "class": 5,
+  "classHistory": [{ "class": { "code": "AMB" }, "period": { "start": "2012" } }]
+}"#;
+    let amount = r#"{ "resourceType": "SubstanceReferenceInformation", "target": [{
+  "amountType": { "text": "a" },
+  "amountQuantity": { "code": "kg" },
+  "organismType": { "text": "a" } }]
+}"#;
+    let effective = |first: &str, last: &str| {
+        format!(
+            r#"{{ "resourceType": "ResearchElementDefinition", "status": "draft", "type": "population",
+  "characteristic": [{{ "definitionCanonical": "http://example.org/a",
+  {first},
+  "studyEffectivePeriod": {{ "start": "2012", "end": "2011" }},
+  {last} }}]
+}}"#
+        )
+    };
+    let description = r#""studyEffectiveDescription": "a""#;
+    let measure = r#""studyEffectiveGroupMeasure": "mean""#;
+    let start = r#""studyEffectiveTimeFromStart": { "value": 1, "code": "d", "system": "http://unitsofmeasure.org" }"#;
+    let choices = |fields: &str| {
+        format!(
+            r#"{{ "resourceType": "Observation", "status": "final", "code": {{ "text": "a" }}, {fields} }}"#
+        )
+    };
+    // The fields are in a random order each time.
+    for _ in 0..20 {
+        assert_starts(
+            encounter,
+            &[
+                // Missing, so not at `classHistory`.
+                "error MISSING_ELEMENT Encounter.class (line 1, column 1): ",
+                "error INVALID_CODE Encounter.status (line 3, column 13): ",
+            ],
+        );
+        assert_starts(
+            types,
+            &[
+                "error INVALID_TYPE Encounter.status (line 3, column 13): ",
+                "error INVALID_TYPE Encounter.class (line 4, column 12): ",
+            ],
+        );
+        assert_starts(
+            amount,
+            &[
+                "error qty-3 SubstanceReferenceInformation.target[0].amount[x] (line 3, column 21): ",
+            ],
+        );
+        for (first, last) in [
+            (description, start),
+            (start, measure),
+            (measure, description),
+        ] {
+            assert_starts(
+                &effective(first, last),
+                &[
+                    "error per-1 ResearchElementDefinition.characteristic[0].studyEffective[x] (line 4, column 27): ",
+                ],
+            );
+        }
+        // At the second one, which is the error.
+        assert_starts(
+            &choices("\n\"valueInteger\": 1,\n\"valueString\": \"a\""),
+            &["error MULTIPLE_CHOICES Observation.value[x] (line 3, column 16): "],
+        );
+        // Not a type of a choice, or no type, or only metadata.
+        for (field, column) in [
+            (r#""valueText": "a""#, 14),
+            (r#""value": "a""#, 10),
+            (r#""value[x]": "a""#, 13),
+        ] {
+            let expected =
+                format!("error INVALID_CHOICE Observation.value[x] (line 2, column {column}): ");
+            assert_starts(&choices(&format!("\n{field}")), &[&expected]);
+        }
+        assert_starts(
+            &choices("\n\"_valueString\": 5"),
+            &["error INVALID_TYPE Observation.value[x] (line 2, column 17): "],
+        );
+    }
+}
+
 /// "Contained resources do not have narrative": <https://hl7.org/fhir/R4/domainresource-definitions.html#DomainResource.text>
 #[test]
 fn a_contained_resource_needs_no_narrative() {

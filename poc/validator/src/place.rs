@@ -15,9 +15,8 @@ struct Wanted<'a> {
 pub fn place(json: &str, issues: &mut [Issue]) {
     let steps = |issue: &'_ Issue| -> Vec<String> {
         // `Patient.name[0].given` as `name`, `0]`, `given`. A url in a path has no brackets.
-        let path = issue.path.replace("[x]", "");
-        let names = path.split(['.', '[']).skip(1);
-        names.map(Into::into).collect()
+        let path = issue.path.replace('[', ".").replace(".x]", "[x]");
+        path.split('.').skip(1).map(Into::into).collect()
     };
     let paths: Vec<_> = issues.iter().map(steps).collect();
     let mut wanted: Vec<_> = paths
@@ -69,7 +68,8 @@ fn find(value: &RawValue, depth: usize, json: &str, wanted: &mut [&mut Wanted]) 
                 .iter()
                 .filter(|(key, _)| is_named(key, step))
                 .collect();
-            values.sort_by_key(|(key, _)| key.starts_with('_'));
+            // Of two choices, the second is the error.
+            values.sort_by_key(|(key, value)| (key.starts_with('_'), value.get().as_ptr()));
             for (key, value) in values {
                 let mut group: Vec<_> = group.iter_mut().map(|issue| &mut **issue).collect();
                 // The value itself is a better place than its metadata.
@@ -84,10 +84,23 @@ fn find(value: &RawValue, depth: usize, json: &str, wanted: &mut [&mut Wanted]) 
 
 /// `value[x]` is `valueQuantity`, and a primitive's metadata is in `_birthDate`.
 fn is_named(key: &str, step: &str) -> bool {
-    let rest = key
-        .strip_prefix(step)
-        .or_else(|| key.strip_prefix('_')?.strip_prefix(step));
-    rest.is_some_and(|rest| rest.is_empty() || rest.starts_with(|c: char| c.is_ascii_uppercase()))
+    let name = key.strip_prefix('_').unwrap_or(key);
+    if key == step || name == step {
+        return true;
+    }
+    let choice = step.strip_suffix("[x]");
+    let Some(rest) = choice.and_then(|choice| name.strip_prefix(choice)) else {
+        return false;
+    };
+    // R4 has elements that only look like a type of the choice beside them, such as `amountType`.
+    let is_other = match step {
+        "amount[x]" => ["Type", "Text", "RatioLowLimit"].contains(&rest),
+        "studyEffective[x]" | "participantEffective[x]" => {
+            ["Description", "GroupMeasure", "TimeFromStart"].contains(&rest)
+        }
+        _ => false,
+    };
+    !is_other && (rest.is_empty() || rest.starts_with(|c: char| c.is_ascii_uppercase()))
 }
 
 /// The end of `expected ident at line 1 column 39`, where the JSON itself is wrong.
