@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 25 is next, then 26 to 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 25: its [API](spec.md#fhirpath) waits for the review. Then 26 to 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -146,14 +146,14 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 
 ```rust
 let path = Path::new("name.where(use = 'official').first().family")?;   // Err: what it can't read or doesn't support
-path.evaluate(&patient)?                                                // Chalmers. Err: such as `name.given + 1`
+path.evaluate(&patient)?                                                // Chalmers. Err: such as `name.given and true` with two `given`
 ```
 
-A draft of the API. Only the part of [FHIRPath](https://hl7.org/fhirpath/) that SQL on FHIR needs: what it [requires](https://github.com/HL7/sql-on-fhir/blob/main/input/pagecontent/StructureDefinition-ShareableViewDefinition-notes.md), and what its tests also use.
+The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpath/) that SQL on FHIR needs: what it [requires](https://github.com/HL7/sql-on-fhir/blob/main/input/pagecontent/StructureDefinition-ShareableViewDefinition-notes.md), and what its tests also use.
 
 | Part | Stage |
 |---|---|
-| `name.given`, `name[0]`, `$this`, `%constant`, parentheses, `'text'`, `true` | 25 |
+| `name.given`, `Patient.name`, `name[0]`, `$this`, `%constant`, parentheses, `'text'`, `true` | 25 |
 | `where`, `exists`, `empty`, `first`, `ofType`, `extension`, `not`, `join` | 25 |
 | `and`, `or`, and `=` and `!=` of text and booleans | 25 |
 | `1`, `0.5`, `+ - * /`, `< <= > >=`, and `=` and `!=` of numbers, dates and times | 26 |
@@ -166,6 +166,14 @@ A draft of the API. Only the part of [FHIRPath](https://hl7.org/fhirpath/) that 
 
 - [ ] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
   Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
+  - [x] The draft of the [API](spec.md#fhirpath)
+  - [ ] Its review
+  - [ ] The crate, and a case for each part, all failing
+  - [ ] `Path::new`: reads a path, or tells what is wrong and where
+  - [ ] `evaluate`: names, `[0]`, `where` and the other functions that find elements
+  - [ ] `=`, `!=`, `and`, `or`, `not`, `join`
+  - [ ] `Context`: constants and functions
+  - [ ] The paths of SQL on FHIR's tests, downloaded, pinned and hashed
 - [ ] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
   `2012 < 2012-03` is empty, as it depends on the month. What happens to too many digits, as in `1 / 3`, is specified first.
   Done when each operator has a case for each type it takes, and no number or date panics, also when fuzzed.
