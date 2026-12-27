@@ -198,8 +198,10 @@ fn inside<'a>(
 /// Ironfly knows this name, but doesn't tell: see `docs/api-requests.md`.
 fn defined_at(outer: &str, name: &str) -> String {
     let name = match (outer, name) {
+        ("Observation.component", "referenceRange") => return "Observation.referenceRange".into(),
         ("Parameters.parameter" | "OperationDefinition.parameter", "part") => "parameter",
         ("ValueSet.compose", "exclude") => "include",
+        ("Contract.term", "group") => "term",
         _ => name,
     };
     let mut names: Vec<_> = outer.split('.').collect();

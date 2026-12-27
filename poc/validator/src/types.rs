@@ -27,12 +27,16 @@ pub fn holds(key: &str, place: &Place) -> Option<bool> {
         }
         "dis-1" => is_ucum(n),
         "drt-1" => !n.has("code") || n.is("system", &[UCUM]) && n.has("value"),
+        // `rules.txt` has it at each SimpleQuantity, such as `Range.low`, as `type_name()` is only `Quantity`.
+        "sqty-1" => !n.has("comparator"),
         "qty-3" => !n.has("code") || n.has("system"),
         "rng-2" => {
             let is_same =
                 |name: &str| n.text(&format!("low.{name}")) == n.text(&format!("high.{name}"));
             let (low, high) = (number("low.value"), number("high.value"));
-            let is_comparable = is_same("system") && is_same("code") && is_same("unit");
+            // `unit` is only for people, so it counts only without a code.
+            let is_same_unit = n.has("low.code") || is_same("unit");
+            let is_comparable = is_same("system") && is_same("code") && is_same_unit;
             !is_comparable || low.zip(high).is_none_or(|(low, high)| low <= high)
         }
         "rat-1" => {

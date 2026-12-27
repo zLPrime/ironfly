@@ -10,6 +10,10 @@ drq-1    error    DataRequirement.codeFilter  Either a path or a searchParam mus
 drq-2    error    DataRequirement.dateFilter  Either a path or a searchParam must be provided, but not both
 dis-1    error    Distance  There SHALL be a code if there is a value and it SHALL be an expression of length. If system is present, it SHALL be UCUM.
 qty-3    error    Distance  If a code for the unit is present, the system SHALL also be present
+sqty-1   error    Dosage.doseAndRate.dose[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    Dosage.doseAndRate.rate[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    Dosage.maxDosePerAdministration  The comparator is not used on a SimpleQuantity
+sqty-1   error    Dosage.maxDosePerLifetime  The comparator is not used on a SimpleQuantity
 drt-1    error    Duration  There SHALL be a code if there is a value and it SHALL be an expression of time. If system is present, it SHALL be UCUM.
 qty-3    error    Duration  If a code for the unit is present, the system SHALL also be present
 eld-2    error    ElementDefinition  Min <= Max
@@ -39,8 +43,11 @@ txt-2    error    Narrative.div  The narrative SHALL have some non-whitespace co
 per-1    error    Period  If present, start SHALL have a lower value than end
 qty-3    error    Quantity  If a code for the unit is present, the system SHALL also be present
 rng-2    error    Range  If present, low SHALL have a lower value than high
+sqty-1   error    Range.low  The comparator is not used on a SimpleQuantity
+sqty-1   error    Range.high  The comparator is not used on a SimpleQuantity
 rat-1    error    Ratio  Numerator and denominator SHALL both be present, or both are absent. If both are absent, there SHALL be some extension present
 ref-1    error    Reference  SHALL have a contained resource if a local reference is provided
+sqty-1   error    SampledData.origin  The comparator is not used on a SimpleQuantity
 tim-1    error    Timing.repeat  if there's a duration, there needs to be duration units
 tim-2    error    Timing.repeat  if there's a period, there needs to be period units
 tim-4    error    Timing.repeat  duration SHALL be a non-negative value
@@ -54,6 +61,7 @@ trd-1    error    TriggerDefinition  Either timing, or a data requirement, but n
 trd-2    error    TriggerDefinition  A condition only if there is a data requirement
 trd-3    error    TriggerDefinition  A named event requires a name, a periodic event requires timing, and a data event requires data
 adf-0    warning  ActivityDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+sqty-1   error    ActivityDefinition.quantity  The comparator is not used on a SimpleQuantity
 ait-1    error    AllergyIntolerance  AllergyIntolerance.clinicalStatus SHALL be present if verificationStatus is not entered-in-error.
 ait-2    error    AllergyIntolerance  AllergyIntolerance.clinicalStatus SHALL NOT be present if verification Status is entered-in-error
 app-2    error    Appointment  Either start and end are specified, or neither
@@ -84,8 +92,16 @@ cpb-16   error    CapabilityStatement  If kind = requirements, implementation an
 cpb-9    error    CapabilityStatement.rest  A given resource can only be described once per RESTful mode.
 cpb-12   error    CapabilityStatement.rest.resource  Search parameter names must be unique in the context of a resource.
 cpl-3    error    CarePlan.activity  Provide a reference or detail, not both
+sqty-1   error    CarePlan.activity.detail.dailyAmount  The comparator is not used on a SimpleQuantity
+sqty-1   error    CarePlan.activity.detail.quantity  The comparator is not used on a SimpleQuantity
 ctm-1    error    CareTeam.participant  CareTeam.participant.onBehalfOf can only be populated when CareTeam.participant.member is a Practitioner
 cid-0    warning  ChargeItemDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
+sqty-1   error    Claim.item.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Claim.item.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Claim.item.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ClaimResponse.addItem.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ClaimResponse.addItem.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ClaimResponse.addItem.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
 csd-0    warning  CodeSystem  Name should be usable as an identifier for the module by machine processing applications such as code generation
 csd-1    error    CodeSystem  Within a code system definition, all the codes SHALL be unique
 cpd-0    warning  CompartmentDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
@@ -105,6 +121,9 @@ ppc-2    error    Consent  IF Scope=privacy, there must be a patient
 ppc-3    error    Consent  IF Scope=research, there must be a patient
 ppc-4    error    Consent  IF Scope=adr, there must be a patient
 ppc-5    error    Consent  IF Scope=treatment, there must be a patient
+sqty-1   error    Contract.term.asset.valuedItem.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Coverage.costToBeneficiary.value[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    CoverageEligibilityRequest.item.quantity  The comparator is not used on a SimpleQuantity
 ces-1    error    CoverageEligibilityResponse.insurance.item  SHALL contain a category or a billcode but not both.
 dom-2    error    DomainResource  If the resource is contained in another resource, it SHALL NOT contain nested Resources
 dom-3    error    DomainResource  If the resource is contained in another resource, it SHALL be referred to from elsewhere in the resource or SHALL refer to the containing resource
@@ -116,11 +135,18 @@ evd-0    warning  EventDefinition  Name should be usable as an identifier for th
 evi-0    warning  Evidence  Name should be usable as an identifier for the module by machine processing applications such as code generation
 evv-0    warning  EvidenceVariable  Name should be usable as an identifier for the module by machine processing applications such as code generation
 esc-0    warning  ExampleScenario  Name should be usable as an identifier for the module by machine processing applications such as code generation
+sqty-1   error    ExplanationOfBenefit.item.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.item.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.item.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.addItem.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.addItem.detail.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    ExplanationOfBenefit.addItem.detail.subDetail.quantity  The comparator is not used on a SimpleQuantity
 fhs-1    error    FamilyMemberHistory  Can have age[x] or born[x], but not both
 fhs-2    error    FamilyMemberHistory  Can only have estimatedAge if age[x] is present
 gol-1    error    Goal.target  Goal.target.measure is required if Goal.target.detail is populated
 gdf-0    warning  GraphDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
 grp-1    error    Group  Can only have members if group is "actual"
+sqty-1   error    Immunization.doseQuantity  The comparator is not used on a SimpleQuantity
 imm-1    error    Immunization.education  One of documentType or reference SHALL be present
 imr-1    error    ImmunizationRecommendation.recommendation  One of vaccineCode or targetDisease SHALL be present
 ig-0     warning  ImplementationGuide  Name should be usable as an identifier for the module by machine processing applications such as code generation
@@ -137,7 +163,20 @@ mea-1    error    Measure  Stratifier SHALL be either a single criteria or a set
 mrp-1    error    MeasureReport  Measure Reports used for data collection SHALL NOT communicate group and score information
 mrp-2    error    MeasureReport  Stratifiers SHALL be either a single criteria or a set of criteria components
 mad-1    error    MedicationAdministration.dosage  SHALL have at least one of dosage.dose or dosage.rate[x]
+sqty-1   error    MedicationAdministration.dosage.dose  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationAdministration.dosage.rate[x]  The comparator is not used on a SimpleQuantity
 mdd-1    error    MedicationDispense  whenHandedOver cannot be before whenPrepared
+sqty-1   error    MedicationDispense.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationDispense.daysSupply  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.amount  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.administrationGuidelines.patientCharacteristics.characteristic[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.packaging.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.drugCharacteristic.value[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.regulatory.maxDispense.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.kinetics.areaUnderCurve  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationKnowledge.kinetics.lethalDose50  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationRequest.dispenseRequest.initialFill.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    MedicationRequest.dispenseRequest.quantity  The comparator is not used on a SimpleQuantity
 msd-0    warning  MessageDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
 md-1     error    MessageDefinition.focus  Max must be postive int or *
 msq-3    error    MolecularSequence  Only 0 and 1 are valid for coordinateSystem
@@ -147,9 +186,17 @@ nsd-0    warning  NamingSystem  Name should be usable as an identifier for the m
 nsd-1    error    NamingSystem  Root systems cannot have uuid identifiers
 nsd-2    error    NamingSystem  Can't have more than one preferred identifier for a type
 nor-1    warning  NutritionOrder  Nutrition Order SHALL contain either Oral Diet , Supplement, or Enteral Formula class
+sqty-1   error    NutritionOrder.oralDiet.nutrient.amount  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.supplement.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.caloricDensity  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.administration.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.administration.rate[x]  The comparator is not used on a SimpleQuantity
+sqty-1   error    NutritionOrder.enteralFormula.maxVolumeToDeliver  The comparator is not used on a SimpleQuantity
 obs-6    error    Observation  dataAbsentReason SHALL only be present if Observation.value[x] is not present
 obs-7    error    Observation  If Observation.code is the same as an Observation.component.code then the value element associated with the code SHALL NOT be present
 obs-3    error    Observation.referenceRange  Must have at least a low or a high or text
+sqty-1   error    Observation.referenceRange.low  The comparator is not used on a SimpleQuantity
+sqty-1   error    Observation.referenceRange.high  The comparator is not used on a SimpleQuantity
 opd-0    warning  OperationDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
 opd-1    error    OperationDefinition.parameter  Either a type must be provided, or parts
 opd-2    error    OperationDefinition.parameter  A search type can only be specified for parameters of type string
@@ -185,6 +232,11 @@ spd-0    warning  SearchParameter  Name should be usable as an identifier for th
 spd-1    error    SearchParameter  If an xpath is present, there SHALL be an xpathUsage
 spd-2    error    SearchParameter  Search parameters can only have chain names when the search parameter type is 'reference'
 prr-1    error    ServiceRequest  orderDetail SHALL only be present if code is present
+sqty-1   error    Specimen.collection.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Specimen.container.capacity  The comparator is not used on a SimpleQuantity
+sqty-1   error    Specimen.container.specimenQuantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    SpecimenDefinition.typeTested.container.capacity  The comparator is not used on a SimpleQuantity
+sqty-1   error    SpecimenDefinition.typeTested.container.minimumVolume[x]  The comparator is not used on a SimpleQuantity
 sdf-0    warning  StructureDefinition  Name should be usable as an identifier for the module by machine processing applications such as code generation
 sdf-1    error    StructureDefinition  Element paths must be unique unless the structure is a constraint
 sdf-15a  error    StructureDefinition  If the first element in a differential has no "." in the path and it's not a logical model, it has no type
@@ -212,6 +264,8 @@ sdf-8a   error    StructureDefinition.differential  In any differential, all the
 smp-0    warning  StructureMap  Name should be usable as an identifier for the module by machine processing applications such as code generation
 smp-1    error    StructureMap.group.rule.target  Can only have an element if you have a context
 smp-2    error    StructureMap.group.rule.target  Must have a contextType if you have a context
+sqty-1   error    Substance.instance.quantity  The comparator is not used on a SimpleQuantity
+sqty-1   error    SupplyDelivery.suppliedItem.quantity  The comparator is not used on a SimpleQuantity
 inv-1    error    Task  Last modified date must be greater than or equal to authored-on date.
 tcp-0    warning  TerminologyCapabilities  Name should be usable as an identifier for the module by machine processing applications such as code generation
 tcp-2    error    TerminologyCapabilities  A Capability Statement SHALL have at least one of description, software, or implementation element.
@@ -242,3 +296,4 @@ vsd-3    error    ValueSet.compose.include  Cannot have both concept and filter
 vsd-6    error    ValueSet.expansion.contains  SHALL have a code or a display
 vsd-9    error    ValueSet.expansion.contains  Must have a code if not abstract
 vsd-10   error    ValueSet.expansion.contains  Must have a system if a code is present
+sqty-1   error    VisionPrescription.lensSpecification.duration  The comparator is not used on a SimpleQuantity

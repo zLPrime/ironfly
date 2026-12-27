@@ -17,6 +17,7 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [Where an error is in the text](#where-an-error-is-in-the-text) | Validator | Reads the text again |
 | [Which types a reference allows](#which-types-a-reference-allows) | Validator | Edits a copy and validates it |
 | [Where R4 defines an element](#where-r4-defines-an-element) | Validator | Guesses it from the names around |
+| [Whether a Quantity is a SimpleQuantity](#whether-a-quantity-is-a-simplequantity) | Validator | Lists the 55 places |
 | [One type for resources and elements](#one-type-for-resources-and-elements) | Validator | An enum of its own |
 | [Compare dates](#compare-dates) | Validator | Computes days and zones itself |
 | [What a type is based on](#what-a-type-is-based-on) | Validator | A list of names |
@@ -306,14 +307,17 @@ element.definition()   // Patient.contact, or Questionnaire.item for an item in 
 **For** the rules of R4, which belong to such a name: `pat-1` to `Patient.contact`. `type_name()` is only `BackboneElement` there.
 
 **Without it,** the validator puts the names around the element together, and has to know which definitions are used twice.
+This guess missed `obs-3` in the components of an Observation, whose `referenceRange` R4 defines only at `Observation.referenceRange`.
 
 From [tree.rs](../poc/validator/src/tree.rs):
 
 ```rust
 fn defined_at(outer: &str, name: &str) -> String {
     let name = match (outer, name) {
+        ("Observation.component", "referenceRange") => return "Observation.referenceRange".into(),
         ("Parameters.parameter" | "OperationDefinition.parameter", "part") => "parameter",
         ("ValueSet.compose", "exclude") => "include",
+        ("Contract.term", "group") => "term",
         _ => name,
     };
     let mut names: Vec<_> = outer.split('.').collect();
@@ -323,6 +327,23 @@ fn defined_at(outer: &str, name: &str) -> String {
     names.push(name);
     names.join(".")
 }
+```
+
+## Whether a Quantity is a SimpleQuantity
+
+```rust
+range.get("low")?.profile()   // SimpleQuantity, where type_name() is Quantity
+```
+
+**For** the rule `sqty-1`: `{"value": 5, "comparator": "<"}` is a valid `Observation.valueQuantity`, but not a valid `low` of a Range. `r4.txt` doesn't keep the difference.
+
+**Without it,** the validator's `rules.cs` reads R4's definitions again, and writes the rule to `rules.txt` once for each of the 55 elements, such as `Range.low`. A choice such as `dose[x]` is there too, whatever type it holds: only a Quantity has a `comparator`.
+It finds them by [where R4 defines an element](#where-r4-defines-an-element), so that guess has to be right for each. For a `Contract.term.group` it wasn't.
+
+The rule itself, from [types.rs](../poc/validator/src/types.rs):
+
+```rust
+"sqty-1" => !n.has("comparator"),
 ```
 
 ## One type for resources and elements

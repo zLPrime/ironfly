@@ -21,7 +21,14 @@ qty-3 value[x]                   | Observation "valueQuantity":{"value":5,"code"
 drt-1 length, qty-3 length       | Encounter "length":{"value":5,"code":"min"}
 rng-2 value[x]                   | Observation "valueRange":{"low":{"value":5},"high":{"value":4.5}}
 ok                               | Observation "valueRange":{"low":{"value":5,"unit":"g"},"high":{"value":4,"unit":"kg"}}
+rng-2 value[x]                   | Observation "valueRange":{"low":{"value":9,"unit":"mg","system":"http://unitsofmeasure.org","code":"mg"},"high":{"value":7,"system":"http://unitsofmeasure.org","code":"mg"}}
 ok                               | Observation "valueRange":{"low":{"value":5},"high":{"value":5.0}}
+sqty-1 value[x].low              | Observation "valueRange":{"low":{"value":5,"comparator":"<"},"high":{"value":7}}
+ok                               | Observation "valueQuantity":{"value":5,"comparator":"<"}
+sqty-1 component[0].referenceRange[0].high | Observation "component":[{"code":{"text":"a"},"valueString":"x","referenceRange":[{"high":{"value":5,"comparator":"<"}}]}]
+sqty-1 dosageInstruction[0].doseAndRate[0].dose[x] | MedicationRequest "dosageInstruction":[{"doseAndRate":[{"doseQuantity":{"value":5,"comparator":"<"}}]}]
+sqty-1 dosageInstruction[0].doseAndRate[0].dose[x].low | MedicationRequest "dosageInstruction":[{"doseAndRate":[{"doseRange":{"low":{"value":5,"comparator":"<"}}}]}]
+sqty-1 term[0].group[0].asset[0].valuedItem[0].quantity | Contract "term":[{"group":[{"asset":[{"valuedItem":[{"quantity":{"value":5,"comparator":"<"}}]}]}]}]
 rat-1 value[x]                   | Observation "valueRatio":{"numerator":{"value":5}}
 rat-1 value[x]                   | Observation "valueRatio":{"id":"a","denominator":{"value":5}}
 ok                               | Observation "valueRatio":{"numerator":{"value":5},"denominator":{"value":5}}
@@ -135,10 +142,10 @@ con-4 .                          | Condition "abatementString":"a","clinicalStat
 ok                               | Condition "abatementString":"a","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"resolved"}]}
 con-5 .                          | Condition "clinicalStatus":{"text":"a"},"verificationStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-ver-status","code":"entered-in-error"}]}
 ppc-1 .                          | Consent "status":"draft"
-ppc-2 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"patient-privacy"}]}
-ppc-3 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"research"}]}
-ppc-4 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"adr"}]}
-ppc-5 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"something","code":"treatment"}]}
+ppc-2 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"patient-privacy"}]}
+ppc-3 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"research"}]}
+ppc-4 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"adr"}]}
+ppc-5 .                          | Consent "policyRule":{"text":"a"},"scope":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/consentscope","code":"treatment"}]}
 ces-1 insurance[0].item[0]       | CoverageEligibilityResponse "insurance":[{"coverage":{"display":"a"},"item":[{"category":{"text":"a"},"productOrService":{"text":"b"}}]}]
 fhs-1 .                          | FamilyMemberHistory "ageString":"a","bornString":"b"
 fhs-2 .                          | FamilyMemberHistory "estimatedAge":true
@@ -160,6 +167,7 @@ msq-5 referenceSeq               | MolecularSequence "coordinateSystem":1,"refer
 msq-6 referenceSeq               | MolecularSequence "coordinateSystem":0,"referenceSeq":{"referenceSeqId":{"text":"a"},"referenceSeqString":"b"}
 nor-1 .                          | NutritionOrder "status":"draft"
 obs-3 referenceRange[0]          | Observation "referenceRange":[{"type":{"text":"a"}}]
+obs-3 component[0].referenceRange[0] | Observation "component":[{"code":{"text":"a"},"valueString":"x","referenceRange":[{"type":{"text":"a"}}]}]
 obs-6 .                          | Observation "valueString":"a","dataAbsentReason":{"text":"b"}
 obs-7 .                          | Observation "valueString":"a","code":{"coding":[{"system":"http://loinc.org","code":"1"}]},"component":[{"code":{"coding":[{"system":"http://loinc.org","code":"2"},{"system":"http://loinc.org","code":"1"}]}}]
 ok                               | Observation "code":{"coding":[{"system":"http://loinc.org","code":"1"}]},"component":[{"code":{"coding":[{"system":"http://loinc.org","code":"1"}]}}]

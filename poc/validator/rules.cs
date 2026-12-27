@@ -19,32 +19,44 @@ var lines = new List<string>
 {
     "# The invariants of R4: name, severity, where it applies, and what it says. poc/validator/rules.cs writes it.",
 };
-foreach (var file in new[] { "profiles-types.json", "profiles-resources.json" })
+var types = new[] { "profiles-types.json", "profiles-resources.json" }
+    .SelectMany(file => JsonDocument.Parse(archive.Entries.Single(entry => entry.Name == file).Open()).RootElement.GetProperty("entry").EnumerateArray())
+    .Select(entry => entry.GetProperty("resource")).Where(type => Text(type, "resourceType") == "StructureDefinition").ToList();
+// A profile's own rules: `sqty-1` of SimpleQuantity. No element has the other one, MoneyQuantity.
+var profiles = types.Where(type => Text(type, "derivation") == "constraint")
+    .ToDictionary(type => Text(type, "url"), type => Rules(Elements(type).First()).Where(rule => Text(rule, "source") == "").ToList());
+foreach (var type in types)
 {
-    using var definitions = JsonDocument.Parse(archive.Entries.Single(entry => entry.Name == file).Open());
-    foreach (var type in definitions.RootElement.GetProperty("entry").EnumerateArray().Select(entry => entry.GetProperty("resource")))
+    if (Text(type, "derivation") == "constraint") continue;
+    var name = Text(type, "name");
+    // Only the definitions have it. No resource is one.
+    if (name == "MetadataResource") continue;
+    foreach (var element in Elements(type))
     {
-        if (Text(type, "resourceType") != "StructureDefinition" || Text(type, "derivation") == "constraint") continue;
-        var name = Text(type, "name");
-        // Only the definitions have it. No resource is one.
-        if (name == "MetadataResource") continue;
-        foreach (var element in type.GetProperty("snapshot").GetProperty("element").EnumerateArray())
+        var path = Text(element, "path");
+        foreach (var rule in Rules(element))
         {
-            if (!element.TryGetProperty("constraint", out var constraints)) continue;
-            var path = Text(element, "path");
-            foreach (var rule in constraints.EnumerateArray())
-            {
-                // A snapshot repeats the rules of its base and of its elements' types, also for `extension`. Only a type of Quantity needs them, such as Age.
-                var source = Text(rule, "source").Split('/')[^1];
-                if (path.EndsWith(".extension") || source != "" && source != name && !(source == "Quantity" && path == name)) continue;
-                var says = Regex.Replace(Text(rule, "human"), @"\s+", " ").Trim();
-                lines.Add($"{Text(rule, "key"),-7}  {Text(rule, "severity"),-7}  {path}  {says}");
-            }
+            // A snapshot repeats the rules of its base and of its elements' types, also for `extension`. Only a type of Quantity needs them, such as Age.
+            var source = Text(rule, "source").Split('/')[^1];
+            if (path.EndsWith(".extension") || source != "" && source != name && !(source == "Quantity" && path == name)) continue;
+            Add(rule, path);
         }
+        // `Range.low` is a Quantity with the profile SimpleQuantity.
+        foreach (var profile in List(element, "type").SelectMany(type => List(type, "profile")))
+            foreach (var rule in profiles[profile.GetString()!]) Add(rule, path);
     }
 }
 File.WriteAllText(Path.Combine(Path.GetDirectoryName(Check.Tests)!, "poc/validator/rules.txt"), string.Join('\n', lines.Distinct()) + "\n");
 Console.WriteLine($"{lines.Distinct().Count() - 1} rules");
 return 0;
 
+void Add(JsonElement rule, string path)
+{
+    var says = Regex.Replace(Text(rule, "human"), @"\s+", " ").Trim();
+    lines.Add($"{Text(rule, "key"),-7}  {Text(rule, "severity"),-7}  {path}  {says}");
+}
+
+static IEnumerable<JsonElement> Elements(JsonElement type) => type.GetProperty("snapshot").GetProperty("element").EnumerateArray();
+static IEnumerable<JsonElement> Rules(JsonElement element) => List(element, "constraint");
+static IEnumerable<JsonElement> List(JsonElement element, string name) => element.TryGetProperty(name, out var items) ? items.EnumerateArray() : [];
 static string Text(JsonElement element, string name) => element.TryGetProperty(name, out var value) ? value.GetString()! : "";

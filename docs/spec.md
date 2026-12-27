@@ -595,8 +595,8 @@ Nothing is skipped in silence: a resource without any issue gets the `informatio
 
 ### Rules
 
-R4 has 239 rules, called [invariants](https://hl7.org/fhir/R4/conformance-rules.html#constraints), such as `per-1`: a Period must not end before it starts.
-`rules.txt` lists them all, generated from the official definitions like `r4.txt`. They are written in FHIRPath, which Ironfly doesn't have, so `types.rs` and `resources.rs` have 178 of them in Rust.
+R4 has 240 rules, called [invariants](https://hl7.org/fhir/R4/conformance-rules.html#constraints), such as `per-1`: a Period must not end before it starts.
+`rules.txt` lists them all, generated from the official definitions like `r4.txt`. They are written in FHIRPath, which Ironfly doesn't have, so `types.rs` and `resources.rs` have 179 of them in Rust.
 
 - **Checked:** those of data types, `DomainResource` and `Bundle`, of resources that hold data, such as `obs-6` of Observation, and of most that define something, such as Questionnaire and ValueSet.
 - **Not checked:** those of StructureDefinition and ElementDefinition, TestScript and TestReport, and ImplementationGuide, and `ctm-1` of CareTeam. An issue `UNCHECKED_RULES` names them where they would apply.
