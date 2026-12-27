@@ -14,14 +14,6 @@ type Items<'a> = Result<Vec<Item<'a>>, Error>;
 pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context) -> Items<'a> {
     let (at, start) = &expression.start;
     let mut items = match start {
-        Start::This => vec![this.clone()],
-        Start::Type(name) if r4::is_a(type_name(this), name) => vec![this.clone()],
-        Start::Type(name) => {
-            let message = format!("needs type {name}, not {}", type_name(this));
-            return Err(error(*at, message));
-        }
-        Start::Value(value) => vec![value.clone()],
-        Start::Constant(name) => vec![context.constant_at(*at, name)?.clone()],
         Start::Signed(is_negative, number) => {
             let number = one(&evaluate(number, this, context)?, *at)?;
             let signed = number.map(|number| sign(*is_negative, number, *at));
@@ -36,11 +28,25 @@ pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context)
             }
             left
         }
+        _ => first_items(start, *at, this, context)?,
     };
     for (at, step) in &expression.steps {
         items = apply(step, *at, items, this, context)?;
     }
     Ok(items)
+}
+
+/// Apart from `evaluate`, which so needs less of the stack for brackets inside each other.
+fn first_items<'a>(start: &Start, at: usize, this: &Item<'a>, context: &Context) -> Items<'a> {
+    Ok(vec![match start {
+        Start::Type(name) if !r4::is_a(type_name(this), name) => {
+            let message = format!("needs type {name}, not {}", type_name(this));
+            return Err(error(at, message));
+        }
+        Start::Value(value) => value.clone(),
+        Start::Constant(name) => context.constant_at(at, name)?.clone(),
+        _ => this.clone(),
+    }])
 }
 
 fn apply<'a>(

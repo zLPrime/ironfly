@@ -137,22 +137,30 @@ impl Parser<'_> {
         }
     }
 
-    fn operators(&mut self, rank: usize) -> Result<Expression, Error> {
-        let Some(operators) = RANKS.get(rank) else {
-            return self.signed();
-        };
-        let first = self.operators(rank + 1)?;
-        let mut rest = Vec::new();
-        while let Some((_, operator)) = operators.iter().find(|(o, _)| self.is(o)) {
-            let (at, _) = self.take()?;
-            rest.push((at, *operator, self.operators(rank + 1)?));
+    /// Operators of this rank and stronger ones. Only an operator goes a level deeper, not each rank,
+    /// so that brackets inside each other don't overflow the stack.
+    fn operators(&mut self, weakest: usize) -> Result<Expression, Error> {
+        let mut left = self.signed()?;
+        while let Some((rank, _)) = self.operator().filter(|(rank, _)| *rank >= weakest) {
+            let mut rest = Vec::new();
+            while let Some((_, operator)) = self.operator().filter(|(r, _)| *r == rank) {
+                let (at, _) = self.take()?;
+                rest.push((at, operator, self.operators(rank + 1)?));
+            }
+            left = Expression {
+                start: (left.start.0, Start::Operators(Box::new(left), rest)),
+                steps: Vec::new(),
+            };
         }
-        if rest.is_empty() {
-            return Ok(first);
-        }
-        Ok(Expression {
-            start: (first.start.0, Start::Operators(Box::new(first), rest)),
-            steps: Vec::new(),
+        Ok(left)
+    }
+
+    /// The next token's rank, if it is an operator.
+    fn operator(&self) -> Option<(usize, Operator)> {
+        let mut ranks = RANKS.iter().enumerate();
+        ranks.find_map(|(rank, operators)| {
+            let found = operators.iter().find(|(text, _)| self.is(text));
+            found.map(|(_, operator)| (rank, *operator))
         })
     }
 
