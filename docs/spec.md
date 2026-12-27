@@ -561,6 +561,7 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 | `name.join(',')`, `name = name` | Doesn't work on a HumanName |
 | `Observation.valueQuantity` | [R4 names it `value`](https://hl7.org/fhir/R4/fhirpath.html#polymorphism), so `value.ofType(Quantity)` |
 | `1 + 'a'`, `-'a'`, `birthDate + 1`, `1 < 'a'`, `active < true` | [Types that don't fit](https://hl7.org/fhirpath/N1/#comparison) |
+| `value.value > 5`, where the value is `1e99999999999999999999` | An exponent over 19 digits |
 | `value > 5`, `value = 5`, with a Quantity | No units yet. `value.value > 5` ignores the unit |
 
 **The gap:** a name that R4 has, but not there, such as `birthDate.family`, gives nothing, not an error. `valueQuantity` is an error only on an element that has it.
@@ -620,7 +621,7 @@ R4 has no time of day without a zone in a dateTime, so two times always compare,
 | `1 / 3`, `2 / 3` | Rounded to the 28 digits FHIRPath [requires](https://hl7.org/fhirpath/N1/#decimal). Only a division rounds |
 | `1 / 0` | [Nothing](https://hl7.org/fhirpath/N1/#division) |
 | `2147483647 + 1` | [Nothing](https://hl7.org/fhirpath/N1/#math-2), as it is too large for an integer |
-| `value.value + 1`, where the value is `1e100` or `1e-100` | Nothing: a decimal that would need over 38 digits, written out |
+| `value.value + 1`, where the value is `1e100` or `1e-100` | Nothing: a number or a result that needs over 38 digits, written out |
 | `'a' + 'b'` | `'ab'` |
 | `-1`, `-value.value`, `+1` | The number with its sign changed, or as it is |
 | `-2147483648` | The smallest integer, though `2147483648` alone is too large for one |

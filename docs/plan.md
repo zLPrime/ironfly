@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 26 waits for a review of the new kinds of [`Item`](spec.md#fhirpath), then 27 and 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 27 is next, then 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -165,17 +165,11 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 - **`getResourceKey()` and `getReferenceKey(Patient)`** are SQL on FHIR's own, not FHIRPath. So the table maker has to be able to add functions. The anonymizer needs the same for `nodesByType`.
 
 - [x] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
-  `dotnet run tests/sql-on-fhir.cs` runs the paths of SQL on FHIR's tests, [described](test-stand.md#fhirpath). Stages 26 and 28 empty its list `LATER`.
+  `dotnet run tests/sql-on-fhir.cs` runs the paths of SQL on FHIR's tests, [described](test-stand.md#fhirpath). Stage 28 empties its list `LATER`.
   Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
-- [ ] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
-  `2012 < 2012-03` is empty, as it depends on the month. What happens to too many digits, as in `1 / 3`, is specified first.
+- [x] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
+  `2012 < 2012-03` is empty, as it depends on the month. `1 / 3` is [rounded](spec.md#what-it-supports), nothing else is.
   Done when each operator has a case for each type it takes, and no number or date panics, also when fuzzed.
-  - [ ] Specify it. The team reviews the four new kinds of `Item` before they are built.
-  - [ ] Failing cases, for each operator and type.
-  - [ ] Numbers: literals, reading them from text, comparing.
-  - [ ] Calculate: `+ - * /`, and signs, as in `-1` and `-(1 + 2)`. `name[-1]` is then nothing, not an error.
-  - [ ] Compare dates and times.
-  - [ ] SQL on FHIR's tests of this stage, and fuzz it.
 - [ ] **27. Comparison with HL7's tests and Firely.** `dotnet run tests/fhirpath.cs`, also in CI. The [suite](test-stand.md#who-decides-what-is-right) that `tests/hl7.cs` downloads has 1,762 FHIRPath tests for R4. About 245 need only stages 25 and 26. Most read XML, which Firely turns into JSON.
   Done when each of those passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
 - [ ] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.

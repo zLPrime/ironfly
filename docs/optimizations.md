@@ -175,7 +175,7 @@ Do both in one walk, and write a path only for an issue.
 
 ## Compare without copying text
 
-`name.where(use = 'official')` in `ironfly-fhirpath` copies `official` and each `use` into a new `String` to compare them.
+`name.where(use = 'official')` in `ironfly-fhirpath` copies `official` and each `use` into a new `String` to compare them. `value > 1.5` also reads both numbers from their text each time.
 
 Let the computed values borrow, as `Element::text` does.
 
