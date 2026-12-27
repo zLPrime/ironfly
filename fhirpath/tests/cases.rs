@@ -1,6 +1,6 @@
 //! Runs `cases.txt`: what each path finds in a small resource.
 
-#![allow(clippy::unwrap_used)]
+#![allow(clippy::panic, clippy::unwrap_used)]
 
 use ironfly_fhirpath::{Item, Path};
 
@@ -29,7 +29,8 @@ fn every_case_gives_its_result() {
     for line in lines.filter(|l| !l.is_empty() && !l.starts_with('#')) {
         if let Some((name, fields)) = line.strip_prefix("in ").and_then(|l| l.split_once(' ')) {
             let json = format!(r#"{{"resourceType":"{name}",{fields}}}"#);
-            resource = Some(ironfly::parse(&json).unwrap());
+            let parsed = ironfly::parse(&json);
+            resource = Some(parsed.unwrap_or_else(|e| panic!("{line}\n{e:?}")));
             continue;
         }
         let (path, expected) = line.rsplit_once("=> ").unwrap();

@@ -13,7 +13,8 @@ name.family => string:Chalmers
 name.prefix => nothing
 photo.url => nothing
 name => HumanName | HumanName
-id => string:p1
+# https://hl7.org/fhir/R4/resource.html#id
+id => id:p1
 contact.name.family => string:du Marché
 deceased => boolean:false
   name . given	=> string:Peter | string:James | string:Jim
@@ -31,8 +32,8 @@ name.deceased => nothing
 # The type of the resource, or one it is based on. https://hl7.org/fhir/R4/fhirpath.html#polymorphism
 Patient => Patient
 Patient.name.family => string:Chalmers
-DomainResource.id => string:p1
-Resource.id => string:p1
+DomainResource.id => id:p1
+Resource.id => id:p1
 Encounter.status => ERROR 0 needs type Encounter
 Element.id => ERROR 0 needs type Element
 name.where(HumanName.use = 'usual').given => string:Jim
@@ -66,7 +67,7 @@ name[] => ERROR 5 ]
 name[0 => ERROR 6 end
 
 $this => Patient
-$this.id => string:p1
+$this.id => id:p1
 $this.name[1].given => string:Jim
 $index => ERROR 0 $index
 $total => ERROR 0 $total
@@ -78,8 +79,8 @@ name.where(use = 'old') => nothing
 photo.where(url = 'x') => nothing
 name.where(false) => nothing
 name.given.where($this = 'Jim') => string:Jim
-where(active).id => string:p1
-where(name.exists()).id => string:p1
+where(active).id => id:p1
+where(name.exists()).id => id:p1
 contact.where(name.where(family = 'du Marché').exists()).gender => code:female
 # Without a family, nothing is compared, so the second name is left out.
 name.where(family = 'Chalmers').use => code:official
@@ -218,7 +219,7 @@ deceased.ofType(boolean) => boolean:false
 deceased.ofType(dateTime) => nothing
 photo.ofType(Attachment) => nothing
 name.ofType(HumanName).given => string:Peter | string:James | string:Jim
-ofType(Patient).id => string:p1
+ofType(Patient).id => id:p1
 gender.ofType(code) => code:male
 gender.ofType(string) => nothing
 deceased.ofType(bool) => ERROR 16 R4 has no type bool
@@ -268,7 +269,7 @@ name ! given => ERROR 5 !
 name.where(nmae = 'x') => ERROR 11 R4 has no element nmae
 
 # A null in `given` is an item, but where a value is needed, it counts as nothing.
-in Patient "active":null,"_active":{"extension":[{"url":"http://example.org/why","valueCode":"unknown"}]},"name":[{"given":[null,"Jim"],"_given":[{"id":"a"},null]}]
+in Patient "_active":{"extension":[{"url":"http://example.org/why","valueCode":"unknown"}]},"name":[{"given":[null,"Jim"],"_given":[{"id":"a"},null]}]
 name.given => string: | string:Jim
 name.given.id => string:a
 name.given.exists() => true
@@ -320,12 +321,12 @@ extension() => ERROR 0 extension can't take 0 arguments
 # Nested resources.
 in Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"p1","name":[{"family":"A"}]}},{"fullUrl":"urn:uuid:1"},{"resource":{"resourceType":"Observation","id":"o1","status":"final","code":{"text":"x"},"contained":[{"resourceType":"Patient","id":"p2"}]}}]
 entry.resource => Patient | Observation
-entry.resource.id => string:p1 | string:o1
+entry.resource.id => id:p1 | id:o1
 entry.resource.name.family => string:A
-entry.resource.ofType(Patient).id => string:p1
+entry.resource.ofType(Patient).id => id:p1
 entry.resource.ofType(Group) => nothing
 entry.resource.contained => Patient
-entry.resource.contained.id => string:p2
+entry.resource.contained.id => id:p2
 entry.resource.where(Patient.id = 'p1') => ERROR 21 needs type Patient
 entry.resource.contained.where(Patient.id = 'p2') => Patient
 Bundle.type => code:collection

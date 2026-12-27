@@ -1,0 +1,200 @@
+//! Finds the items of a path that was read.
+
+use crate::{
+    Context, Error, Item, error,
+    parser::{Expression, Start, Step},
+    r4,
+};
+use ironfly::Element;
+
+type Items<'a> = Result<Vec<Item<'a>>, Error>;
+
+/// `this` is the item the path starts from, or in `where`, the one it tests.
+pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context) -> Items<'a> {
+    let (at, start) = &expression.start;
+    let mut items = match start {
+        Start::This => vec![this.clone()],
+        Start::Type(name) if r4::is_a(type_name(this), name) => vec![this.clone()],
+        Start::Type(name) => {
+            let message = format!("needs type {name}, not {}", type_name(this));
+            return Err(error(*at, message));
+        }
+        Start::Value(value) => vec![value.clone()],
+        Start::Constant(name) => vec![context.constant_at(*at, name)?.clone()],
+        Start::Operators(..) => return Err(error(*at, "not built yet")),
+    };
+    for (at, step) in &expression.steps {
+        items = apply(step, *at, items, this, context)?;
+    }
+    Ok(items)
+}
+
+fn apply<'a>(
+    step: &Step,
+    at: usize,
+    mut items: Vec<Item<'a>>,
+    this: &Item<'a>,
+    context: &Context,
+) -> Items<'a> {
+    // An argument starts from `this` too, except the criteria of `where` and `exists`.
+    let argument = |expression| evaluate(expression, this, context);
+    match step {
+        Step::Name(name) => {
+            let mut found = Vec::new();
+            for item in items {
+                children(&item, name, at, &mut found)?;
+            }
+            return Ok(found);
+        }
+        Step::Index(index) => {
+            let index = argument(index)?;
+            let index = match single(&index, at)? {
+                Some(index) => value(index, at)?,
+                None => None,
+            };
+            return match index {
+                Some(Item::Integer(index)) => {
+                    let index = usize::try_from(index).ok();
+                    let item = index.and_then(|i| items.into_iter().nth(i));
+                    Ok(item.into_iter().collect())
+                }
+                Some(_) => Err(error(at, "not a number")),
+                None => Ok(Vec::new()),
+            };
+        }
+        Step::Where(criteria) => return filter(criteria, at, items, context),
+        Step::Exists(criteria) => {
+            if let Some(criteria) = criteria {
+                items = filter(criteria, at, items, context)?;
+            }
+            return Ok(vec![Item::Boolean(!items.is_empty())]);
+        }
+        Step::Empty => return Ok(vec![Item::Boolean(items.is_empty())]),
+        Step::OfType(name) => items.retain(|item| match item {
+            Item::Resource(_) | Item::Element(_) => r4::is_a(type_name(item), name),
+            _ => false,
+        }),
+        Step::Extension(url) => {
+            let url = argument(url)?;
+            let Some(url) = text(&url, at)? else {
+                return Ok(Vec::new());
+            };
+            let mut found = Vec::new();
+            for item in items {
+                match item {
+                    Item::Resource(r) => found.extend(r.extensions(&url).map(Item::from)),
+                    Item::Element(e) => found.extend(e.extensions(&url).map(Item::from)),
+                    _ => {}
+                }
+            }
+            return Ok(found);
+        }
+        _ => return Err(error(at, "not built yet")),
+    }
+    Ok(items)
+}
+
+/// Adds the elements of this name in `item`.
+fn children<'a>(
+    item: &Item<'a>,
+    name: &str,
+    at: usize,
+    found: &mut Vec<Item<'a>>,
+) -> Result<(), Error> {
+    let mut add = |child: &'a Element| {
+        let choice = child.name().strip_suffix("[x]");
+        if choice.unwrap_or(child.name()) == name {
+            found.push(child.into());
+            return Ok(());
+        }
+        // `valueQuantity`, as in JSON. R4's names don't tell, as Device.property has an element of this name.
+        let type_name = choice.and_then(|choice| name.strip_prefix(choice));
+        match type_name.is_some_and(|name| name.eq_ignore_ascii_case(child.type_name())) {
+            true => {
+                let choice = choice.unwrap_or_default();
+                let message = format!("needs {choice}.ofType({})", child.type_name());
+                Err(error(at, message))
+            }
+            false => Ok(()),
+        }
+    };
+    match item {
+        Item::Resource(resource) => resource.children().try_for_each(add),
+        // R4 gives each primitive a `value`: https://hl7.org/fhir/R4/fhirpath.html#functions
+        Item::Element(e) if name == "value" && r4::is_primitive(e.type_name()) => {
+            found.extend(value(item, at)?);
+            Ok(())
+        }
+        Item::Element(element) => element.children().try_for_each(&mut add),
+        _ => Ok(()),
+    }
+}
+
+/// The items for which `criteria` is true. If it is empty, the item is left out.
+fn filter<'a>(
+    criteria: &Expression,
+    at: usize,
+    items: Vec<Item<'a>>,
+    context: &Context,
+) -> Items<'a> {
+    let mut kept = Vec::new();
+    for item in items {
+        let keep = match evaluate(criteria, &item, context)?.as_slice() {
+            [] => false,
+            [result] if type_name(result) == "boolean" => result.as_bool() == Some(true),
+            _ => return Err(error(at, "not a boolean")),
+        };
+        if keep {
+            kept.push(item);
+        }
+    }
+    Ok(kept)
+}
+
+fn single<'i, 'a>(items: &'i [Item<'a>], at: usize) -> Result<Option<&'i Item<'a>>, Error> {
+    match items {
+        [] => Ok(None),
+        [item] => Ok(Some(item)),
+        _ => Err(error(at, format!("needs one item, not {}", items.len()))),
+    }
+}
+
+fn text(items: &[Item], at: usize) -> Result<Option<String>, Error> {
+    let Some(item) = single(items, at)? else {
+        return Ok(None);
+    };
+    match value(item, at)? {
+        Some(Item::String(text)) => Ok(Some(text)),
+        Some(_) => Err(error(at, "not a text")),
+        None => Ok(None),
+    }
+}
+
+/// A primitive element as a computed value, or `None` if it has only metadata. Other items stay as they are.
+fn value<'a>(item: &Item<'a>, at: usize) -> Result<Option<Item<'a>>, Error> {
+    let Item::Element(element) = item else {
+        return Ok(Some(item.clone()));
+    };
+    let name = element.type_name();
+    if !r4::is_primitive(name) {
+        return Ok(Some(item.clone()));
+    }
+    Ok(match name {
+        "boolean" => element.as_bool().map(Item::Boolean),
+        "integer" | "positiveInt" | "unsignedInt" => element.as_i32().map(Item::Integer),
+        "decimal" | "date" | "dateTime" | "instant" | "time" if element.text().is_some() => {
+            return Err(error(at, format!("no {name} values yet")));
+        }
+        _ => element.text().map(|text| Item::String(text.into())),
+    })
+}
+
+fn type_name<'i>(item: &'i Item) -> &'i str {
+    match item {
+        Item::Resource(resource) => resource.resource_type(),
+        Item::Element(element) => element.type_name(),
+        Item::Boolean(_) => "boolean",
+        Item::Integer(_) => "integer",
+        Item::String(_) => "text",
+    }
+}

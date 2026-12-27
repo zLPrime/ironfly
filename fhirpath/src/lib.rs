@@ -1,6 +1,7 @@
 //! Finds elements of a FHIR resource with a [FHIRPath](https://hl7.org/fhirpath/N1/), such as `name.given.first()`.
 //! `docs/spec.md` lists what it supports.
 
+mod evaluate;
 mod parser;
 mod r4;
 mod token;
@@ -31,13 +32,10 @@ impl Path {
     /// Like [`Path::evaluate`], for a path of [`Path::new_with`]. The constants may have other values by now.
     pub fn evaluate_with<'a>(
         &self,
-        _on: impl Into<Item<'a>>,
-        _context: &Context,
+        on: impl Into<Item<'a>>,
+        context: &Context,
     ) -> Result<Vec<Item<'a>>, Error> {
-        Err(Error {
-            at: usize::MAX,
-            message: "not built yet".into(),
-        })
+        evaluate::evaluate(&self.0, &on.into(), context)
     }
 }
 
