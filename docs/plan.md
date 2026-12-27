@@ -156,7 +156,7 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 | `name.given`, `Patient.name`, `name[0]`, `$this`, `%constant`, parentheses, `'text'`, `true` | 25 |
 | `where`, `exists`, `empty`, `first`, `ofType`, `extension`, `not`, `join` | 25 |
 | `and`, `or`, and `=` and `!=` of text and booleans | 25 |
-| `1`, `0.5`, `+ - * /`, `< <= > >=`, and `=` and `!=` of numbers, dates and times | 26 |
+| `1`, `0.5`, `-1`, `+ - * /`, `< <= > >=`, and `=` and `!=` of numbers, dates and times | 26 |
 | `lowBoundary`, `highBoundary` | 28 |
 
 - **A crate of its own,** `ironfly-fhirpath` in `fhirpath/`, like `ironfly-typed`. The table maker uses it, later the anonymizer and the validator too.
@@ -173,7 +173,7 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
   - [ ] Specify it. The team reviews the four new kinds of `Item` before they are built.
   - [ ] Failing cases, for each operator and type.
   - [ ] Numbers: literals, reading them from text, comparing.
-  - [ ] Calculate: `+ - * /`.
+  - [ ] Calculate: `+ - * /`, and signs, as in `-1` and `-(1 + 2)`. `name[-1]` is then nothing, not an error.
   - [ ] Compare dates and times.
   - [ ] SQL on FHIR's tests of this stage, and fuzz it.
 - [ ] **27. Comparison with HL7's tests and Firely.** `dotnet run tests/fhirpath.cs`, also in CI. The [suite](test-stand.md#who-decides-what-is-right) that `tests/hl7.cs` downloads has 1,762 FHIRPath tests for R4. About 245 need only stages 25 and 26. Most read XML, which Firely turns into JSON.

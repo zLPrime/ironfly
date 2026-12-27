@@ -550,7 +550,7 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 | `%wrong_name` | No such constant |
 | `name.first(1)` | A wrong number of arguments |
 | `2147483648` | Too large for an integer. `2147483648.0` works |
-| `-1`, `@2012`, `5 'mg'` | No signs, dates or quantities yet. `0 - 1` works, and a constant can be a date |
+| `@2012`, `5 'mg'` | No dates or quantities yet, but a constant can be a date |
 | Brackets inside each other over 100 levels | Too deep |
 
 | From `evaluate` | |
@@ -560,7 +560,7 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 | `Encounter.status` on a Patient | [Another type](https://hl7.org/fhirpath/N1/#path-selection) |
 | `name.join(',')`, `name = name` | Doesn't work on a HumanName |
 | `Observation.valueQuantity` | [R4 names it `value`](https://hl7.org/fhir/R4/fhirpath.html#polymorphism), so `value.ofType(Quantity)` |
-| `1 + 'a'`, `birthDate + 1`, `1 < 'a'`, `active < true` | [Types that don't fit](https://hl7.org/fhirpath/N1/#comparison) |
+| `1 + 'a'`, `-'a'`, `birthDate + 1`, `1 < 'a'`, `active < true` | [Types that don't fit](https://hl7.org/fhirpath/N1/#comparison) |
 | `value > 5`, `value = 5`, with a Quantity | No units yet. `value.value > 5` ignores the unit |
 
 **The gap:** a name that R4 has, but not there, such as `birthDate.family`, gives nothing, not an error. `valueQuantity` is an error only on an element that has it.
@@ -573,7 +573,7 @@ An exact check needs to know the type of every step. The element doesn't tell it
 | `name.given` | Every `given` of every `name` |
 | `Patient.name`, `Resource.id` | The same as `name` and `id`, if the resource is one |
 | `` text.`div` `` | A name that is also an operator needs backticks |
-| `name[0]`, `name[%i]` | Counted from 0. Nothing if there is no such item |
+| `name[0]`, `name[%i]` | Counted from 0. Nothing if there is no such item, as with `name[-1]` |
 | `$this` | In `where` and `exists`, the item it tests. Elsewhere, the one the path is evaluated on |
 | `name.where(use = 'official')` | The items for which it is `true`. If it is empty, the item is left out |
 | `name.exists()`, `name.exists(use = 'official')`, `name.empty()` | One boolean |
@@ -622,8 +622,10 @@ R4 has no time of day without a zone in a dateTime, so two times always compare,
 | `2147483647 + 1` | [Nothing](https://hl7.org/fhirpath/N1/#math-2), as it is too large for an integer |
 | `value.value + 1`, where the value is `1e100` or `1e-100` | Nothing: a decimal that would need over 38 digits, written out |
 | `'a' + 'b'` | `'ab'` |
+| `-1`, `-value.value`, `+1` | The number with its sign changed, or as it is |
+| `-2147483648` | The smallest integer, though `2147483648` alone is too large for one |
 
-`*` and `/` bind stronger than `+` and `-`, then come `<` and the like, then `=`. Operators of the same strength go from left to right.
+**[What binds stronger](https://hl7.org/fhirpath/N1/#operator-precedence):** `.` and `[]`, then a sign, then `*` and `/`, then `+` and `-`, then `<` and the like, then `=`. So `-1.exists()` is `-(1.exists())`, an error. Operators of the same strength go from left to right.
 
 **`and` and `or`** also take nothing: `false and` nothing is `false`, `true or` nothing is `true`, and otherwise the result is nothing. [One item that isn't a boolean](https://hl7.org/fhirpath/N1/#singleton-evaluation-of-collections) counts as `true`. `and` binds stronger than `or`, and `=` stronger than both.
 
