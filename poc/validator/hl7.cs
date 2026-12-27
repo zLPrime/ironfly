@@ -36,7 +36,7 @@ var java = Directory.CreateDirectory(Path.Combine(folder, "java")).GetDirectorie
 // In parts of up to 40 MB, because large files fill the memory.
 var files = Directory.GetFiles(input, "*.json").Order(StringComparer.Ordinal).ToList();
 var size = 0L;
-var parts = files.GroupBy(file => (size += new FileInfo(file).Length) / 40_000_000).SelectMany(part => part.Chunk(1000));
+var parts = files.GroupBy(file => (size += new FileInfo(file).Length) / 40_000_000).Select(part => part.ToArray());
 var outcomes = new Dictionary<string, string>();
 foreach (var part in parts)
 {
@@ -49,12 +49,12 @@ return 0;
 
 bool Validate(string[] part)
 {
-    // Numbered copies, because on Windows, Java can't open a name with an `í` from its command line.
+    // Numbered copies in a folder, to pass only that, as `tests/run-validator.cs` does.
     var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
     foreach (var (i, file) in part.Index()) File.Copy(file, Path.Combine(copies, $"{i}.json"));
     var written = Path.Combine(copies, "output.json");
     // The options of `tests/run-validator.cs`, without a terminology server.
-    var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, .. part.Select((_, i) => $"{i}.json"),
+    var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".",
         "-version", "4.0.1", "-output", written, "-tx", "n/a", "-disable-default-resource-fetcher", "-assumeValidRestReferences",
         "-allow-example-urls=true", "-extension", "http://example.org", "-txCache", "n/a"])
         { WorkingDirectory = copies, RedirectStandardOutput = true };
