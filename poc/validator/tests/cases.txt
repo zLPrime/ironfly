@@ -158,6 +158,7 @@ msq-5 referenceSeq               | MolecularSequence "coordinateSystem":1,"refer
 msq-6 referenceSeq               | MolecularSequence "coordinateSystem":0,"referenceSeq":{"referenceSeqId":{"text":"a"},"referenceSeqString":"b"}
 nor-1 .                          | NutritionOrder "status":"draft"
 obs-3 referenceRange[0]          | Observation "referenceRange":[{"type":{"text":"a"}}]
+obs-3 component[0].referenceRange[0] | Observation "component":[{"code":{"text":"a"},"valueString":"x","referenceRange":[{"type":{"text":"a"}}]}]
 obs-6 .                          | Observation "valueString":"a","dataAbsentReason":{"text":"b"}
 obs-7 .                          | Observation "valueString":"a","code":{"coding":[{"system":"http://loinc.org","code":"1"}]},"component":[{"code":{"coding":[{"system":"http://loinc.org","code":"2"},{"system":"http://loinc.org","code":"1"}]}}]
 ok                               | Observation "code":{"coding":[{"system":"http://loinc.org","code":"1"}]},"component":[{"code":{"coding":[{"system":"http://loinc.org","code":"1"}]}}]

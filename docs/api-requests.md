@@ -304,12 +304,14 @@ element.definition()   // Patient.contact, or Questionnaire.item for an item in 
 **For** the rules of R4, which belong to such a name: `pat-1` to `Patient.contact`. `type_name()` is only `BackboneElement` there.
 
 **Without it,** the validator puts the names around the element together, and has to know which definitions are used twice.
+This guess missed `obs-3` in the components of an Observation, whose `referenceRange` R4 defines only at `Observation.referenceRange`.
 
 From [tree.rs](../poc/validator/src/tree.rs):
 
 ```rust
 fn defined_at(outer: &str, name: &str) -> String {
     let name = match (outer, name) {
+        ("Observation.component", "referenceRange") => return "Observation.referenceRange".into(),
         ("Parameters.parameter" | "OperationDefinition.parameter", "part") => "parameter",
         ("ValueSet.compose", "exclude") => "include",
         _ => name,
