@@ -159,12 +159,12 @@ A draft of the API. Only the part of [FHIRPath](https://hl7.org/fhirpath/) that 
 | `1`, `0.5`, `+ - * /`, `< <= > >=`, and `=` and `!=` of numbers, dates and times | 26 |
 | `lowBoundary`, `highBoundary` | 28 |
 
-- **In `ironfly` itself,** as `src/fhirpath/`: it needs no resource names and no new dependency, and the anonymizer and the validator can use it later.
-  A crate of its own would first need some of the [API requests](api-requests.md), such as [comparing dates](api-requests.md#compare-dates). Those stay undecided.
+- **A crate of its own,** `ironfly-fhirpath` in `fhirpath/`, like `ironfly-typed`. The table maker uses it, later the anonymizer and the validator too.
+  It uses only the public API of `ironfly`, which stays as it is. It compares dates itself, and reads from `meta/r4.txt` what the API doesn't tell, such as that an `Age` is a `Quantity`.
 - **Anything else is an error** of `Path::new`, such as `name.trace('x')`: never an empty result.
 - **`getResourceKey()` and `getReferenceKey(Patient)`** are SQL on FHIR's own, not FHIRPath. So the table maker has to be able to add functions. The anonymizer needs the same for `nodesByType`.
 
-- [ ] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: where it lives, what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
+- [ ] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
   Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
 - [ ] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
   `2012 < 2012-03` is empty, as it depends on the month. What happens to too many digits, as in `1 / 3`, is specified first.
@@ -223,6 +223,7 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | A code nobody could check is an error, `UNCHECKED_CODE` | `Ok` must mean that every code asked about is right. Who accepts local codes skips that category |
 | Typed classes wrap the generic tree, in their own crate | One parser, writer and set of checks, no resource names in `src/`, and generic users don't compile them |
 | `build.rs` writes the classes from `r4.txt`; they aren't committed | About 130,000 lines, which could fall behind `r4.txt` |
+| FHIRPath is a crate of its own | The whole of it has about 110 functions, and other implementations have several times the code of `ironfly`. Who only parses doesn't compile it |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |
