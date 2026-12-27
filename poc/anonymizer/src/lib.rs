@@ -11,7 +11,7 @@
 //! ```
 //!
 //! It only takes and gives text: files, processes and the clock are for the programs that use it.
-//! Start with `anonymize.rs`. `docs/spec.md` lists the rules it knows. One it doesn't is an error.
+//! Start with `anonymize.rs`. `poc/anonymizer/README.md` lists the rules it knows. One it doesn't is an error.
 
 mod anonymize;
 mod date;

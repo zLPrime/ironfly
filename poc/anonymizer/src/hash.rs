@@ -4,7 +4,7 @@ use ironfly::Resource;
 use sha2::{Digest, Sha256};
 
 /// `Patient/23` becomes `Patient/c846…`, so it still leads to the Patient whose `id` was hashed.
-/// `docs/spec.md` lists the other forms.
+/// `poc/anonymizer/README.md` lists the other forms.
 pub fn reference(text: &str, key: &str) -> String {
     let hash = |text: &str| hmac(key.as_bytes(), text.as_bytes());
     // The resource around it, which has no id here.
