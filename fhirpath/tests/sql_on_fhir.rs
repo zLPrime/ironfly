@@ -9,16 +9,8 @@ use std::{collections::BTreeMap, fs, path::Path as File};
 
 type Row = BTreeMap<String, Value>;
 
-/// They need numbers, dates or boundaries, so each must still be an error.
-const LATER: [&str; 18] = [
-    "constant_types: date",
-    "constant_types: dateTime",
-    "constant_types: decimal",
-    "constant_types: instant",
-    "constant_types: positiveInt",
-    "constant_types: time",
-    "constant_types: unsignedInt",
-    "fhirpath_numbers: add observation",
+/// They need boundaries, so each must still be an error.
+const LATER: [&str; 8] = [
     "fn_boundary: decimal lowBoundary",
     "fn_boundary: decimal highBoundary",
     "fn_boundary: datetime lowBoundary",
@@ -27,8 +19,6 @@ const LATER: [&str; 18] = [
     "fn_boundary: date highBoundary",
     "fn_boundary: time lowBoundary",
     "fn_boundary: time highBoundary",
-    "where: where path with greater than inequality",
-    "where: where path with less than inequality",
 ];
 
 /// Errors of the view, not of its paths.
@@ -109,17 +99,18 @@ fn view(view: &Value, resources: &[Value]) -> Result<Vec<Row>, String> {
         let fields = constant.as_object().unwrap();
         let value = fields.iter().find(|(key, _)| key.starts_with("value"));
         let name = constant["name"].as_str().unwrap();
-        match value.ok_or("a constant without a value")? {
-            (key, _) if key.contains("Date") || key.contains("Time") || key == "valueInstant" => {
-                return Err(format!("{key} is for stage 26"));
-            }
-            (_, Value::String(text)) => context.constant(name, text.as_str()),
-            (_, Value::Bool(value)) => context.constant(name, *value),
-            (key, value) => {
-                let value = value.as_i64().ok_or(format!("{key} is for stage 26"))?;
-                context.constant(name, i32::try_from(value).unwrap());
-            }
-        }
+        let (key, value) = value.ok_or("a constant without a value")?;
+        let text = value.as_str().map_or(value.to_string(), String::from);
+        let value = match (key.as_str(), value) {
+            ("valueDate", _) => Item::Date(text),
+            ("valueDateTime" | "valueInstant", _) => Item::DateTime(text),
+            ("valueTime", _) => Item::Time(text),
+            ("valueDecimal", _) => Item::Decimal(text),
+            (_, Value::String(_)) => Item::String(text),
+            (_, Value::Bool(value)) => Item::Boolean(*value),
+            _ => Item::Integer(text.parse().unwrap()),
+        };
+        context.constant(name, value);
     }
     let mut rows = Vec::new();
     for resource in resources
@@ -282,7 +273,7 @@ fn json(item: &Item) -> Value {
             "unsignedInt",
         ]
         .contains(&e.type_name()),
-        Item::String(_) => true,
+        Item::String(_) | Item::Date(_) | Item::DateTime(_) | Item::Time(_) => true,
         _ => false,
     };
     match is_text {
