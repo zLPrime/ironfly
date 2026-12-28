@@ -151,6 +151,21 @@ pub fn sign<'a>(is_negative: bool, item: Item<'a>, at: usize) -> Result<Option<I
     })
 }
 
+/// The lowest or highest that a value can mean, as only its digits are known. `None` without such a precision.
+pub fn boundary<'a>(
+    item: &Item,
+    is_high: bool,
+    precision: Option<i32>,
+    at: usize,
+) -> Result<Option<Item<'a>>, Error> {
+    Ok(match item {
+        Item::Integer(_) | Item::Decimal(_) => number(item, at)?
+            .boundary(is_high, precision.unwrap_or(8))
+            .map(Item::Decimal),
+        _ => return Err(error(at, format!("no boundary for {}", type_name(item)))),
+    })
+}
+
 /// Whether R4 allows the text of an item that a program made.
 pub fn check(item: &Item, at: usize) -> Result<(), Error> {
     match item {

@@ -2,7 +2,7 @@
 
 use crate::{
     Context, Error, Item, error,
-    operators::{boolean, operate, sign, values},
+    operators::{boolean, boundary, operate, sign, values},
     parser::{Expression, Start, Step},
     r4,
 };
@@ -128,6 +128,25 @@ fn apply<'a>(
             let separator = separator.filter(|_| !texts.is_empty());
             let joined = separator.map(|separator| Item::String(texts.join(&separator)));
             return Ok(joined.into_iter().collect());
+        }
+        Step::Boundary(is_high, precision) => {
+            let precision = match precision {
+                Some(precision) => match one(&argument(precision)?, at)? {
+                    Some(Item::Integer(precision)) => Some(precision),
+                    Some(other) => {
+                        let message = format!("{} isn't a precision", type_name(&other));
+                        return Err(error(at, message));
+                    }
+                    None => return Ok(Vec::new()),
+                },
+                None => None,
+            };
+            let Some(item) = one(&items, at)? else {
+                return Ok(Vec::new());
+            };
+            return Ok(boundary(&item, *is_high, precision, at)?
+                .into_iter()
+                .collect());
         }
         Step::Function(name, arguments) => {
             let (_, function) = context.function_at(at, name)?;

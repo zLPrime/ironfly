@@ -37,6 +37,8 @@ pub enum Step {
     OfType(String),
     Extension(Expression),
     Join(Option<Expression>),
+    /// The highest, where this is true, and how exact it should be.
+    Boundary(bool, Option<Expression>),
     /// One of the context, with its arguments.
     Function(String, Vec<String>),
 }
@@ -315,6 +317,8 @@ impl Parser<'_> {
             "not",
             "extension",
             "join",
+            "lowBoundary",
+            "highBoundary",
         ]
         .contains(&name.as_str())
         {
@@ -330,6 +334,9 @@ impl Parser<'_> {
             ("not", None, _) => Ok(Step::Not),
             ("extension", Some(url), 1) => Ok(Step::Extension(url)),
             ("join", separator, 0 | 1) => Ok(Step::Join(separator)),
+            ("lowBoundary" | "highBoundary", precision, 0 | 1) => {
+                Ok(Step::Boundary(name == "highBoundary", precision))
+            }
             _ => Err(wrong(count)),
         }
     }

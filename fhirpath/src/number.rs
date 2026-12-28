@@ -14,7 +14,7 @@ pub struct Number {
 
 /// The most digits of a result, written out. `u128` holds any number of so many.
 const MOST_DIGITS: u32 = 38;
-/// Of a division that doesn't end: <https://hl7.org/fhirpath/N1/#decimal>.
+/// Of a division that doesn't end, and the most places of a boundary: <https://hl7.org/fhirpath/N1/#decimal>.
 const ROUNDED_DIGITS: u32 = 28;
 
 impl Number {
@@ -58,6 +58,29 @@ impl Number {
             (true, false) => Ordering::Less,
             (false, true) => Ordering::Greater,
         }
+    }
+
+    /// Half of the last digit lower or higher, then rounded outward: `1.587` is from 1.5865 to 1.5875.
+    /// `None` if it can't have so many places, or needs over 38 digits.
+    pub fn boundary(&self, is_high: bool, places: i32) -> Option<String> {
+        let places = u32::try_from(places).ok()?;
+        let half = Number {
+            is_negative: !is_high,
+            digits: "5".into(),
+            exponent: self.exponent - 1,
+        };
+        let bound = Number::read(&add(self, &half)?)?;
+        let (mut value, own) = bound.fixed()?;
+        let missing = i64::from(places) - own;
+        let unit = 10_u128.checked_pow(missing.unsigned_abs().try_into().ok()?)?;
+        if missing >= 0 {
+            value = value.checked_mul(unit)?;
+        } else {
+            let is_outward = bound.is_negative != is_high;
+            value = value / unit + u128::from(is_outward && value % unit != 0);
+        }
+        let fits = places <= ROUNDED_DIGITS && digits(value) <= MOST_DIGITS;
+        write(bound.is_negative, value, places.into()).filter(|_| fits)
     }
 
     /// 7550 and 2 places after the point. `None` if it has over 38 digits, written out.

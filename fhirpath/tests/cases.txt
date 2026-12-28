@@ -647,6 +647,101 @@ true = 1 < 2 => true
 0.and => ERROR 2 and
 1 and true => true
 
+# Boundaries of numbers: half of the last digit is unknown. Most are the examples of the draft or HL7's tests:
+# https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#lowboundaryprecision-integer-decimal--quantity--date--datetime--time
+constants Decimal 9.5e2 1.5E2 1.5e-3 -9.5e2 1000000000000000000000000000000
+value.value.lowBoundary() => 75.49500000
+value.value.highBoundary() => 75.50500000
+1.587.lowBoundary() => 1.58650000
+1.587.highBoundary() => 1.58750000
+(-1.587).lowBoundary() => -1.58750000
+(-1.587).highBoundary() => -1.58650000
+1.0.lowBoundary() => 0.95000000
+1.0.highBoundary() => 1.05000000
+# The digits tell the precision, also with an exponent.
+%`9.5e2`.lowBoundary() => 945.00000000
+%`9.5e2`.highBoundary(0) => 955
+%`-9.5e2`.lowBoundary(0) => -955
+%`-9.5e2`.highBoundary(0) => -945
+%`1.5E2`.highBoundary(1) => 155.0
+%`1.5e-3`.lowBoundary() => 0.00145000
+%`1.5e-3`.highBoundary() => 0.00155000
+%`1e2`.lowBoundary() => 50.00000000
+# An integer becomes a decimal.
+1.lowBoundary() => 0.50000000
+1.highBoundary() => 1.50000000
+1.lowBoundary(0) => 0
+1.lowBoundary(0).ofType(Decimal) => 0
+component[1].value.lowBoundary(1) => -4.5
+component[1].value.highBoundary(1) => -3.5
+120.lowBoundary(2) => 119.50
+-120.highBoundary(2) => -120.50
+2147483647.highBoundary(1) => 2147483647.5
+# Zero has no sign.
+0.lowBoundary() => -0.50000000
+0.highBoundary(1) => 0.5
+0.0.lowBoundary(2) => -0.05
+%`-0.0`.highBoundary(2) => 0.05
+%`0e5`.highBoundary(0) => 50000
+# With a precision, rounded outward.
+1.587.lowBoundary(6) => 1.586500
+1.587.lowBoundary(2) => 1.58
+1.587.highBoundary(2) => 1.59
+1.587.lowBoundary(0) => 1
+1.587.highBoundary(0) => 2
+(-1.587).lowBoundary(2) => -1.59
+(-1.587).highBoundary(2) => -1.58
+(-1.587).lowBoundary(0) => -2
+(-1.587).highBoundary(0) => -1
+12.500.lowBoundary(4) => 12.4995
+12.500.highBoundary(4) => 12.5005
+1.52.highBoundary(1) => 1.6
+1.58.lowBoundary(1) => 1.5
+0.0034.lowBoundary(1) => 0.0
+0.0034.highBoundary(1) => 0.1
+(-0.0034).lowBoundary(1) => -0.1
+(-0.0034).highBoundary(1) => 0.0
+9.95.highBoundary(1) => 10.0
+(-99.96).lowBoundary(1) => -100.0
+9.highBoundary(0) => 10
+10.lowBoundary(0) => 9
+# 28 places are the most.
+1.5.lowBoundary(28) => 1.4500000000000000000000000000
+1.5.lowBoundary(29) => nothing
+1.587.highBoundary(39) => nothing
+1.5.lowBoundary(999999999) => nothing
+1.587.lowBoundary(-1) => nothing
+1.587.highBoundary(-1) => nothing
+# 38 digits are the most.
+%`1000000000000000000000000000000`.lowBoundary() => 999999999999999999999999999999.50000000
+%`1000000000000000000000000000000`.highBoundary() => nothing
+%`1000000000000000000000000000000`.highBoundary(7) => 1000000000000000000000000000000.5000000
+%`99999999999999999999999999999999999999`.lowBoundary(0) => nothing
+%`0.12345678901234567890123456789012345678`.lowBoundary() => nothing
+%`1e100`.lowBoundary() => nothing
+%`1e-100`.highBoundary() => nothing
+%`1e999999999999`.lowBoundary() => nothing
+# Nothing stays nothing.
+subject.id.lowBoundary() => nothing
+extension('http://example.org/none').value.highBoundary() => nothing
+1.lowBoundary(subject.id) => nothing
+subject.id.lowBoundary(1) => nothing
+# The precision can be computed, from the item the path starts from.
+component[0].value.lowBoundary(1 + 1) => 2.50
+1.5.highBoundary(component[0].value) => 1.550
+# What has no boundary.
+value.lowBoundary() => ERROR 6 no boundary for Quantity
+value.highBoundary(2) => ERROR 6 no boundary for Quantity
+status.lowBoundary() => ERROR 7 no boundary for text
+true.highBoundary() => ERROR 5 no boundary for boolean
+component.lowBoundary() => ERROR 10 one item, not 3
+1.lowBoundary('1') => ERROR 2 text
+1.lowBoundary(1.0) => ERROR 2 decimal
+1.lowBoundary(component.value) => ERROR 2 one item, not 3
+1.lowBoundary(1, 2) => ERROR 2 can't take 2 arguments
+1.lowBoundary(1 => ERROR 15 end
+lowBoundary => ERROR 0 no element lowBoundary
+
 # Dates and times: https://hl7.org/fhirpath/N1/#datetime-equality
 in Patient "birthDate":"2012-03-01","deceasedDateTime":"\u0032012-02-29T23:00:00-05:00","meta":{"lastUpdated":"2012-03-01T04:00:00.000Z"},"identifier":[{"period":{"start":"2012","end":"2012-03"}},{"period":{"start":"2011","end":"2012"}}],"_active":{"id":"a"}
 constants Date 2011 2012 2012-02 2012-03 2012-03-01 2012-03-02 2013-01-01 9999-12-31 0001
