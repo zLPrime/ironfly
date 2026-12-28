@@ -1,7 +1,7 @@
 //! Reads a path into steps.
 
 use crate::{
-    Context, Error, Item, error, r4,
+    Context, Error, Item, error, evaluate, r4,
     token::{Token, Tokens},
 };
 
@@ -212,7 +212,9 @@ impl Parser<'_> {
             Token::Name(name) if name == "true" || name == "false" => {
                 Start::Value((name == "true").into())
             }
-            Token::Name(name) if name.starts_with(char::is_uppercase) && !self.is("(") => {
+            Token::Name(name) | Token::Quoted(name)
+                if name.starts_with(char::is_uppercase) && !self.is("(") =>
+            {
                 if r4::is_abstract(&name).is_none() {
                     return Err(error(at, format!("R4 has no type {name}")));
                 }
@@ -293,7 +295,7 @@ impl Parser<'_> {
             };
         }
         if name == "ofType" {
-            let mut types = self.arguments(|parser, _| parser.type_name())?;
+            let mut types = self.arguments(|parser, _| parser.type_specifier())?;
             return match (types.pop(), types.len()) {
                 (Some(name), 0) => Ok(Step::OfType(name)),
                 (_, others) => Err(wrong(others)),
@@ -343,16 +345,43 @@ impl Parser<'_> {
         Ok(arguments)
     }
 
-    fn type_name(&mut self) -> Result<String, Error> {
-        let (at, token) = self.take()?;
-        let (Token::Name(name) | Token::Quoted(name)) = token else {
-            return Err(error(at, "not a type, such as HumanName"));
-        };
-        match r4::is_abstract(&name) {
-            Some(false) => Ok(name),
-            Some(true) => Err(error(at, format!("{name} is abstract"))),
-            None => Err(error(at, format!("R4 has no type {name}"))),
+    /// `code`, `FHIR.code`, `String` or `System.String`. R4's come first: <https://hl7.org/fhirpath/N1/#models>.
+    fn type_specifier(&mut self) -> Result<String, Error> {
+        let (at, name) = self.identifier()?;
+        let is_computed = |name: &str| evaluate::COMPUTED_TYPES.contains(&name);
+        if !self.is(".") {
+            return match is_computed(&name) {
+                true => Ok(name),
+                false => check_type(at, name),
+            };
         }
+        self.take()?;
+        let (type_at, type_name) = self.identifier()?;
+        match name.as_str() {
+            "FHIR" => check_type(type_at, type_name),
+            "System" if is_computed(&type_name) => Ok(type_name),
+            _ => Err(error(at, format!("{name}.{type_name} isn't supported"))),
+        }
+    }
+
+    fn type_name(&mut self) -> Result<String, Error> {
+        self.identifier()
+            .and_then(|(at, name)| check_type(at, name))
+    }
+
+    fn identifier(&mut self) -> Result<(usize, String), Error> {
+        match self.take()? {
+            (at, Token::Name(name) | Token::Quoted(name)) => Ok((at, name)),
+            (at, _) => Err(error(at, "not a type, such as HumanName")),
+        }
+    }
+}
+
+fn check_type(at: usize, name: String) -> Result<String, Error> {
+    match r4::is_abstract(&name) {
+        Some(false) => Ok(name),
+        Some(true) => Err(error(at, format!("{name} is abstract"))),
+        None => Err(error(at, format!("R4 has no type {name}"))),
     }
 }
 

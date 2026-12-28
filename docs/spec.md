@@ -545,6 +545,7 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 |---|---|
 | `name.`, `@@`, `'\u+041'` | Not a FHIRPath |
 | `name.trace('x')`, `a \| b`, `$index`, a comment | Not supported, or no FHIRPath either |
+| `ofType(System.Quantity)` | Not supported, as there are no quantities yet |
 | `name.nmae`, `Pateint.name`, `ofType(string1)` | R4 has no such element or type |
 | `ofType(DomainResource)` | [Only concrete types](https://hl7.org/fhir/R4/fhirpath.html#functions) |
 | `%wrong_name` | No such constant |
@@ -572,7 +573,7 @@ An exact check needs to know the type of every step. The element doesn't tell it
 | Path | Result |
 |---|---|
 | `name.given` | Every `given` of every `name` |
-| `Patient.name`, `Resource.id` | The same as `name` and `id`, if the resource is one |
+| `Patient.name`, `Resource.id` | The same as `name` and `id`, if the resource is one. `` `Patient`.name `` too |
 | `` text.`div` `` | A name that is also an operator needs backticks |
 | `name[0]`, `name[%i]` | Counted from 0. Nothing if there is no such item, as with `name[-1]` |
 | `$this` | In `where` and `exists`, the item it tests. Elsewhere, the one the path is evaluated on |
@@ -580,6 +581,7 @@ An exact check needs to know the type of every step. The element doesn't tell it
 | `name.exists()`, `name.exists(use = 'official')`, `name.empty()` | One boolean |
 | `name.first()` | The same as `name[0]` |
 | `value.ofType(Quantity)` | Also an Age, which is a Quantity. But a `code` [isn't a `string`](https://hl7.org/fhir/R4/fhirpath.html#functions) |
+| `ofType(FHIR.code)`, `ofType(String)`, `ofType(System.String)` | A type can [name its model](https://hl7.org/fhirpath/N1/#models). `System` has those of computed values, such as `name.family.value`. No element has one |
 | `extension('http://…')` | The extensions with exactly this URL |
 | `active.not()` | The other boolean. Nothing stays nothing |
 | `name.given.join(', ')`, `name.given.join()` | [One text](https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#joinseparator-string--string). Nothing stays nothing |

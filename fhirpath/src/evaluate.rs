@@ -85,10 +85,9 @@ fn apply<'a>(
             return Ok(vec![Item::Boolean(!items.is_empty())]);
         }
         Step::Empty => return Ok(vec![Item::Boolean(items.is_empty())]),
-        Step::OfType(name) => items.retain(|item| match item {
-            Item::Resource(_) | Item::Element(_) => r4::is_a(type_name(item), name),
-            _ => false,
-        }),
+        Step::OfType(name) => {
+            items.retain(|item| r4::is_a(computed_type(item).unwrap_or(type_name(item)), name));
+        }
         Step::Extension(url) => {
             let url = argument(url)?;
             let Some(url) = text(&url, at)? else {
@@ -233,6 +232,24 @@ pub fn value<'a>(item: &Item<'a>) -> Option<Item<'a>> {
         _ => Item::String,
     };
     element.text().map(|text| kind(text.into()))
+}
+
+/// Those of computed values: <https://hl7.org/fhirpath/N1/#literals>. R4 has no types of these names.
+pub const COMPUTED_TYPES: [&str; 7] = [
+    "Boolean", "Integer", "String", "Decimal", "Date", "DateTime", "Time",
+];
+
+fn computed_type(item: &Item) -> Option<&'static str> {
+    match item {
+        Item::Resource(_) | Item::Element(_) => None,
+        Item::Boolean(_) => Some("Boolean"),
+        Item::Integer(_) => Some("Integer"),
+        Item::String(_) => Some("String"),
+        Item::Decimal(_) => Some("Decimal"),
+        Item::Date(_) => Some("Date"),
+        Item::DateTime(_) => Some("DateTime"),
+        Item::Time(_) => Some("Time"),
+    }
 }
 
 pub fn type_name<'i>(item: &'i Item) -> &'i str {

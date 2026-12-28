@@ -41,6 +41,10 @@ Element.id => ERROR 0 needs type Element
 name.where(HumanName.use = 'usual').given => string:Jim
 name.where(Patient.active) => ERROR 11 needs type Patient
 Pateint.name => ERROR 0 R4 has no type Pateint
+# Backticks don't change what a name means. https://hl7.org/fhirpath/N1/#identifiers
+`Patient`.name.family => string:Chalmers
+`Encounter`.status => ERROR 0 needs type Encounter
+`Pateint`.name => ERROR 0 R4 has no type Pateint
 name.Patient => ERROR 5 R4 has no element Patient
 
 # Only names that are also operators need backticks. https://hl7.org/fhirpath/N1/#keywords
@@ -230,7 +234,33 @@ gender.ofType(string1) => ERROR 14 R4 has no type string1
 ofType(DomainResource) => ERROR 7 DomainResource is abstract
 ofType('Patient') => ERROR 7 a type
 ofType() => ERROR 0 ofType can't take 0 arguments
-ofType(System.String) => ERROR 7 R4 has no type System
+# A type can name its model, and R4's come before those of computed values. https://hl7.org/fhirpath/N1/#models
+gender.ofType(FHIR.code) => code:male
+gender.ofType(FHIR.`code`) => code:male
+gender.ofType(FHIR . code) => code:male
+gender.ofType(String) => nothing
+gender.ofType(System.String) => nothing
+gender.value.ofType(String) => 'male'
+gender.value.ofType(System.String) => 'male'
+gender.value.ofType(string) => nothing
+gender.value.ofType(Integer) => nothing
+active.ofType(Boolean) => nothing
+active.value.ofType(Boolean) => true
+(1 + 2).ofType(Integer) => 3
+(1 + 2).ofType(Decimal) => nothing
+(1 + 2).ofType(FHIR.integer) => nothing
+(1 / 2).ofType(Decimal) => 0.5
+birthDate.ofType(Date) => nothing
+birthDate.value.ofType(Date) => 1974-12-25
+birthDate.value.ofType(DateTime) => nothing
+gender.ofType(FHIR.String) => ERROR 19 R4 has no type String
+gender.ofType(System.string) => ERROR 14 System.string isn't supported
+gender.ofType(System.Quantity) => ERROR 14 System.Quantity isn't supported
+gender.ofType(FHIR) => ERROR 14 R4 has no type FHIR
+gender.ofType(R4.code) => ERROR 14 R4.code isn't supported
+gender.ofType(FHIR.) => ERROR 19 not a type
+gender.ofType(FHIR.code.code) => ERROR 23 .
+gender.ofType(FHIR.DomainResource) => ERROR 19 DomainResource is abstract
 
 # What a primitive holds, without its metadata.
 gender.value => 'male'
