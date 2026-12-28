@@ -19,18 +19,18 @@ using Hl7.Fhir.Model;
 using Hl7.Fhir.Serialization;
 using Hl7.FhirPath;
 
-// Each finding, settled against the specification. First, HL7's tests.
+// Each finding with what Ironfly gives, settled against the specification. First, HL7's tests.
 var settledTests = new HashSet<string>
 {
     // The input has fewer items in `_given` than in `given`, but nulls fill out both arrays: https://hl7.org/fhir/R4/json.html#primitive
-    "testPrimitiveExtensions",
-    // 10,000 times `not()`, and 20,000 times `+`. HL7's validator refuses so long a path, and the suite accepts the right answer too.
-    // FHIRPath has no limit: https://hl7.org/fhirpath/N1/#operator-precedence
-    "testHackerDeepNot",
-    "testHackerDeepOperators",
-    // `999999999999999999 years`. We have no quantities, and an integer has 32 bits: https://hl7.org/fhirpath/N1/#integer
-    "testHackerNumberDateAdd",
-    "testHackerNumberDateAddSeconds",
+    "testPrimitiveExtensions => [Error { category: MetadataMismatch, path: \"Patient.name[0].given\", message: \"2 values, 1 metadata\" }]",
+    // 10,000 times `not()`, and 20,000 times `+`. HL7's validator refuses so long a path. The suite lets each engine have its own limit:
+    // https://github.com/FHIR/fhir-test-cases/blob/1.9.1/r4/fhirpath/tests-fhir-r4.xml
+    "testHackerDeepNot => boolean true",
+    "testHackerDeepOperators => integer 20001",
+    // `999999999999999999 years` is a quantity, which we don't support: https://hl7.org/fhirpath/N1/#time-valued-quantities
+    "testHackerNumberDateAdd => 17: 999999999999999999 is too large for an integer, but 999999999999999999.0 works",
+    "testHackerNumberDateAddSeconds => 27: 999999999999999999 is too large for an integer, but 999999999999999999.0 works",
 };
 
 // The official examples, compared with Firely.
@@ -38,59 +38,59 @@ var settledExamples = new HashSet<string>
 {
     // A primitive with only an extension is still an element of its type: https://hl7.org/fhir/R4/fhirpath.html#functions
     // Firely finds it with `event`, but not with these, and takes it for `true`.
-    "activitydefinition-administer-zika-virus-exposure-assessment.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "activitydefinition-administer-zika-virus-exposure-assessment.json ActivityDefinition.timing.event.ofType(dateTime)",
-    "activitydefinition-example.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "activitydefinition-example.json ActivityDefinition.timing.event.ofType(dateTime)",
-    "activitydefinition-order-serum-dengue-virus-igm.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "activitydefinition-order-serum-dengue-virus-igm.json ActivityDefinition.timing.event.ofType(dateTime)",
-    "activitydefinition-order-serum-zika-dengue-virus-igm.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "activitydefinition-order-serum-zika-dengue-virus-igm.json ActivityDefinition.timing.event.ofType(dateTime)",
-    "activitydefinition-predecessor-example.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "activitydefinition-predecessor-example.json ActivityDefinition.timing.event.ofType(dateTime)",
-    "activitydefinition-provide-mosquito-prevention-advice.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "activitydefinition-provide-mosquito-prevention-advice.json ActivityDefinition.timing.event.ofType(dateTime)",
-    "json-edge-cases.json Patient.active.extension('http://example.org/fhir/StructureDefinition/recordStatus').value",
-    "json-edge-cases.json Patient.active.ofType(boolean)",
-    "json-edge-cases.json Patient.active.where($this)",
-    "plandefinition-example-cardiology-os.json PlanDefinition.contained.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "plandefinition-example-cardiology-os.json PlanDefinition.contained.timing.event.ofType(dateTime)",
-    "plandefinition-example.json PlanDefinition.contained.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
-    "plandefinition-example.json PlanDefinition.contained.timing.event.ofType(dateTime)",
+    "activitydefinition-administer-zika-virus-exposure-assessment.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "activitydefinition-administer-zika-virus-exposure-assessment.json ActivityDefinition.timing.event.ofType(dateTime) => dateTime",
+    "activitydefinition-example.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "activitydefinition-example.json ActivityDefinition.timing.event.ofType(dateTime) => dateTime",
+    "activitydefinition-order-serum-dengue-virus-igm.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "activitydefinition-order-serum-dengue-virus-igm.json ActivityDefinition.timing.event.ofType(dateTime) => dateTime",
+    "activitydefinition-order-serum-zika-dengue-virus-igm.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "activitydefinition-order-serum-zika-dengue-virus-igm.json ActivityDefinition.timing.event.ofType(dateTime) => dateTime",
+    "activitydefinition-predecessor-example.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "activitydefinition-predecessor-example.json ActivityDefinition.timing.event.ofType(dateTime) => dateTime",
+    "activitydefinition-provide-mosquito-prevention-advice.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "activitydefinition-provide-mosquito-prevention-advice.json ActivityDefinition.timing.event.ofType(dateTime) => dateTime",
+    "json-edge-cases.json Patient.active.extension('http://example.org/fhir/StructureDefinition/recordStatus').value => code archived",
+    "json-edge-cases.json Patient.active.ofType(boolean) => boolean",
+    "json-edge-cases.json Patient.active.where($this) => nothing",
+    "plandefinition-example-cardiology-os.json PlanDefinition.contained.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "plandefinition-example-cardiology-os.json PlanDefinition.contained.timing.event.ofType(dateTime) => dateTime",
+    "plandefinition-example.json PlanDefinition.contained.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value => Expression",
+    "plandefinition-example.json PlanDefinition.contained.timing.event.ofType(dateTime) => dateTime",
     // A result that is too large for an integer is empty: https://hl7.org/fhirpath/N1/#math-2. Firely gives a wrong number.
-    "dataelements.json Bundle.entry.resource.snapshot.element.maxValue[0] + 1",
-    "dataelements.json Bundle.entry.resource.snapshot.element.maxValue[0] * 3",
-    "dataelements.json Bundle.entry.resource.snapshot.element.minValue[0] * 3",
-    "dataelements.json -Bundle.entry.resource.snapshot.element.minValue[0]",
-    "integer.profile.json StructureDefinition.differential.element.maxValue[0] + 1",
-    "integer.profile.json StructureDefinition.differential.element.maxValue[0] * 3",
-    "integer.profile.json StructureDefinition.differential.element.minValue[0] * 3",
-    "integer.profile.json -StructureDefinition.differential.element.minValue[0]",
-    "integer.profile.json StructureDefinition.snapshot.element.maxValue[0] + 1",
-    "integer.profile.json StructureDefinition.snapshot.element.maxValue[0] * 3",
-    "integer.profile.json StructureDefinition.snapshot.element.minValue[0] * 3",
-    "integer.profile.json -StructureDefinition.snapshot.element.minValue[0]",
-    "profiles-types.json Bundle.entry.resource.differential.element.maxValue[0] + 1",
-    "profiles-types.json Bundle.entry.resource.differential.element.maxValue[0] * 3",
-    "profiles-types.json Bundle.entry.resource.differential.element.minValue[0] * 3",
-    "profiles-types.json -Bundle.entry.resource.differential.element.minValue[0]",
-    "profiles-types.json Bundle.entry.resource.snapshot.element.maxValue[0] + 1",
-    "profiles-types.json Bundle.entry.resource.snapshot.element.maxValue[0] * 3",
-    "profiles-types.json Bundle.entry.resource.snapshot.element.minValue[0] * 3",
-    "profiles-types.json -Bundle.entry.resource.snapshot.element.minValue[0]",
-    "sequence-graphic-example-3.json MolecularSequence.variant.start[0] * 3",
+    "dataelements.json Bundle.entry.resource.snapshot.element.maxValue[0] + 1 => nothing",
+    "dataelements.json Bundle.entry.resource.snapshot.element.maxValue[0] * 3 => nothing",
+    "dataelements.json Bundle.entry.resource.snapshot.element.minValue[0] * 3 => nothing",
+    "dataelements.json -Bundle.entry.resource.snapshot.element.minValue[0] => nothing",
+    "integer.profile.json StructureDefinition.differential.element.maxValue[0] + 1 => nothing",
+    "integer.profile.json StructureDefinition.differential.element.maxValue[0] * 3 => nothing",
+    "integer.profile.json StructureDefinition.differential.element.minValue[0] * 3 => nothing",
+    "integer.profile.json -StructureDefinition.differential.element.minValue[0] => nothing",
+    "integer.profile.json StructureDefinition.snapshot.element.maxValue[0] + 1 => nothing",
+    "integer.profile.json StructureDefinition.snapshot.element.maxValue[0] * 3 => nothing",
+    "integer.profile.json StructureDefinition.snapshot.element.minValue[0] * 3 => nothing",
+    "integer.profile.json -StructureDefinition.snapshot.element.minValue[0] => nothing",
+    "profiles-types.json Bundle.entry.resource.differential.element.maxValue[0] + 1 => nothing",
+    "profiles-types.json Bundle.entry.resource.differential.element.maxValue[0] * 3 => nothing",
+    "profiles-types.json Bundle.entry.resource.differential.element.minValue[0] * 3 => nothing",
+    "profiles-types.json -Bundle.entry.resource.differential.element.minValue[0] => nothing",
+    "profiles-types.json Bundle.entry.resource.snapshot.element.maxValue[0] + 1 => nothing",
+    "profiles-types.json Bundle.entry.resource.snapshot.element.maxValue[0] * 3 => nothing",
+    "profiles-types.json Bundle.entry.resource.snapshot.element.minValue[0] * 3 => nothing",
+    "profiles-types.json -Bundle.entry.resource.snapshot.element.minValue[0] => nothing",
+    "sequence-graphic-example-3.json MolecularSequence.variant.start[0] * 3 => nothing",
     // A date, and a time with a zone. Which zone the date is read in "is an implementation decision":
     // https://hl7.org/fhirpath/N1/#datetime-equality. Firely takes UTC, we take that of the time.
-    "diagnosticreport-example-dxa.json DiagnosticReport.issued[0] >= DiagnosticReport.effective[0]",
-    "diagnosticreport-example-dxa.json DiagnosticReport.issued[0] = DiagnosticReport.effective[0]",
-    "provenance-example-cwl.json Provenance.recorded[0] >= Provenance.occurred.start[0]",
-    "provenance-example-cwl.json Provenance.recorded[0] = Provenance.occurred.start[0]",
-    "provenance-example.json Provenance.recorded[0] >= Provenance.occurred.start[0]",
-    "provenance-example.json Provenance.recorded[0] = Provenance.occurred.start[0]",
-    "task-example-fm-poll.json Task.input.value.end[0] >= Task.authoredOn[0]",
-    "task-example-fm-poll.json Task.input.value.end[0] = Task.authoredOn[0]",
-    "v3-codesystems.json Bundle.entry.resource.meta.lastUpdated[0] >= Bundle.entry.resource.date[0]",
-    "v3-codesystems.json Bundle.entry.resource.meta.lastUpdated[0] = Bundle.entry.resource.date[0]",
+    "diagnosticreport-example-dxa.json DiagnosticReport.issued[0] >= DiagnosticReport.effective[0] => boolean true",
+    "diagnosticreport-example-dxa.json DiagnosticReport.issued[0] = DiagnosticReport.effective[0] => boolean false",
+    "provenance-example-cwl.json Provenance.recorded[0] >= Provenance.occurred.start[0] => boolean true",
+    "provenance-example-cwl.json Provenance.recorded[0] = Provenance.occurred.start[0] => boolean false",
+    "provenance-example.json Provenance.recorded[0] >= Provenance.occurred.start[0] => nothing",
+    "provenance-example.json Provenance.recorded[0] = Provenance.occurred.start[0] => nothing",
+    "task-example-fm-poll.json Task.input.value.end[0] >= Task.authoredOn[0] => nothing",
+    "task-example-fm-poll.json Task.input.value.end[0] = Task.authoredOn[0] => nothing",
+    "v3-codesystems.json Bundle.entry.resource.meta.lastUpdated[0] >= Bundle.entry.resource.date[0] => nothing",
+    "v3-codesystems.json Bundle.entry.resource.meta.lastUpdated[0] = Bundle.entry.resource.date[0] => nothing",
 };
 
 var zip = await Suite.Download("https://github.com/FHIR/fhir-test-cases/releases/download/1.9.1/testcases.zip",
@@ -123,6 +123,13 @@ var refused = new List<string>();
 var found = tests.Zip(answers, (t, answer) => (t.Test.Attribute("name")!.Value, Findings(t.Test, answer))).ToList();
 var failed = Check.Report(found, settledTests, "tests");
 Console.WriteLine($"{passed} passed, {refused.Count} refused");
+// Otherwise a part that breaks would only count as refused.
+const int supported = 256;
+if (passed != supported)
+{
+    Console.WriteLine($"UNSETTLED  {supported} should pass");
+    failed = 1;
+}
 Console.WriteLine("What was refused: " + string.Join(", ", refused.CountBy(what => what).OrderByDescending(what => what.Value).Select(what => $"{what.Value} {what.Key}")) + "\n");
 
 if (await Suite.Download("https://hl7.org/fhir/R4/examples-json.zip",
@@ -157,10 +164,10 @@ return failed;
     var ironfly = answer.ValueKind == JsonValueKind.String ? "error: " + answer.GetString()
         : string.Join(" | ", answer.EnumerateArray().Select(item => item.GetString()));
     if (firely == ironfly || firely.StartsWith("error") && ironfly.StartsWith("error")) return null;
-    return ($"{Path.GetFileName(file)} {path}", $"\n  Firely:  {Short(firely)}\n  Ironfly: {Short(ironfly)}");
+    return ($"{Path.GetFileName(file)} {path} => {Short(ironfly)}", $"\n  Firely: {Short(firely)}");
 }
 
-string Short(string text) => text.Length > 200 ? text[..200] + "..." : text;
+string Short(string text) => text == "" ? "nothing" : text.Length > 200 ? text[..200] + "..." : text;
 
 List<(string Key, string Text)> Findings(XElement test, JsonElement answer)
 {
@@ -188,8 +195,8 @@ List<(string Key, string Text)> Findings(XElement test, JsonElement answer)
         return [];
     }
     var path = Regex.Replace(expression.Value, @"\s+", " ");
-    return [(test.Attribute("name")!.Value, $"{Short(path)}\n  HL7:     "
-        + $"{(mustFail ? "an error" : string.Join(" | ", expected))}\n  Ironfly: {why ?? string.Join(" | ", items)}")];
+    return [($"{test.Attribute("name")!.Value} => {Short(why ?? string.Join(" | ", items))}",
+        $"{Short(path)}\n  HL7: {(mustFail ? "an error" : Short(string.Join(" | ", expected)))}")];
 }
 
 /// A path for each element of the resource, and more with each operator and function that fits what is there.
