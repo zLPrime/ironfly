@@ -174,7 +174,7 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
   Done when each that needs only stages 25 and 26 passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
 - [ ] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.
   Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
-  - [ ] Specify them, with the user's answers where the draft and the tests disagree or leave something open.
+  - [x] Specify them, with the user's answers where the draft and the tests disagree or leave something open.
   - [ ] Boundaries of numbers: cases, then code.
   - [ ] Boundaries of dates and times: cases, then code. Empty `LATER`.
   - [ ] Raise the number of HL7's tests that pass, and settle the rest.

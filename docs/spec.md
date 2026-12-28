@@ -564,6 +564,7 @@ pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace 
 | `1 + 'a'`, `-'a'`, `birthDate + 1`, `1 < 'a'`, `active < true` | [Types that don't fit](https://hl7.org/fhirpath/N1/#comparison) |
 | `value.value > 5`, where the value is `1e99999999999999999999` | An exponent over 19 digits |
 | `value > 5`, `value = 5`, with a Quantity | No units yet. `value.value > 5` ignores the unit |
+| `value.lowBoundary()`, with a Quantity | No quantities yet. `value.value.lowBoundary()` works |
 
 **The gap:** a name that R4 has, but not there, such as `birthDate.family`, gives nothing, not an error. `valueQuantity` is an error only on an element that has it.
 An exact check needs to know the type of every step. The element doesn't tell it for a `Patient.contact`, and `value.low` is right if only some of the values are a Range.
@@ -627,6 +628,37 @@ R4 has no time of day without a zone in a dateTime, so two times always compare,
 | `'a' + 'b'` | `'ab'` |
 | `-1`, `-value.value`, `+1` | The number with its sign changed, or as it is |
 | `-2147483648` | The smallest integer, though `2147483648` alone is too large for one |
+
+**`lowBoundary()` and `highBoundary()`** give the least and the greatest that a value can mean, as only its digits are known. They come from the [draft of FHIRPath](https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#lowboundaryprecision-integer-decimal--quantity--date--datetime--time), not from the normative one.
+
+| Value | `lowBoundary()` | `highBoundary()` |
+|---|---|---|
+| `1.0`, as half of the last digit is unknown | `0.95000000` | `1.05000000` |
+| `-1.587` | `-1.58750000` | `-1.58650000` |
+| `1`, which becomes a decimal | `0.50000000` | `1.50000000` |
+| `9.5e2` | `945.00000000` | `955.00000000` |
+| The date `1970-06` | `1970-06-01` | `1970-06-30` |
+| The dateTime `2010-10-10`: it has no zone, so it gets [the widest](https://github.com/FHIR/sql-on-fhir.js/blob/main/tests/fn_boundary.json) | `2010-10-10T00:00:00.000+14:00` | `2010-10-10T23:59:59.999-12:00` |
+| `2010-10-10T10:00:00+02:00`, which keeps its own | `2010-10-10T10:00:00.000+02:00` | `2010-10-10T10:00:00.999+02:00` |
+| `12:34:00`, `12:34:00.5` | `12:34:00.000`, `12:34:00.500` | `12:34:00.999`, `12:34:00.599` |
+| `12:34:00.123456`: more exact than milliseconds, so it stays | `12:34:00.123456` | `12:34:00.123456` |
+
+Both can take a precision:
+
+| Path | Result |
+|---|---|
+| `1.587.lowBoundary(6)`, `1.587.highBoundary(2)` | `1.586500`, `1.59`: so many places after the point. Without it, 8 |
+| `0.0034.highBoundary(1)`, `(-0.0034).lowBoundary(1)` | `0.1`, `-0.1`: always rounded outward, so that the value is between them. HL7's tests expect 0, but the draft doesn't say so |
+| `lowBoundary(4)`, `(6)`, `(8)` of a date | So many digits: a year, a month, a day. It can also cut: `2014-05-20` is `2014-05`, for both |
+| `lowBoundary(14)`, `(17)` of a dateTime, also those of a date | Seconds, milliseconds |
+| `lowBoundary(6)`, `(9)` of a time | Seconds, milliseconds |
+
+**The result is nothing** for:
+
+- **Any other precision,** such as 5, 17 or -1 digits for a date, or -1 or over 28 places for a number. So a mistake in it isn't noticed. The draft says so only if it is too large. Hours or minutes alone, such as 10 digits for a dateTime, are nothing too, as R4 has none.
+- **A number that needs over 38 digits,** as with the operators.
+
+Anything else than a number, a date or a time is an error, also a Quantity, as there are no quantities yet.
 
 **[What binds stronger](https://hl7.org/fhirpath/N1/#operator-precedence):** `.` and `[]`, then a sign, then `*` and `/`, then `+` and `-`, then `<` and the like, then `=`. So `-1.exists()` is `-(1.exists())`, an error. Operators of the same strength go from left to right.
 
