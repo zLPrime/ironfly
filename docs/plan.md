@@ -165,7 +165,7 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 - **`getResourceKey()` and `getReferenceKey(Patient)`** are SQL on FHIR's own, not FHIRPath. So the table maker has to be able to add functions. The anonymizer needs the same for `nodesByType`.
 
 - [x] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
-  `dotnet run tests/sql-on-fhir.cs` runs the paths of SQL on FHIR's tests, [described](test-stand.md#fhirpath). Stage 28 empties its list `LATER`.
+  `dotnet run tests/sql-on-fhir.cs` runs the paths of SQL on FHIR's tests, [described](test-stand.md#fhirpath).
   Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
 - [x] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
   `2012 < 2012-03` is empty, as it depends on the month. `1 / 3` is [rounded](spec.md#what-it-supports), nothing else is.
@@ -176,7 +176,7 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
   Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
   - [x] Specify them, with the user's answers where the draft and the tests disagree or leave something open.
   - [x] Boundaries of numbers: cases, then code.
-  - [ ] Boundaries of dates and times: cases, then code. Empty `LATER`.
+  - [x] Boundaries of dates and times: cases, then code. Empty `LATER`.
   - [ ] Raise the number of HL7's tests that pass, and settle the rest.
   - [ ] Both reviews.
 

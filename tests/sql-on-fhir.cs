@@ -23,5 +23,5 @@ using (var zip = ZipFile.OpenRead(archive))
 
 var log = Suite.Cargo("sql_on_fhir", "--ignored", "--nocapture");
 Console.WriteLine(log);
-return Regex.IsMatch(log, @"^\d+ passed, \d+ for later stages, 0 failed$", RegexOptions.Multiline)
+return Regex.IsMatch(log, @"^\d+ passed, 0 failed$", RegexOptions.Multiline)
     && log.Contains("test result: ok") ? 0 : 1;

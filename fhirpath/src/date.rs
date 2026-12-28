@@ -1,4 +1,4 @@
-//! Compares dates and times, as Ironfly's API can't yet: see `docs/api-requests.md`.
+//! Compares dates and times, and finds their boundaries, as Ironfly's API can't yet: see `docs/api-requests.md`.
 
 use crate::Item;
 use std::{cmp::Ordering, ops::RangeInclusive};
@@ -62,6 +62,52 @@ impl<'t> Date<'t> {
             None => same.then_some(Ordering::Equal),
         }
     }
+
+    /// The first or last moment that `item` can mean, which this was read from: `2012-02` is 2012-02-01 to 2012-02-29.
+    /// `None` if R4 has none with so many digits.
+    pub fn boundary<'a>(
+        &self,
+        item: &Item,
+        is_high: bool,
+        digits: Option<i32>,
+    ) -> Option<Item<'a>> {
+        let text = item.text()?;
+        let zone_at = match text.contains('T') {
+            true => text.rfind(['Z', '+', '-'])?,
+            false => text.len(),
+        };
+        let (value, zone) = text.split_at_checked(zone_at)?;
+        let rest = match (is_high, self.parts.as_slice()) {
+            (false, _) => "0000-01-01T00:00:00.000".into(),
+            (true, [year, month]) => {
+                format!("0000-00-{}T23:59:59.999", month_length(*year, *month))
+            }
+            (true, _) => "0000-12-31T23:59:59.999".to_string(),
+        };
+        // Where each part ends, by the digits up to there.
+        let (kind, rest, ends): (fn(String) -> Item<'a>, _, &[_]) = match item {
+            Item::Date(_) => (Item::Date, rest.get(..10)?, &[(4, 4), (6, 7), (8, 10)]),
+            Item::Time(_) => (Item::Time, rest.get(11..)?, &[(6, 8), (9, 12)]),
+            _ => {
+                let ends = &[(4, 4), (6, 7), (8, 10), (14, 19), (17, 23)];
+                (Item::DateTime, rest.as_str(), ends)
+            }
+        };
+        let full = format!("{value}{}", rest.get(value.len()..).unwrap_or_default());
+        let end = match digits {
+            Some(digits) => ends.iter().find(|(d, _)| *d == digits)?.1,
+            None => full.len(),
+        };
+        let mut found = full.get(..end)?.to_string();
+        if found.contains('T') {
+            found += match (zone, is_high) {
+                ("", false) => "+14:00",
+                ("", true) => "-12:00",
+                _ => zone,
+            };
+        }
+        Some(kind(found))
+    }
 }
 
 /// `2015`, `2015-02` or `2015-02-07`.
@@ -71,15 +117,7 @@ fn read_date(text: &str) -> Option<Vec<i64>> {
         parts.push(match *parts.as_slice() {
             [] => number(part, 4, 1..=9999)?,
             [_] => number(part, 2, 1..=12)?,
-            [year, month] => {
-                let next = if month == 12 {
-                    (year + 1, 1)
-                } else {
-                    (year, month + 1)
-                };
-                let length = days(next.0, next.1, 1) - days(year, month, 1);
-                number(part, 2, 1..=length)?
-            }
+            [year, month] => number(part, 2, 1..=month_length(year, month))?,
             _ => return None,
         });
     }
@@ -117,6 +155,15 @@ fn number(text: &str, digits: usize, range: RangeInclusive<i64>) -> Option<i64> 
     let is_digits = text.len() == digits && text.bytes().all(|b| b.is_ascii_digit());
     let number = text.parse().ok().filter(|_| is_digits)?;
     range.contains(&number).then_some(number)
+}
+
+fn month_length(year: i64, month: i64) -> i64 {
+    let next = if month == 12 {
+        (year + 1, 1)
+    } else {
+        (year, month + 1)
+    };
+    days(next.0, next.1, 1) - days(year, month, 1)
 }
 
 /// Days since a fixed one. A year starts in March here, so that a leap day is its last.

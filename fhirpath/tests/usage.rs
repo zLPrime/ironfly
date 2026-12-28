@@ -161,6 +161,8 @@ fn numbers_and_dates() {
     context.constant("day", Item::Date("1974".into()));
     let error = find("born('tomorrow') = %day", &context).unwrap_err();
     assert_eq!(error.to_string(), "17: tomorrow isn't a date of R4");
+    let error = find("born('é').lowBoundary()", &context).unwrap_err();
+    assert_eq!(error.to_string(), "11: é isn't a date of R4");
 }
 
 /// Also where the path wouldn't get as far: this patient has no photo.

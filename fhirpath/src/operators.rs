@@ -151,7 +151,7 @@ pub fn sign<'a>(is_negative: bool, item: Item<'a>, at: usize) -> Result<Option<I
     })
 }
 
-/// The lowest or highest that a value can mean, as only its digits are known. `None` without such a precision.
+/// The lowest or highest that a value can mean, as only its digits are known. `None` if it can't have this precision.
 pub fn boundary<'a>(
     item: &Item,
     is_high: bool,
@@ -162,6 +162,9 @@ pub fn boundary<'a>(
         Item::Integer(_) | Item::Decimal(_) => number(item, at)?
             .boundary(is_high, precision.unwrap_or(8))
             .map(Item::Decimal),
+        Item::Date(_) | Item::DateTime(_) | Item::Time(_) => {
+            date(item, at)?.boundary(item, is_high, precision)
+        }
         _ => return Err(error(at, format!("no boundary for {}", type_name(item)))),
     })
 }

@@ -194,10 +194,7 @@ What was refused: 181 is, 146 a unit, 78 |, ...
   Nor `first()`, `exists(…)` with a criterion, `ofType` with another type, or `=` of two lists. `cases.txt` and HL7's tests have those.
   The zeros at the end of a division don't count, as in `12500.00 / 4`.
 
-`dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. It lists by name the tests it can't pass:
-
-- **`LATER`:** 8 that need boundaries. Each must still be an error, so a stale line fails.
-- **`VIEWS`:** 5 that are about the view, not its paths, such as a union of different columns.
+`dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. All 139 that are about paths pass. Its list `VIEWS` names the 5 others, which are about the view, such as a union of different columns.
 
 ## Fuzzing
 

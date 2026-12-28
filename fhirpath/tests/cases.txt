@@ -871,3 +871,92 @@ identifier.period.start < birthDate => ERROR 24 one item, not 2
 %`10:30:31.` => ERROR 0 10:30:31.
 %`T10:30:31` => ERROR 0 T10:30:31
 %`::` => ERROR 0 ::
+
+# Boundaries of dates and times.
+constants Date 1970-06 2014 2014-05-20 2011-02 1900-02 2000-02
+constants DateTime 2010-10-10 2014-12 2014-05-20T08:05:00+08:00 2014-05-20T08:05:07-05:00 2014-05-20T08:05:07.5Z 2014-05-20T08:05:07.239123Z
+constants Time 12:34:00 12:34:00.12 12:34:00.123456
+%`1970-06`.lowBoundary() => 1970-06-01
+%`1970-06`.highBoundary() => 1970-06-30
+%`2014`.lowBoundary() => 2014-01-01
+%`2014`.highBoundary() => 2014-12-31
+birthDate.lowBoundary() => 2012-03-01
+birthDate.highBoundary() => 2012-03-01
+%`9999-12-31`.highBoundary() => 9999-12-31
+%`0001`.lowBoundary() => 0001-01-01
+# The last day of February.
+%`2012-02`.highBoundary() => 2012-02-29
+%`2011-02`.highBoundary() => 2011-02-28
+%`1900-02`.highBoundary() => 1900-02-28
+%`2000-02`.highBoundary() => 2000-02-29
+# A dateTime without a zone gets the widest.
+%`2010-10-10`.lowBoundary() => 2010-10-10T00:00:00.000+14:00
+%`2010-10-10`.highBoundary() => 2010-10-10T23:59:59.999-12:00
+%`2014-12`.lowBoundary() => 2014-12-01T00:00:00.000+14:00
+%`2014-12`.highBoundary() => 2014-12-31T23:59:59.999-12:00
+identifier[0].period.start.lowBoundary() => 2012-01-01T00:00:00.000+14:00
+identifier[0].period.end.highBoundary() => 2012-03-31T23:59:59.999-12:00
+# Its own zone stays.
+%`2014-05-20T08:05:00+08:00`.lowBoundary() => 2014-05-20T08:05:00.000+08:00
+%`2014-05-20T08:05:07-05:00`.highBoundary() => 2014-05-20T08:05:07.999-05:00
+meta.lastUpdated.highBoundary() => 2012-03-01T04:00:00.000Z
+# Seconds are one number with their fraction.
+%`2014-05-20T08:05:07.5Z`.lowBoundary() => 2014-05-20T08:05:07.500Z
+%`2014-05-20T08:05:07.5Z`.highBoundary() => 2014-05-20T08:05:07.599Z
+%`2016-12-31T23:59:60Z`.highBoundary() => 2016-12-31T23:59:60.999Z
+%`12:34:00`.lowBoundary() => 12:34:00.000
+%`12:34:00`.highBoundary() => 12:34:00.999
+%`12:34:00.12`.lowBoundary() => 12:34:00.120
+%`12:34:00.12`.highBoundary() => 12:34:00.129
+# More exact than milliseconds.
+%`2014-05-20T08:05:07.239123Z`.lowBoundary() => 2014-05-20T08:05:07.239123Z
+%`2014-05-20T08:05:07.239123Z`.highBoundary() => 2014-05-20T08:05:07.239123Z
+%`2014-05-20T08:05:07.239123Z`.highBoundary(17) => 2014-05-20T08:05:07.239Z
+%`12:34:00.123456`.lowBoundary() => 12:34:00.123456
+%`12:34:00.123456`.highBoundary() => 12:34:00.123456
+%`12:34:00.123456`.highBoundary(9) => 12:34:00.123
+# With a precision, which can also cut.
+%`2014`.lowBoundary(4) => 2014
+%`2014`.lowBoundary(6) => 2014-01
+%`2014`.highBoundary(6) => 2014-12
+%`2014`.highBoundary(8) => 2014-12-31
+%`2014-05-20`.lowBoundary(6) => 2014-05
+%`2014-05-20`.highBoundary(6) => 2014-05
+%`2014-05-20`.highBoundary(4) => 2014
+%`2010-10-10`.highBoundary(6) => 2010-10
+%`2010-10-10`.highBoundary(8) => 2010-10-10
+%`2010-10-10`.lowBoundary(14) => 2010-10-10T00:00:00+14:00
+%`2010-10-10`.highBoundary(14) => 2010-10-10T23:59:59-12:00
+%`2010-10-10`.highBoundary(17) => 2010-10-10T23:59:59.999-12:00
+%`2014-05-20T08:05:07-05:00`.highBoundary(4) => 2014
+%`2014-05-20T08:05:07-05:00`.lowBoundary(8) => 2014-05-20
+%`2014-05-20T08:05:07.5Z`.highBoundary(14) => 2014-05-20T08:05:07Z
+%`2014-05-20T08:05:07.5Z`.highBoundary(17) => 2014-05-20T08:05:07.599Z
+%`12:34:00`.highBoundary(6) => 12:34:00
+%`12:34:00.12`.lowBoundary(6) => 12:34:00
+%`12:34:00.12`.highBoundary(9) => 12:34:00.129
+# Nothing with any other.
+birthDate.lowBoundary(-1) => nothing
+birthDate.lowBoundary(0) => nothing
+birthDate.lowBoundary(5) => nothing
+birthDate.lowBoundary(7) => nothing
+birthDate.lowBoundary(10) => nothing
+birthDate.lowBoundary(14) => nothing
+birthDate.lowBoundary(17) => nothing
+birthDate.lowBoundary(999999999) => nothing
+deceased.lowBoundary(10) => nothing
+deceased.lowBoundary(12) => nothing
+deceased.lowBoundary(16) => nothing
+deceased.lowBoundary(18) => nothing
+%`12:34:00`.lowBoundary(2) => nothing
+%`12:34:00`.lowBoundary(4) => nothing
+%`12:34:00`.lowBoundary(8) => nothing
+%`12:34:00`.lowBoundary(17) => nothing
+# The type stays.
+birthDate.lowBoundary().ofType(Date) => 2012-03-01
+deceased.lowBoundary(4).ofType(DateTime) => 2012
+%`12:34:00`.lowBoundary().ofType(Time) => 12:34:00.000
+birthDate.lowBoundary() <= birthDate => true
+deceased.lowBoundary() < deceased.highBoundary() => true
+active.lowBoundary() => nothing
+identifier.period.start.lowBoundary() => ERROR 24 one item, not 2

@@ -9,18 +9,6 @@ use std::{collections::BTreeMap, fs, path::Path as File};
 
 type Row = BTreeMap<String, Value>;
 
-/// They need boundaries, so each must still be an error.
-const LATER: [&str; 8] = [
-    "fn_boundary: decimal lowBoundary",
-    "fn_boundary: decimal highBoundary",
-    "fn_boundary: datetime lowBoundary",
-    "fn_boundary: datetime highBoundary",
-    "fn_boundary: date lowBoundary",
-    "fn_boundary: date highBoundary",
-    "fn_boundary: time lowBoundary",
-    "fn_boundary: time highBoundary",
-];
-
 /// Errors of the view, not of its paths.
 const VIEWS: [&str; 5] = [
     "union: column mismatch",
@@ -39,7 +27,7 @@ fn every_path_gives_its_values() {
         .map(|f| f.unwrap().path())
         .collect();
     files.sort();
-    let (mut passed, mut later, mut views, mut failed) = (0, 0, 0, 0);
+    let (mut passed, mut views, mut failed) = (0, 0, 0);
     for path in files {
         let file: Value = serde_json::from_str(&fs::read_to_string(&path).unwrap()).unwrap();
         for test in list(&file["tests"]) {
@@ -52,11 +40,6 @@ fn every_path_gives_its_values() {
             let found = view(&test["view"], list(&file["resources"]));
             let wanted: Vec<Row> = list(&test["expect"]).iter().map(row).collect();
             let passes = match &found {
-                Err(_) if LATER.contains(&name.as_str()) => {
-                    later += 1;
-                    continue;
-                }
-                _ if LATER.contains(&name.as_str()) => false,
                 Ok(rows) => test.get("expect").is_some() && sorted(rows) == sorted(&wanted),
                 Err(why) => {
                     println!("error {name}: {why}");
@@ -72,10 +55,10 @@ fn every_path_gives_its_values() {
             }
         }
     }
-    println!("{passed} passed, {later} for later stages, {failed} failed");
+    println!("{passed} passed, {failed} failed");
     assert_eq!(failed, 0);
     // Otherwise a renamed test would be left out unnoticed.
-    assert_eq!((later, views), (LATER.len(), VIEWS.len()));
+    assert_eq!(views, VIEWS.len());
 }
 
 fn list(value: &Value) -> &[Value] {
