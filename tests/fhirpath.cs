@@ -1,18 +1,25 @@
 #!/usr/bin/env dotnet
-// Compares `ironfly-fhirpath` with HL7's FHIRPath tests for R4: `dotnet run tests/fhirpath.cs`.
+// Runs HL7's FHIRPath tests for R4 through `ironfly-fhirpath`, and compares it with Firely on every official R4 JSON example:
+// `dotnet run tests/fhirpath.cs`. Downloads both into target the first time, and checks their hash. Takes about a minute.
+// Each path gives the right result, or is refused with an error because Ironfly doesn't support it. Prints how often, and of what.
+// Prints UNSETTLED for anything else, unless it is settled below.
 #:package Hl7.Fhir.R4@6.10.0
 #:include check.cs
 #:include suite.cs
+#:include firely-round-trip.cs
 #:property PublishAot=false
+#:property ServerGarbageCollection=true
 
 using System.IO.Compression;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 using System.Xml.Linq;
+using Hl7.Fhir.FhirPath;
 using Hl7.Fhir.Model;
 using Hl7.Fhir.Serialization;
+using Hl7.FhirPath;
 
-// Each finding, settled against the specification.
+// Each finding, settled against the specification. First, HL7's tests.
 var settledTests = new HashSet<string>
 {
     // The input has fewer items in `_given` than in `given`, but nulls fill out both arrays: https://hl7.org/fhir/R4/json.html#primitive
@@ -24,6 +31,66 @@ var settledTests = new HashSet<string>
     // `999999999999999999 years`. We have no quantities, and an integer has 32 bits: https://hl7.org/fhirpath/N1/#integer
     "testHackerNumberDateAdd",
     "testHackerNumberDateAddSeconds",
+};
+
+// The official examples, compared with Firely.
+var settledExamples = new HashSet<string>
+{
+    // A primitive with only an extension is still an element of its type: https://hl7.org/fhir/R4/fhirpath.html#functions
+    // Firely finds it with `event`, but not with these, and takes it for `true`.
+    "activitydefinition-administer-zika-virus-exposure-assessment.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "activitydefinition-administer-zika-virus-exposure-assessment.json ActivityDefinition.timing.event.ofType(dateTime)",
+    "activitydefinition-example.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "activitydefinition-example.json ActivityDefinition.timing.event.ofType(dateTime)",
+    "activitydefinition-order-serum-dengue-virus-igm.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "activitydefinition-order-serum-dengue-virus-igm.json ActivityDefinition.timing.event.ofType(dateTime)",
+    "activitydefinition-order-serum-zika-dengue-virus-igm.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "activitydefinition-order-serum-zika-dengue-virus-igm.json ActivityDefinition.timing.event.ofType(dateTime)",
+    "activitydefinition-predecessor-example.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "activitydefinition-predecessor-example.json ActivityDefinition.timing.event.ofType(dateTime)",
+    "activitydefinition-provide-mosquito-prevention-advice.json ActivityDefinition.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "activitydefinition-provide-mosquito-prevention-advice.json ActivityDefinition.timing.event.ofType(dateTime)",
+    "json-edge-cases.json Patient.active.extension('http://example.org/fhir/StructureDefinition/recordStatus').value",
+    "json-edge-cases.json Patient.active.ofType(boolean)",
+    "json-edge-cases.json Patient.active.where($this)",
+    "plandefinition-example-cardiology-os.json PlanDefinition.contained.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "plandefinition-example-cardiology-os.json PlanDefinition.contained.timing.event.ofType(dateTime)",
+    "plandefinition-example.json PlanDefinition.contained.timing.event.extension('http://hl7.org/fhir/StructureDefinition/cqf-expression').value",
+    "plandefinition-example.json PlanDefinition.contained.timing.event.ofType(dateTime)",
+    // A result that is too large for an integer is empty: https://hl7.org/fhirpath/N1/#math-2. Firely gives a wrong number.
+    "dataelements.json Bundle.entry.resource.snapshot.element.maxValue[0] + 1",
+    "dataelements.json Bundle.entry.resource.snapshot.element.maxValue[0] * 3",
+    "dataelements.json Bundle.entry.resource.snapshot.element.minValue[0] * 3",
+    "dataelements.json -Bundle.entry.resource.snapshot.element.minValue[0]",
+    "integer.profile.json StructureDefinition.differential.element.maxValue[0] + 1",
+    "integer.profile.json StructureDefinition.differential.element.maxValue[0] * 3",
+    "integer.profile.json StructureDefinition.differential.element.minValue[0] * 3",
+    "integer.profile.json -StructureDefinition.differential.element.minValue[0]",
+    "integer.profile.json StructureDefinition.snapshot.element.maxValue[0] + 1",
+    "integer.profile.json StructureDefinition.snapshot.element.maxValue[0] * 3",
+    "integer.profile.json StructureDefinition.snapshot.element.minValue[0] * 3",
+    "integer.profile.json -StructureDefinition.snapshot.element.minValue[0]",
+    "profiles-types.json Bundle.entry.resource.differential.element.maxValue[0] + 1",
+    "profiles-types.json Bundle.entry.resource.differential.element.maxValue[0] * 3",
+    "profiles-types.json Bundle.entry.resource.differential.element.minValue[0] * 3",
+    "profiles-types.json -Bundle.entry.resource.differential.element.minValue[0]",
+    "profiles-types.json Bundle.entry.resource.snapshot.element.maxValue[0] + 1",
+    "profiles-types.json Bundle.entry.resource.snapshot.element.maxValue[0] * 3",
+    "profiles-types.json Bundle.entry.resource.snapshot.element.minValue[0] * 3",
+    "profiles-types.json -Bundle.entry.resource.snapshot.element.minValue[0]",
+    "sequence-graphic-example-3.json MolecularSequence.variant.start[0] * 3",
+    // A date, and a time with a zone. Which zone the date is read in "is an implementation decision":
+    // https://hl7.org/fhirpath/N1/#datetime-equality. Firely takes UTC, we take that of the time.
+    "diagnosticreport-example-dxa.json DiagnosticReport.issued[0] >= DiagnosticReport.effective[0]",
+    "diagnosticreport-example-dxa.json DiagnosticReport.issued[0] = DiagnosticReport.effective[0]",
+    "provenance-example-cwl.json Provenance.recorded[0] >= Provenance.occurred.start[0]",
+    "provenance-example-cwl.json Provenance.recorded[0] = Provenance.occurred.start[0]",
+    "provenance-example.json Provenance.recorded[0] >= Provenance.occurred.start[0]",
+    "provenance-example.json Provenance.recorded[0] = Provenance.occurred.start[0]",
+    "task-example-fm-poll.json Task.input.value.end[0] >= Task.authoredOn[0]",
+    "task-example-fm-poll.json Task.input.value.end[0] = Task.authoredOn[0]",
+    "v3-codesystems.json Bundle.entry.resource.meta.lastUpdated[0] >= Bundle.entry.resource.date[0]",
+    "v3-codesystems.json Bundle.entry.resource.meta.lastUpdated[0] = Bundle.entry.resource.date[0]",
 };
 
 var zip = await Suite.Download("https://github.com/FHIR/fhir-test-cases/releases/download/1.9.1/testcases.zip",
@@ -54,10 +121,46 @@ if (Ask(tests.Select(t => (t.File, t.Path))) is not { } answers) return 1;
 var passed = 0;
 var refused = new List<string>();
 var found = tests.Zip(answers, (t, answer) => (t.Test.Attribute("name")!.Value, Findings(t.Test, answer))).ToList();
-var failed = Check.Report(found, settledTests);
-Console.WriteLine($"{passed} passed, {refused.Count} refused: "
-    + string.Join(", ", refused.CountBy(why => why).OrderByDescending(why => why.Value).Select(why => $"{why.Value} {why.Key}")));
+var failed = Check.Report(found, settledTests, "tests");
+Console.WriteLine($"{passed} passed, {refused.Count} refused");
+Console.WriteLine("What was refused: " + string.Join(", ", refused.CountBy(what => what).OrderByDescending(what => what.Value).Select(what => $"{what.Value} {what.Key}")) + "\n");
+
+if (await Suite.Download("https://hl7.org/fhir/R4/examples-json.zip",
+    "5b3da7fe910fcd20470d63365317bde3b230118844b8adf77e629fc55ebe2f28", "r4/examples-json.zip") is not { } examples) return 1;
+var examplesFolder = Path.Combine(folder, "examples");
+ZipFile.ExtractToDirectory(examples, examplesFolder);
+// Those that Firely reads. `tests/examples.cs` settles the rest.
+var asked = Directory.GetFiles(examplesFolder, "*.json").Order(StringComparer.Ordinal).AsParallel().AsOrdered()
+    .SelectMany(file => Firely.RoundTrip(File.ReadAllBytes(file), out var resource) == "ok"
+        ? Paths(resource!).Distinct().Select(path => (File: file, Resource: resource!, Path: path)) : [])
+    .ToList();
+// Meanwhile, as each takes a while.
+var ironfly = System.Threading.Tasks.Task.Run(() => Ask(asked.Select(q => (q.File, q.Path))));
+// Compiling a path takes longer than evaluating it, so each is compiled once.
+var compiler = new FhirPathCompiler();
+var firely = asked.Select((q, i) => (q.Resource, q.Path, Index: i)).GroupBy(q => q.Path).AsParallel()
+    .SelectMany(same =>
+    {
+        var path = compiler.Compile(same.Key);
+        return same.Select(q => (q.Index, Found: Evaluate(path, q.Resource, q.Path)));
+    })
+    .OrderBy(answer => answer.Index).Select(answer => answer.Found).ToList();
+if (await ironfly is not { } ours) return 1;
+var differences = asked.Zip(firely, ours).GroupBy(both => Path.GetFileName(both.First.File), both => Difference(both.First.File, both.First.Path, both.Second, both.Third))
+    .Select(file => (file.Key, file.OfType<(string, string)>().ToList())).ToList();
+failed |= Check.Report(differences, settledExamples);
+Console.WriteLine($"{asked.Count} paths, {firely.Count(found => found.StartsWith("error"))} of them an error in Firely");
 return failed;
+
+(string Key, string Text)? Difference(string file, string path, string firely, JsonElement answer)
+{
+    var ironfly = answer.ValueKind == JsonValueKind.String ? "error: " + answer.GetString()
+        : string.Join(" | ", answer.EnumerateArray().Select(item => item.GetString()));
+    if (firely == ironfly || firely.StartsWith("error") && ironfly.StartsWith("error")) return null;
+    return ($"{Path.GetFileName(file)} {path}", $"\n  Firely:  {Short(firely)}\n  Ironfly: {Short(ironfly)}");
+}
+
+string Short(string text) => text.Length > 200 ? text[..200] + "..." : text;
 
 List<(string Key, string Text)> Findings(XElement test, JsonElement answer)
 {
@@ -69,7 +172,7 @@ List<(string Key, string Text)> Findings(XElement test, JsonElement answer)
     {
         // `5 'mg'` and `5 'kg'` both lack units, and `10:30` is as wrong as `10:31`.
         var what = refusal.Groups[1].Value.Replace(" isn't supported", "");
-        refused.Add(Regex.Replace(what, "^'.*'|^[0-9]\\S*", text => text.Value[0] == '\'' ? "a unit" : "what"));
+        refused.Add(Regex.Replace(what, "^'.*'|^[0-9]\\S*", text => text.Value[0] == '\'' ? "a unit" : "a value"));
         return [];
     }
     var items = why is null ? answer.EnumerateArray().Select(item => item.GetString()!).ToList() : [];
@@ -85,8 +188,89 @@ List<(string Key, string Text)> Findings(XElement test, JsonElement answer)
         return [];
     }
     var path = Regex.Replace(expression.Value, @"\s+", " ");
-    return [(test.Attribute("name")!.Value, $"{(path.Length > 200 ? path[..200] + "..." : path)}\n  HL7:     "
+    return [(test.Attribute("name")!.Value, $"{Short(path)}\n  HL7:     "
         + $"{(mustFail ? "an error" : string.Join(" | ", expected))}\n  Ironfly: {why ?? string.Join(" | ", items)}")];
+}
+
+/// A path for each element of the resource, and more with each operator and function that fits what is there.
+IEnumerable<string> Paths(Resource resource)
+{
+    var byPath = new SortedDictionary<string, List<Base>>(StringComparer.Ordinal);
+    Add(resource.TypeName, resource);
+
+    string? date = null;
+    foreach (var (path, all) in byPath)
+    {
+        yield return path;
+        yield return $"{path}.exists()";
+        yield return $"{path}[1]";
+        foreach (var url in all.OfType<IExtendable>().SelectMany(e => e.Extension).Select(e => e.Url).Distinct())
+            yield return $"{path}.extension('{url}').value";
+        // A choice can have several types, which don't compare.
+        if (all.Select(TypeOf).Distinct().Count() > 1) continue;
+        // One can't ask for an abstract type.
+        if (TypeOf(all[0]) is not ("Element" or "BackboneElement")) yield return $"{path}.ofType({TypeOf(all[0])})";
+        foreach (var operation in Operations(path, all[0], date ?? path)) yield return operation;
+        if (all[0] is Date or FhirDateTime or Instant) date = path;
+    }
+
+    void Add(string path, Base node)
+    {
+        if (!byPath.TryGetValue(path, out var all)) byPath[path] = all = [];
+        all.Add(node);
+        foreach (var (name, child) in node.EnumerateElements())
+            foreach (var one in child is Base item ? [item] : (IEnumerable<Base>)child) Add($"{path}.{Name(name)}", one);
+    }
+}
+
+/// `date` is another path that has dates.
+IEnumerable<string> Operations(string path, Base first, string date)
+{
+    var text = first is PrimitiveType { JsonValue: string value } ? value.Replace("\\", "\\\\").Replace("'", "\\'") : null;
+    return first switch
+    {
+        FhirBoolean => [$"{path}[0].not()", $"{path}[0] and {path}[1]", $"{path}[0] or {path}[1]", $"{path}.where($this)", $"{path} = true"],
+        Integer or UnsignedInt or PositiveInt or FhirDecimal =>
+            [$"{path}[0] + 1", $"{path}[0] - 0.5", $"{path}[0] * 3", $"{path}[0] / 4", $"-{path}[0]", $"{path}[0] > {path}[1]", $"{path} != 1"],
+        Time => [$"{path}[0] < {path}[1]", $"{path}[0] = {path}[1]", $"{path} = '{text}'"],
+        Date or FhirDateTime or Instant =>
+            [$"{path}[0] < {path}[1]", $"{path}[0] = {path}[1]", $"{path}[0] >= {date}[0]", $"{path}[0] = {date}[0]", $"{path} = '{text}'"],
+        PrimitiveType when text is not null =>
+            [$"{path} = '{text}'", $"{path}.where($this != '{text}')", $"{path}.join('|')", $"{path}[0] + 'x'", $"{path}[0] <= {path}[1]", $"{path}[0] < 'm'"],
+        PrimitiveType => [],
+        _ => first.EnumerateElements().Select(e => Name(e.Key))
+            .SelectMany(name => new[] { $"{path}.where({name}.exists()).{name}", $"{path}.where({name}.empty()).exists()" }),
+    };
+}
+
+/// `div` is also an operator.
+string Name(string element) => element == "div" ? "`div`" : element;
+
+/// Firely names a part of a resource after it, such as `Patient.contact`.
+string TypeOf(Base item) => !item.TypeName.Contains('.') || item.TypeName.StartsWith("System.") ? item.TypeName
+    : item is BackboneElement ? "BackboneElement" : "Element";
+
+/// What Firely finds, as `answers.rs` writes it, such as `code final | string A`, or an error.
+string Evaluate(CompiledExpression compiled, Resource resource, string path)
+{
+    try
+    {
+        return string.Join(" | ", compiled(resource.ToPocoNode(), new FhirEvaluationContext()).Select(node =>
+        {
+            var item = node.Poco;
+            var type = TypeOf(item).Replace("System.", "");
+            if (item is not PrimitiveType primitive) return type;
+            // `System.DateTime` is like `dateTime`.
+            type = char.ToLowerInvariant(type[0]) + type[1..];
+            // Firely keeps the zeros of `12500.00 / 4`. We don't, as `docs/spec.md` says.
+            var text = path.EndsWith("] / 4") ? Regex.Replace($"{primitive}", @"(\.\d*?)0+$", "$1").TrimEnd('.') : $"{primitive}";
+            return primitive.JsonValue is null ? type : $"{type} {text}";
+        }));
+    }
+    catch (Exception e) when (e is InvalidOperationException or FormatException or ArgumentException)
+    {
+        return "error: " + e.Message;
+    }
 }
 
 /// What Ironfly finds: an array for each path, or the text of its error. Null if it didn't run.
@@ -101,8 +285,8 @@ List<JsonElement>? Ask(IEnumerable<(string File, string Path)> questions)
         Console.WriteLine(log);
         return null;
     }
-    using var answers = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "answers.json")));
-    var found = asked.Zip(answers.RootElement.EnumerateArray(), (q, all) => q.Zip(all.EnumerateArray(), (one, answer) => (one.Index, Answer: answer.Clone())));
+    var answers = JsonDocument.Parse(File.ReadAllBytes(Path.Combine(folder, "answers.json")));
+    var found = asked.Zip(answers.RootElement.EnumerateArray(), (q, all) => q.Zip(all.EnumerateArray(), (one, answer) => (one.Index, Answer: answer)));
     return [.. found.SelectMany(f => f).OrderBy(f => f.Index).Select(f => f.Answer)];
 }
 
@@ -110,7 +294,7 @@ List<JsonElement>? Ask(IEnumerable<(string File, string Path)> questions)
 string PathOf(XElement test)
 {
     var path = Regex.Replace(test.Element("expression")!.Value,
-        @"@(\d{4}(-\d\d(-\d\d)?)?(?<T>T)?|T(?=\d))(?<time>\d\d(:\d\d(:\d\d(\.\d+)?)?)?(Z|[+-]\d\d:\d\d)?)?", date =>
+        @"@(\d{4}(-\d\d(-\d\d)?)?T?|T(?=\d))(\d\d(:\d\d(:\d\d(\.\d+)?)?)?(Z|[+-]\d\d:\d\d)?)?", date =>
     {
         var kind = date.Value.StartsWith("@T") ? "Time" : date.Value.Contains('T') ? "DateTime" : "Date";
         constants[date.Value] = [kind, date.Value.TrimStart('@', 'T').TrimEnd('T')];

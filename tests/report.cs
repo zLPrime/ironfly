@@ -18,6 +18,7 @@ using System.Text.RegularExpressions;
     ("dotnet run tests/mutations.cs", args),
     ("dotnet run tests/hl7.cs", []),
     ("dotnet run tests/examples.cs", []),
+    ("dotnet run tests/fhirpath.cs", []),
     ("dotnet run tests/sql-on-fhir.cs", []),
     ("dotnet run poc/anonymizer/tests/compare.cs", []),
     ("dotnet run poc/validator/tests/compare.cs", []),
@@ -83,7 +84,7 @@ return failures.Count > 0 ? 1 : 0;
 // What the suite counted, such as `394 files, 60 settled, 0 unsettled or stale`.
 static string Summary(List<string> lines)
 {
-    var counts = lines.Where(line => Regex.IsMatch(line, @"^\d+ (files|passed), ")).ToList();
+    var counts = lines.Where(line => Regex.IsMatch(line, @"^\d+ (files|tests|passed), ")).ToList();
     // The benchmark only prints a line per target, so count those: `5 met, 2 unknown: only Linux tells`.
     var targets = lines.Select(line => Regex.Match(line, " target .*  (met|MISSED|unknown.*)$")).Where(m => m.Success).ToList();
     if (targets.Count > 0) counts.Add(string.Join(", ", targets.CountBy(m => m.Groups[1].Value).Select(c => $"{c.Value} {c.Key}")));

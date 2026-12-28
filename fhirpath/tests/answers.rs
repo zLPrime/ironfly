@@ -3,11 +3,17 @@
 //! `{"constants": {"born": ["Date", "1978-03"]}, "files": [{"file": "patient.json", "paths": ["gender", "name.x()"]}]}`
 //! `[[["code male"], "5: x isn't supported"]]`
 
-#![allow(clippy::panic, clippy::unwrap_used)]
+#![allow(clippy::indexing_slicing, clippy::panic, clippy::unwrap_used)]
 
 use ironfly_fhirpath::{Context, Item, Path};
 use serde_json::{Value, json};
-use std::{fs, path::Path as File};
+use std::{
+    fs,
+    io::{BufWriter, Write},
+    path::Path as File,
+    sync::Mutex,
+    thread,
+};
 
 #[test]
 #[ignore = "needs the questions of tests/fhirpath.cs"]
@@ -15,8 +21,29 @@ fn answers_every_question() {
     let folder = File::new(env!("CARGO_MANIFEST_DIR")).join("../target/fhirpath");
     let questions = fs::read_to_string(folder.join("questions.json")).unwrap();
     let questions: Value = serde_json::from_str(&questions).unwrap();
+    let files = questions["files"].as_array().unwrap();
+    let mut answers = vec![Value::Null; files.len()];
+    // Each thread takes the next file. A context can't be shared.
+    let work = Mutex::new(files.iter().zip(&mut answers));
+    let next = || work.lock().unwrap().next();
+    thread::scope(|scope| {
+        for _ in 0..thread::available_parallelism().unwrap().get() {
+            scope.spawn(|| {
+                let context = context(&questions["constants"]);
+                while let Some((file, found)) = next() {
+                    *found = answer(file, &context);
+                }
+            });
+        }
+    });
+    let mut file = BufWriter::new(fs::File::create(folder.join("answers.json")).unwrap());
+    serde_json::to_writer(&mut file, &answers).unwrap();
+    file.flush().unwrap();
+}
+
+fn context(constants: &Value) -> Context {
     let mut context = Context::new();
-    for (name, value) in questions["constants"].as_object().unwrap() {
+    for (name, value) in constants.as_object().unwrap() {
         let text = value[1].as_str().unwrap().to_string();
         let item = match value[0].as_str().unwrap() {
             "String" => Item::String(text),
@@ -27,10 +54,7 @@ fn answers_every_question() {
         };
         context.constant(name, item);
     }
-    let files = questions["files"].as_array().unwrap().iter();
-    let answers: Vec<Value> = files.map(|file| answer(file, &context)).collect();
-    let answers = serde_json::to_string(&answers).unwrap();
-    fs::write(folder.join("answers.json"), answers).unwrap();
+    context
 }
 
 fn answer(question: &Value, context: &Context) -> Value {

@@ -172,6 +172,25 @@ name.nmae => ERROR 5 R4 has no element nmae
 
 `fhirpath/tests/cases.txt` has a small resource, then what each path finds in it, or where it is wrong and why. A constant there is named by its text, such as %`2012-03`. `fhirpath/tests/usage.rs` is for what programs do: constants, functions, and going on from what a path found.
 
+`dotnet run tests/fhirpath.cs` compares it with HL7 and Firely, in about a minute, also in CI:
+
+```text
+UNSETTLED  testPrecedence2: 1+2*3+4 = 11
+  HL7:     boolean true
+  Ironfly: boolean false
+256 passed, 1500 refused
+What was refused: 181 is, 146 a unit, 78 |, ...
+```
+
+- **HL7's tests:** the 1,761 FHIRPath tests for R4 of the [test cases](https://github.com/FHIR/fhir-test-cases/blob/1.9.1/r4/fhirpath/tests-fhir-r4.xml) that `tests/hl7.cs` also uses. Firely turns their XML into JSON.
+  Each passes, is refused with an error because Ironfly doesn't support it, or is settled. The suite says which must fail.
+  Look at what was refused: a part that Ironfly does support shouldn't be there.
+- **Dates:** Ironfly doesn't read `@2012-04-15`, so there a constant has that value.
+- **Firely:** about 1.5 million paths on the official examples: each element there is, and the operators and functions that fit it. Both must find the same, with the same types.
+  Firely must read the file. If both give an error, that counts as the same.
+
+`fhirpath/tests/answers.rs` evaluates the paths of both for it.
+
 `dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. It lists by name the tests it can't pass:
 
 - **`LATER`:** 8 that need boundaries. Each must still be an error, so a stale line fails.
