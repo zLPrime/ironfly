@@ -31,6 +31,13 @@ var settledTests = new HashSet<string>
     // `999999999999999999 years` is a quantity, which we don't support: https://hl7.org/fhirpath/N1/#time-valued-quantities
     "testHackerNumberDateAdd => 17: 999999999999999999 is too large for an integer, but 999999999999999999.0 works",
     "testHackerNumberDateAddSeconds => 27: 999999999999999999 is too large for an integer, but 999999999999999999.0 works",
+    // A boundary is the least or the greatest possible value, so 0.0034 must be between its two:
+    // https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#highboundaryprecision-integer-decimal--quantity--date--datetime--time
+    "LowBoundaryDecimal15 => decimal -0.1",
+    "HighBoundaryDecimal15 => decimal 0.1",
+    "HighBoundaryDecimal16 => decimal -0.1",
+    // There, a precision that is too large gives nothing for every type. HL7 has an error for a date, but nothing for a decimal.
+    "testHackerNumberDateBoundary => nothing",
 };
 
 // The official examples, compared with Firely.
@@ -124,7 +131,7 @@ var found = tests.Zip(answers, (t, answer) => (t.Test.Attribute("name")!.Value, 
 var failed = Check.Report(found, settledTests, "tests");
 Console.WriteLine($"{passed} passed, {refused.Count} refused");
 // Otherwise a part that breaks would only count as refused.
-const int supported = 256;
+const int supported = 315;
 if (passed != supported)
 {
     Console.WriteLine($"UNSETTLED  {supported} should pass");
@@ -174,7 +181,7 @@ List<(string Key, string Text)> Findings(XElement test, JsonElement answer)
     var expression = test.Element("expression")!;
     var mustFail = expression.Attribute("invalid") is not null;
     var why = answer.ValueKind == JsonValueKind.String ? answer.GetString()! : null;
-    var refusal = Regex.Match(why ?? "", @"^\d+: (?!the end )(.*isn't supported|no constant .*|can't (compare|calculate) .*\b[A-Z].*|.* isn't a (date|dateTime|time) of R4)");
+    var refusal = Regex.Match(why ?? "", @"^\d+: (?!the end )(.*isn't supported|no constant .*|can't (compare|calculate) .*\b[A-Z].*|no boundary for [A-Z].*|.* isn't a (date|dateTime|time) of R4)");
     if (refusal.Success)
     {
         // `5 'mg'` and `5 'kg'` both lack units, and `10:30` is as wrong as `10:31`.

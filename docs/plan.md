@@ -173,11 +173,12 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 - [x] **27. Comparison with HL7's tests and Firely.** `dotnet run tests/fhirpath.cs`, also in CI, [described](test-stand.md#fhirpath). Of HL7's 1,761 FHIRPath tests for R4, 256 pass, 1,500 are refused and 5 are settled.
   Done when each that needs only stages 25 and 26 passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
 - [ ] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.
+  Now 315 of HL7's tests pass, 1,437 are refused and 9 are settled.
   Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
   - [x] Specify them, with the user's answers where the draft and the tests disagree or leave something open.
   - [x] Boundaries of numbers: cases, then code.
   - [x] Boundaries of dates and times: cases, then code. Empty `LATER`.
-  - [ ] Raise the number of HL7's tests that pass, and settle the rest.
+  - [x] Raise the number of HL7's tests that pass, and settle the rest.
   - [ ] Both reviews.
 
 ## Later

@@ -177,7 +177,7 @@ name.nmae => ERROR 5 R4 has no element nmae
 ```text
 UNSETTLED  testPrecedence2 => boolean false: 1+2*3+4 = 11
   HL7: boolean true
-256 passed, 1500 refused
+315 passed, 1437 refused
 What was refused: 181 is, 146 a unit, 78 |, ...
 ```
 
@@ -192,6 +192,7 @@ What was refused: 181 is, 146 a unit, 78 |, ...
   Firely must read the file. If both give an error, that counts as the same.
   Not asked: operators on a choice that has several types in one file, as Firely then gives nothing where we give an error, and `ofType(BackboneElement)`, which is abstract.
   Nor `first()`, `exists(…)` with a criterion, `ofType` with another type, or `=` of two lists. `cases.txt` and HL7's tests have those.
+  Nor boundaries, as Firely [doesn't round them](https://github.com/FirelyTeam/firely-net-sdk/pull/3725) yet: its `1.587.highBoundary(2)` is `1.5875`.
   The zeros at the end of a division don't count, as in `12500.00 / 4`.
 
 `dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. All 139 that are about paths pass. Its list `VIEWS` names the 5 others, which are about the view, such as a union of different columns.
