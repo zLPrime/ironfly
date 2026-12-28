@@ -1,4 +1,4 @@
-//! Compares dates and times, and finds their boundaries, as Ironfly's API can't yet: see `docs/api-requests.md`.
+//! Compares dates and times, as Ironfly's API can't yet: see `docs/api-requests.md`. Also finds their boundaries.
 
 use crate::Item;
 use std::{cmp::Ordering, ops::RangeInclusive};

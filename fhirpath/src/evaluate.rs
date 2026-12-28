@@ -130,23 +130,24 @@ fn apply<'a>(
             return Ok(joined.into_iter().collect());
         }
         Step::Boundary(is_high, precision) => {
-            let precision = match precision {
-                Some(precision) => match one(&argument(precision)?, at)? {
-                    Some(Item::Integer(precision)) => Some(precision),
-                    Some(other) => {
-                        let message = format!("{} isn't a precision", type_name(&other));
-                        return Err(error(at, message));
-                    }
-                    None => return Ok(Vec::new()),
-                },
-                None => None,
+            let precision = precision.as_ref();
+            let precision = precision.map(|precision| one(&argument(precision)?, at));
+            let precision = precision.transpose()?;
+            let digits = match &precision {
+                Some(Some(Item::Integer(digits))) => Some(*digits),
+                Some(Some(other)) => {
+                    let message = format!("{} isn't a precision", type_name(other));
+                    return Err(error(at, message));
+                }
+                Some(None) | None => None,
             };
             let Some(item) = one(&items, at)? else {
                 return Ok(Vec::new());
             };
-            return Ok(boundary(&item, *is_high, precision, at)?
-                .into_iter()
-                .collect());
+            let found = boundary(&item, *is_high, digits, at)?;
+            // A precision that is empty gives nothing, but doesn't hide an error.
+            let found = found.filter(|_| !matches!(precision, Some(None)));
+            return Ok(found.into_iter().collect());
         }
         Step::Function(name, arguments) => {
             let (_, function) = context.function_at(at, name)?;

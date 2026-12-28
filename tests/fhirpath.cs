@@ -181,7 +181,7 @@ List<(string Key, string Text)> Findings(XElement test, JsonElement answer)
     var expression = test.Element("expression")!;
     var mustFail = expression.Attribute("invalid") is not null;
     var why = answer.ValueKind == JsonValueKind.String ? answer.GetString()! : null;
-    var refusal = Regex.Match(why ?? "", @"^\d+: (?!the end )(.*isn't supported|no constant .*|can't (compare|calculate) .*\b[A-Z].*|no boundary for [A-Z].*|.* isn't a (date|dateTime|time) of R4)");
+    var refusal = Regex.Match(why ?? "", @"^\d+: (?!the end )(.*isn't supported|no constant .*|can't (compare|calculate) .*\b[A-Z].*|no boundary for Quantity|.* isn't a (date|dateTime|time) of R4)");
     if (refusal.Success)
     {
         // `5 'mg'` and `5 'kg'` both lack units, and `10:30` is as wrong as `10:31`.

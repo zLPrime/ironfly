@@ -61,7 +61,7 @@ impl Number {
     }
 
     /// Half of the last digit lower or higher, then rounded outward: `1.587` is from 1.5865 to 1.5875.
-    /// `None` if it can't have so many places, or needs over 38 digits.
+    /// `None` if it can't have so many places, or needs over 38 digits before it is rounded.
     pub fn boundary(&self, is_high: bool, places: i32) -> Option<String> {
         let places = u32::try_from(places).ok()?;
         let half = Number {

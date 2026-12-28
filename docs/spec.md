@@ -656,9 +656,9 @@ Both can take a precision:
 **The result is nothing** for:
 
 - **Any other precision,** such as 5, 17 or -1 digits for a date, or -1 or over 28 places for a number. So a mistake in it isn't noticed. The draft says so only if it is too large. Hours or minutes alone, such as 10 digits for a dateTime, are nothing too, as R4 has none.
-- **A number that needs over 38 digits,** as with the operators.
+- **A boundary with over 38 digits,** written out and before it is rounded: that of a number with 38 has one more.
 
-Anything else than a number, a date or a time is an error, also a Quantity, as there are no quantities yet.
+Anything else than a number, a date or a time is an error, also a Quantity, as there are no quantities yet. So is a precision that isn't an integer, such as `'1'` or `1.0`.
 
 **[What binds stronger](https://hl7.org/fhirpath/N1/#operator-precedence):** `.` and `[]`, then a sign, then `*` and `/`, then `+` and `-`, then `<` and the like, then `=`. So `-1.exists()` is `-(1.exists())`, an error. Operators of the same strength go from left to right.
 

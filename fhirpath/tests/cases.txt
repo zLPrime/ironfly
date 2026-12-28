@@ -726,6 +726,10 @@ subject.id.lowBoundary() => nothing
 extension('http://example.org/none').value.highBoundary() => nothing
 1.lowBoundary(subject.id) => nothing
 subject.id.lowBoundary(1) => nothing
+# But not where there is an error.
+component.lowBoundary(subject.id) => ERROR 10 one item, not 3
+status.lowBoundary(subject.id) => ERROR 7 no boundary for text
+subject.id.lowBoundary('1') => ERROR 11 text
 # The precision can be computed, from the item the path starts from.
 component[0].value.lowBoundary(1 + 1) => 2.50
 1.5.highBoundary(component[0].value) => 1.550
