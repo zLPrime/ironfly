@@ -139,11 +139,11 @@ ZipFile.ExtractToDirectory(examples, examplesFolder);
 // Those that Firely reads. `tests/examples.cs` settles the rest.
 var asked = Directory.GetFiles(examplesFolder, "*.json").Order(StringComparer.Ordinal).AsParallel().AsOrdered()
     .SelectMany(file => Firely.RoundTrip(File.ReadAllBytes(file), out var resource) == "ok"
-        ? Paths(resource!).Distinct().Select(path => (File: file, Resource: resource!, Path: path)) : [])
+        ? Paths(resource!).Select(path => (File: file, Resource: resource!, Path: path)) : [])
     .ToList();
 // Meanwhile, as each takes a while.
 var ironfly = System.Threading.Tasks.Task.Run(() => Ask(asked.Select(q => (q.File, q.Path))));
-// Compiling a path takes longer than evaluating it, so each is compiled once.
+// Compiling a path takes longer than evaluating it, so each is compiled once. `resource.Select(path)` took 6 minutes.
 var compiler = new FhirPathCompiler();
 var firely = asked.Select((q, i) => (q.Resource, q.Path, Index: i)).GroupBy(q => q.Path).AsParallel()
     .SelectMany(same =>

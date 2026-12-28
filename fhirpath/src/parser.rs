@@ -1,7 +1,7 @@
 //! Reads a path into steps.
 
 use crate::{
-    Context, Error, Item, error, evaluate, r4,
+    Context, Error, Item, error, r4,
     token::{Token, Tokens},
 };
 
@@ -76,6 +76,11 @@ const RANKS: [&[(&str, Operator)]; 6] = [
     ],
     &[("+", Operator::Add), ("-", Operator::Subtract)],
     &[("*", Operator::Multiply), ("/", Operator::Divide)],
+];
+
+/// Those of computed values: <https://hl7.org/fhirpath/N1/#literals>. R4 has no types of these names.
+const COMPUTED_TYPES: [&str; 7] = [
+    "Boolean", "Integer", "String", "Decimal", "Date", "DateTime", "Time",
 ];
 
 /// Names only in backticks: <https://hl7.org/fhirpath/N1/#keywords>.
@@ -349,7 +354,7 @@ impl Parser<'_> {
     /// `code`, `FHIR.code`, `String` or `System.String`. R4's come first: <https://hl7.org/fhirpath/N1/#models>.
     fn type_specifier(&mut self) -> Result<String, Error> {
         let (at, name) = self.identifier()?;
-        let is_computed = |name: &str| evaluate::COMPUTED_TYPES.contains(&name);
+        let is_computed = |name: &str| COMPUTED_TYPES.contains(&name);
         if !self.is(".") {
             return match is_computed(&name) {
                 true => Ok(name),
