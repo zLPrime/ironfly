@@ -185,9 +185,12 @@ What was refused: 181 is, 146 a unit, 78 |, ...
 - **HL7's tests:** the 1,761 FHIRPath tests for R4 of the [test cases](https://github.com/FHIR/fhir-test-cases/blob/1.9.1/r4/fhirpath/tests-fhir-r4.xml) that `tests/hl7.cs` also uses. Firely turns their XML into JSON.
   Each passes, is refused with an error because Ironfly doesn't support it, or is settled. The suite says which must fail.
   Look at what was refused: a part that Ironfly does support shouldn't be there.
-- **Dates:** Ironfly doesn't read `@2012-04-15`, so there a constant has that value.
+- **Dates:** Ironfly doesn't read `@2012-04-15`, so there a constant has that value. One that R4 doesn't allow, such as `10:30`, is refused.
+- **Constants:** the tests also get those that [FHIR defines](https://hl7.org/fhir/R4/fhirpath.html#vars) and they use, such as `%sct`. `%resource` is refused, as a constant can't be an element.
 - **Firely:** about 1.5 million paths on the official examples: each element there is, and the operators and functions that fit it. Both must find the same, with the same types.
   Firely must read the file. If both give an error, that counts as the same.
+  Not asked: operators on a choice that has several types in one file, as Firely then gives nothing where we give an error, and `ofType(BackboneElement)`, which is abstract.
+  The zeros at the end of a division don't count, as in `12500.00 / 4`.
 
 `fhirpath/tests/answers.rs` evaluates the paths of both for it.
 
