@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 27, then 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 28, then 22. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -170,15 +170,8 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 - [x] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
   `2012 < 2012-03` is empty, as it depends on the month. `1 / 3` is [rounded](spec.md#what-it-supports), nothing else is.
   Done when each operator has a case for each type it takes, and no number or date panics, also when fuzzed.
-- [ ] **27. Comparison with HL7's tests and Firely.** `dotnet run tests/fhirpath.cs`, also in CI. The [suite](test-stand.md#who-decides-what-is-right) that `tests/hl7.cs` downloads has 1,761 FHIRPath tests for R4. About 245 need only stages 25 and 26. Most read XML, which Firely turns into JSON.
-  Done when each of those passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
-  1. **Runner:** done. `fhirpath/tests/answers.rs` evaluates the paths that `tests/fhirpath.cs` asks about.
-  2. **HL7's tests:** done. Of 1,761, 256 pass, 1,500 are refused, 5 are settled and none is open. They found two gaps, now fixed with cases: `` `Patient`.name `` and `ofType(System.String)`.
-  3. **Firely:** done. On 2,895 examples and 1,518,256 paths, 50 differences are settled and none is open. On 33 paths both give an error.
-  4. **Everywhere:** done, but neither `tests/report.cs` as a whole nor the CI job has run with it yet.
-  5. **Reviews:** open. The first was started on `b79b0f6..f8ef695` and stopped before it reported, so start both anew. Then run the checks of `CLAUDE.md` and `dotnet run tests/sql-on-fhir.cs`, and tick the stage.
-     - **For the reviewers:** 38 refused tests need only `=`, `!=` or an order of whole elements, such as `name = name` and two Quantities. Stages 25 and 26 leave that out, so they count as refused.
-     - **Don't try again:** Firely's `resource.Select(path)` for so many paths. It took 6 minutes, and more threads made it slower. Compiling each path once, .NET's server garbage collection and threads in `answers.rs` brought it to 70 seconds, with the same differences. It needs about 4 GB.
+- [x] **27. Comparison with HL7's tests and Firely.** `dotnet run tests/fhirpath.cs`, also in CI, [described](test-stand.md#fhirpath). Of HL7's 1,761 FHIRPath tests for R4, 256 pass, 1,500 are refused and 5 are settled.
+  Done when each that needs only stages 25 and 26 passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
 - [ ] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.
   Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
 
