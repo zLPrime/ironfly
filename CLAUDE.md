@@ -64,7 +64,8 @@ Stop after two failed attempts at the same problem. Undo your own changes since 
 
 - Start each stage of the plan in a new session, so it has a fresh context. What it needs to know is in the documents, not in an old conversation.
 - Pieces within a stage, research and reviews go to subagents, not sessions.
-- Have each stage reviewed before you tick it. Give the reviewer the requirement and the change, not your reasoning.
+- Have each stage reviewed before you tick it, by two subagents in turn. Give them the requirement and the change, not your reasoning.
+  The first tries to break it: edge cases, wrong assumptions, lost protections. Once that is fixed, the second looks for what can go: duplicates of existing code, needless abstractions, dead code. Neither changes anything.
 - Stages of one feature can run side by side once the API they share is committed. Each has its own session, worktree and branch, and one session merges them.
 - One result per stage, such as "the library passes 26 comparisons". Split a stage that has two.
 - Stop at half of the context, even in the middle of a stage: finish the step, commit, write what is left in the plan, and end. A fresh session goes on from there.

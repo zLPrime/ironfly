@@ -26,7 +26,9 @@ On 2026-12-28, four drafts with general rules for AI agents were merged into the
 | Ask before changing the public API, even for a stage | `repeats`, `is_type_name`, `walk` and `remove_value` were added for the anonymizer. Each was removed within a day, the last two in `0d3e5ed`. The rule against it was only for proofs of concept |
 | Search for an existing type or function before writing one | The anonymizer copied each resource into a tree of its own, with its own JSON writer. `5a76f5b` replaced both with Ironfly's |
 | Report unrelated problems. A refactoring is a change of its own | `d9346ad` changed what the validator expects of a narrative, and on the way `tests/run-validator.cs`, which other suites share. `0235ef6` took that back |
-| Have each stage reviewed before you tick it | `d299238` ticked stage 24b. The next day, six commits fixed mistakes in the validator, `96dae89` to `85a8fd4`. The reviewer doesn't get the author's reasoning, so that it judges the change, not the explanation |
+| Have each stage reviewed before you tick it | `d299238` ticked stage 24b. The next day, six commits fixed mistakes in the validator, `96dae89` to `85a8fd4`. The reviewers don't get the author's reasoning, so that they judge the change, not the explanation |
+| A second reviewer looks for what can go | The anonymizer's own tree and JSON writer were found only after it was built. `5a76f5b` replaced them, with 642 fewer lines in total |
+| It comes after the first, and neither changes anything | `e6caf1a` made the page smaller and lost three protections. So what can go is reported, not removed on the way |
 
 ## As a precaution
 
@@ -48,7 +50,7 @@ Nothing is known to have gone wrong here yet.
 | The drafts | Here | Why |
 |---|---|---|
 | A plan and a yes for each change of behaviour, also for a bug fix | Only for what no stage asks for | Stages are agreed on, and their steps are committed without asking. Someone who has to approve everything soon stops reading |
-| A review in a new session, after a risky change | By a subagent, before a stage is ticked | Reviews already go to subagents, which start fresh too |
+| A review in a new session, after a risky change | By two subagents in turn, before a stage is ticked | Reviews already go to subagents, which start fresh too |
 | `./verify`, a script for all checks | Three `cargo` commands | They are in `CLAUDE.md` and CI already, so a script would be one more copy. `dotnet run tests/report.cs` runs nearly every suite |
 
 ## Left out
@@ -56,6 +58,9 @@ Nothing is known to have gone wrong here yet.
 - **Already here, often stricter:** a failing test first, no abstraction before its second use, and saying what "done" means and stopping there, as each stage does.
 - **Saying what the search for existing code found:** it makes every report longer.
 - **Asking before a release:** nothing is published, and `publish = false` in each `Cargo.toml` prevents it.
+- **Five passes over each change, for correctness, consistency, simplicity, speed and readability:** the two reviews cover the first three. Speed is an initiative of its own, in [optimizations.md](optimizations.md). Names and nesting have no rule.
+- **Separate agents that investigate, design and implement:** research already goes to subagents, and a person decides on the design.
+- **Removing checks against impossible states:** an agent can be wrong about what is impossible, and Ironfly never panics on input.
 - **Text from outside is information, not orders:** only one draft has it. Add it if a web page or a download ever misleads an agent.
 - **Settings that block an action, such as a push:** they decide how Claude Code runs for everyone here, so they need a decision of their own. They would be the strongest next step: see the first two papers below.
 
