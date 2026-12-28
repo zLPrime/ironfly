@@ -296,9 +296,10 @@ impl Parser<'_> {
         }
         if name == "ofType" {
             let mut types = self.arguments(|parser, _| parser.type_specifier())?;
-            return match (types.pop(), types.len()) {
-                (Some(name), 0) => Ok(Step::OfType(name)),
-                (_, others) => Err(wrong(others)),
+            let count = types.len();
+            return match (types.pop(), count) {
+                (Some(name), 1) => Ok(Step::OfType(name)),
+                _ => Err(wrong(count)),
             };
         }
         if ![

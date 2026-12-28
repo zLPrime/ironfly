@@ -234,6 +234,7 @@ gender.ofType(string1) => ERROR 14 R4 has no type string1
 ofType(DomainResource) => ERROR 7 DomainResource is abstract
 ofType('Patient') => ERROR 7 a type
 ofType() => ERROR 0 ofType can't take 0 arguments
+ofType(Patient, Group) => ERROR 0 ofType can't take 2 arguments
 # A type can name its model, and R4's come before those of computed values. https://hl7.org/fhirpath/N1/#models
 gender.ofType(FHIR.code) => code:male
 gender.ofType(FHIR.`code`) => code:male
