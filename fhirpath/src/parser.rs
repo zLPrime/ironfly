@@ -186,7 +186,10 @@ impl Parser<'_> {
             Some((_, Part::Operand(only))) if parts.is_empty() => only,
             last => {
                 parts.extend(last);
-                without_steps(start, Start::Operators(parts))
+                Expression {
+                    start: (start, Start::Operators(parts)),
+                    steps: Vec::new(),
+                }
             }
         })
     }
@@ -211,7 +214,7 @@ impl Parser<'_> {
         // It is too large without its sign.
         if sign == Some(true) && matches!(&self.token, Token::Number(n) if n == "2147483648") {
             self.take()?;
-            let smallest = without_steps(sign_at, Start::Value(Item::Integer(i32::MIN)));
+            let smallest = value(sign_at, Item::Integer(i32::MIN));
             parts.push((sign_at, Part::Operand(smallest)));
             return Ok(());
         }
@@ -238,7 +241,10 @@ impl Parser<'_> {
                 inside
             }
             token => match self.start(at, &token)? {
-                Some(start) => without_steps(at, start),
+                Some(start) => Expression {
+                    start: (at, start),
+                    steps: Vec::new(),
+                },
                 None => Expression {
                     start: (at, Start::This),
                     steps: vec![(at, self.step(at, token)?)],
@@ -412,10 +418,7 @@ fn built_in(at: usize, name: &str, mut arguments: Vec<Expression>) -> Result<Ste
         ("where", Some(criteria), 1) => Ok(Step::Where(criteria)),
         ("exists", criteria, 0 | 1) => Ok(Step::Exists(criteria)),
         ("empty", None, _) => Ok(Step::Empty),
-        ("first", None, _) => {
-            let first = Start::Value(Item::Integer(0));
-            Ok(Step::Index(without_steps(at, first)))
-        }
+        ("first", None, _) => Ok(Step::Index(value(at, Item::Integer(0)))),
         ("not", None, _) => Ok(Step::Not),
         ("extension", Some(url), 1) => Ok(Step::Extension(url)),
         ("join", separator, 0 | 1) => Ok(Step::Join(separator)),
@@ -447,9 +450,8 @@ fn literal(at: usize, number: &str) -> Result<Item<'static>, Error> {
     Ok(Item::Decimal(format!("{zero}{digits}")))
 }
 
-fn without_steps(at: usize, start: Start) -> Expression {
-    Expression {
-        start: (at, start),
-        steps: Vec::new(),
-    }
+fn value(at: usize, item: Item<'static>) -> Expression {
+    let start = (at, Start::Value(item));
+    let steps = Vec::new();
+    Expression { start, steps }
 }
