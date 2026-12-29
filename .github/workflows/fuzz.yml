@@ -1,5 +1,6 @@
 name: Fuzzing
 # Fuzzes the parser and the round-trip for half an hour every night, going on from the inputs of the nights before.
+# Then FHIRPath, for 5 minutes.
 on:
   schedule:
     - cron: "17 2 * * *"
@@ -23,6 +24,8 @@ jobs:
       - run: mkdir -p fuzz/corpus/round_trip
       # At most 64 KB each, see tests/fuzz.cs.
       - run: cargo +nightly fuzz run round_trip --jobs "$(nproc)" fuzz/corpus/round_trip tests/corpus -- -max_len=65536 -max_total_time=1800 -timeout=10
+      - run: mkdir -p fuzz/corpus/fhirpath && grep '=> ' fhirpath/tests/cases.txt | split -l 1 -a 4 - fuzz/corpus/fhirpath/case-
+      - run: cargo +nightly fuzz run fhirpath --jobs "$(nproc)" fuzz/corpus/fhirpath -- -max_len=256 -max_total_time=300 -timeout=10
       - uses: actions/upload-artifact@v7
         if: failure()
         with:

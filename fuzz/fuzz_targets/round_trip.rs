@@ -5,12 +5,13 @@
 use ironfly::{Answer, Element, parse};
 use libfuzzer_sys::fuzz_target;
 use same_json::same_json;
-use std::panic;
 
 #[path = "../../tests/same_json/mod.rs"]
 mod same_json;
+#[path = "../save_input.rs"]
+mod save_input;
 
-fuzz_target!(init: save_input_on_panic(), |json: &str| {
+fuzz_target!(init: save_input::save_input_on_panic(), |json: &str| {
     let Ok(resource) = parse(json) else {
         return;
     };
@@ -32,15 +33,4 @@ fn read(element: &Element) {
     if let Some(resource) = element.resource() {
         resource.children().for_each(read);
     }
-}
-
-/// Rust's own abort skips libFuzzer's handler on Windows, so the input wouldn't be saved. C's abort reaches it.
-fn save_input_on_panic() {
-    unsafe extern "C" {
-        safe fn abort() -> !;
-    }
-    panic::set_hook(Box::new(|info| {
-        eprintln!("{info}");
-        abort();
-    }));
 }

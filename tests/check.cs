@@ -31,7 +31,7 @@ static class Check
     /// `agrees` when the tool agrees with `cases.txt`, `settled` for a disagreement `settled` lists,
     /// `UNSETTLED` for one it doesn't, and `STALE` for a `settled` entry the tool no longer reports.
     /// A finding's key, such as `patient/minimal.json` or `patient/minimal.json ele-1`, is what `settled` lists.
-    public static int Report(List<(string File, List<(string Key, string Text)> Found)> files, HashSet<string> settled)
+    public static int Report(List<(string File, List<(string Key, string Text)> Found)> files, HashSet<string> settled, string what = "files")
     {
         var diffs = 0;
         var unused = new HashSet<string>(settled);
@@ -51,7 +51,7 @@ static class Check
             diffs++;
             Console.WriteLine($"STALE      {key}: settled, but no longer reported");
         }
-        Console.WriteLine($"\n{files.Count} files, {settled.Count} settled, {diffs} unsettled or stale");
+        Console.WriteLine($"\n{files.Count} {what}, {settled.Count} settled, {diffs} unsettled or stale");
         return diffs > 0 ? 1 : 0;
     }
 

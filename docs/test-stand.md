@@ -163,6 +163,40 @@ patient.active().set("yes")   // Must not compile
 
 `cargo test` runs all of these, because `Cargo.toml` lists both crates as default members.
 
+## FHIRPath
+
+```text
+name.given.join(',') => 'Peter,James,Jim'
+name.nmae => ERROR 5 R4 has no element nmae
+```
+
+`fhirpath/tests/cases.txt` has a small resource, then what each path finds in it, or where it is wrong and why. A constant there is named by its text, such as %`2012-03`. `fhirpath/tests/usage.rs` is for what programs do: constants, functions, and going on from what a path found.
+
+`dotnet run tests/fhirpath.cs` compares it with HL7 and Firely, in about a minute and 4 GB, also in CI. `fhirpath/tests/answers.rs` evaluates the paths for it:
+
+```text
+UNSETTLED  testPrecedence2 => boolean false: 1+2*3+4 = 11
+  HL7: boolean true
+315 passed, 1437 refused
+What was refused: 181 is, 146 a unit, 78 |, ...
+```
+
+- **HL7's tests:** the 1,761 FHIRPath tests for R4 of the [test cases](https://github.com/FHIR/fhir-test-cases/blob/1.9.1/r4/fhirpath/tests-fhir-r4.xml) that `tests/hl7.cs` also uses. Firely turns their XML into JSON.
+  Each passes, is refused with an error because Ironfly doesn't support it, or is settled. The suite says which must fail.
+  The number that pass is fixed in the file, as a part that breaks would only be refused. Raise it when Ironfly supports more.
+  79 refused ones need only `=`, `!=` or an order: 38 of whole elements, such as `name = name`, and 41 of dates and times that R4 doesn't allow.
+- **Settled:** a finding with its result, such as `testHackerDeepOperators => integer 20001`. Another result is a new finding.
+- **Dates:** Ironfly doesn't read `@2012-04-15`, so there a constant has that value. One that R4 doesn't allow, such as `10:30`, is refused.
+- **Constants:** the tests also get those that [FHIR defines](https://hl7.org/fhir/R4/fhirpath.html#vars) and they use, such as `%sct`. `%resource` is refused, as a constant can't be an element.
+- **Firely:** about 1.5 million paths on the official examples: each element there is, and the operators and functions that fit it. Both must find the same, with the same types, though FHIR's `string` and a computed text look the same.
+  Firely must read the file. If both give an error, that counts as the same.
+  Not asked: operators on a choice that has several types in one file, as Firely then gives nothing where we give an error, and `ofType(BackboneElement)`, which is abstract.
+  Nor `first()`, `exists(…)` with a criterion, `ofType` with another type, or `=` of two lists. `cases.txt` and HL7's tests have those.
+  Nor boundaries, as Firely [doesn't round them](https://github.com/FirelyTeam/firely-net-sdk/pull/3725) yet: its `1.587.highBoundary(2)` is `1.5875`.
+  The zeros at the end of a division don't count, as in `12500.00 / 4`.
+
+`dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. All 139 that are about paths pass. Its list `VIEWS` names the 5 others, which are about the view, such as a union of different columns.
+
 ## Fuzzing
 
 A fuzzer mutates the test files into new texts, and keeps those that reach new code.
@@ -172,12 +206,15 @@ A fuzzer mutates the test files into new texts, and keeps those that reach new c
 - A text that parses is written as the same JSON, which parses to the same tree.
 - Reading its values, `validate` and `validate_with` never panic.
 
-CI does this for half an hour every night. To run it here:
+`fuzz/fuzz_targets/fhirpath.rs` does it with the paths of `fhirpath/tests/cases.txt`: none may panic, and each decimal it computes must be one of JSON.
+
+CI does this for half an hour every night, and 5 minutes for paths. To run it here:
 
 ```sh
 dotnet run tests/fuzz.cs                  # For an hour; Ctrl+C stops it sooner
 dotnet run tests/fuzz.cs -- 5             # For 5 minutes
 dotnet run tests/fuzz.cs -- path/to/file  # Only this text, such as a finding
+dotnet run tests/fuzz.cs -- 5 fhirpath    # FHIRPath instead, also with a file
 ```
 
 It works the same on Windows and Linux. Besides .NET 10, it needs this once:
@@ -189,8 +226,8 @@ cargo install cargo-fuzz
 
 On Windows it also needs the C++ AddressSanitizer, a component of the Visual Studio Installer.
 
-- **Inputs:** `fuzz/corpus/round_trip` keeps each text that reached new code. The next run goes on from them.
-- **Findings:** the run stops at the first, saves its text in `fuzz/artifacts/round_trip` and prints `FOUND` with its path. Make it a case first, then fix it.
+- **Inputs:** `fuzz/corpus/round_trip`, or `fhirpath`, keeps each text that reached new code. The next run goes on from them.
+- **Findings:** the run stops at the first, saves its text in `fuzz/artifacts` and prints `FOUND` with its path. Make it a case first, then fix it.
 - **Slow texts:** one that took 10 s or more is saved too, as `slow-unit-…`, and printed as `SLOW`. The run goes on. Time it with the path: if it is fast, the machine was busy, so delete it. Over 10 s is a `timeout-…` finding.
 - **More at once:** start it again in another terminal. They share their inputs.
 

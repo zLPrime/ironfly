@@ -1,10 +1,12 @@
 name: Official examples
 # Runs every official R4 JSON example, Synthea's sample patients and HL7's test cases through Ironfly and Firely,
-# and compares the anonymizer with Microsoft's and the validator with HL7's, whenever the code or the checks change.
+# and compares the anonymizer with Microsoft's and the validator with HL7's,
+# and HL7's and SQL on FHIR's FHIRPath tests through ironfly-fhirpath, whenever the code or the checks change.
 on:
   push:
     paths:
       - src/**
+      - fhirpath/**
       - poc/**
       - meta/**
       - tests/**
@@ -15,6 +17,7 @@ on:
   pull_request:
     paths:
       - src/**
+      - fhirpath/**
       - poc/**
       - meta/**
       - tests/**
@@ -53,6 +56,32 @@ jobs:
           path: target/fhir-test-cases/testcases.zip
           key: hl7-${{ hashFiles('tests/hl7.cs') }}
       - run: dotnet run tests/hl7.cs
+  fhirpath:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            target/r4/examples-json.zip
+            target/fhir-test-cases/testcases.zip
+          key: fhirpath-${{ hashFiles('tests/fhirpath.cs') }}
+      - run: dotnet run tests/fhirpath.cs
+  sql-on-fhir:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v6
+        with:
+          path: target/sql-on-fhir/source.zip
+          key: sql-on-fhir-${{ hashFiles('tests/sql-on-fhir.cs') }}
+      - run: dotnet run tests/sql-on-fhir.cs
   anonymizer:
     runs-on: ubuntu-latest
     steps:

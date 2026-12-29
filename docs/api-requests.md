@@ -19,7 +19,7 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [Where R4 defines an element](#where-r4-defines-an-element) | Validator | Guesses it from the names around |
 | [Whether a Quantity is a SimpleQuantity](#whether-a-quantity-is-a-simplequantity) | Validator | Lists the 55 places |
 | [One type for resources and elements](#one-type-for-resources-and-elements) | Validator | An enum of its own |
-| [Compare dates](#compare-dates) | Validator | Computes days and zones itself |
+| [Compare dates](#compare-dates) | Validator, FHIRPath | Computes days and zones itself |
 | [What a type is based on](#what-a-type-is-based-on) | Validator | A list of names |
 | [The questions of a resource](#the-questions-of-a-resource) | Validator | Validates with answers it makes up |
 | [Find an item by what is in it](#find-an-item-by-what-is-in-it) | Validator | A filter of its own |
@@ -378,7 +378,7 @@ start.partial_cmp(&end)   // None for 2012 and 2012-03, as it depends on the day
 
 **For** `per-1`: a Period must not end before it starts. A pipeline that sorts Observations by date needs it too.
 
-**Without it,** the validator computes the days and the zones itself.
+**Without it,** the validator computes the days and the zones itself. So does `fhirpath/src/date.rs`, which also has to read the date again: a constant such as `1978-03-12` is only text, and only an `Element` has `as_date_time()`.
 
 From [dates.rs](../poc/validator/src/dates.rs):
 

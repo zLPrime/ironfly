@@ -19,6 +19,7 @@ Write "not measured" rather than guess the gain. When one is done, delete its se
 | [Ask without copying text](#ask-without-copying-text) | Time | Not measured |
 | [Edit with classes without path text](#edit-with-classes-without-path-text) | Time | Not measured |
 | [Anonymize without walking for each rule](#anonymize-without-walking-for-each-rule) | Time | At most three quarters |
+| [Compare without copying text](#compare-without-copying-text) | Time | Not measured |
 
 ## How the numbers were measured
 
@@ -171,3 +172,13 @@ Do both in one walk, and write a path only for an issue.
 **Gain:** not measured, nor is how much of the 12 s the walks take. Measure that first.
 
 **Watch for:** a reference may lead to an entry that comes later in the Bundle.
+
+## Compare without copying text
+
+`name.where(use = 'official')` in `ironfly-fhirpath` copies `official` and each `use` into a new `String` to compare them. `value > 1.5` also reads both numbers from their text each time.
+
+Let the computed values borrow, as `Element::text` does.
+
+**Gain:** not measured. It matters most for the table maker, which evaluates each path on every resource.
+
+**Watch for:** the text in a path lives as long as the path, not the resource, and a result may outlive the path.

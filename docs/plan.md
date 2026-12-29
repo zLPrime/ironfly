@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 22 is next. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 22, as phase 8 is done. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -112,10 +112,10 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 ### Table maker
 
 - [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
-  It needs the FHIRPath subset under [Later](#later), which is a phase of its own, so that is built first and not in this stage. Views with only plain paths, such as `name.family`, don't need it.
+  It needs the FHIRPath of [phase 8](#phase-8-fhirpath-for-the-table-maker), so that is built first and not in this stage.
   Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
-  Done when every R4 test of SQL on FHIR passes, and the page and the test stand compare.
+  Done when every R4 test of SQL on FHIR passes, 144 today, and the page and the test stand compare.
 
 ### Research pipeline
 
@@ -142,11 +142,44 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
 
 **Not in it:** profiles, such as US Core, and the rules that need [FHIRPath](#later). They come with those phases.
 
+## Phase 8: FHIRPath for the table maker
+
+```rust
+let path = Path::new("name.where(use = 'official').first().family")?;   // Err: what it can't read or doesn't support
+path.evaluate(&patient)?                                                // Chalmers. Err: such as `name.given and true` with two `given`
+```
+
+The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpath/) that SQL on FHIR needs: what it [requires](https://github.com/HL7/sql-on-fhir/blob/main/input/pagecontent/StructureDefinition-ShareableViewDefinition-notes.md), and what its tests also use.
+
+| Part | Stage |
+|---|---|
+| `name.given`, `Patient.name`, `name[0]`, `$this`, `%constant`, parentheses, `'text'`, `true` | 25 |
+| `where`, `exists`, `empty`, `first`, `ofType`, `extension`, `not`, `join` | 25 |
+| `and`, `or`, and `=` and `!=` of text and booleans | 25 |
+| `1`, `0.5`, `-1`, `+ - * /`, `< <= > >=`, and `=` and `!=` of numbers, dates and times | 26 |
+| `lowBoundary`, `highBoundary` | 28 |
+
+- **A crate of its own,** `ironfly-fhirpath` in `fhirpath/`, like `ironfly-typed`. The table maker uses it, later the anonymizer and the validator too.
+  It uses only the public API of `ironfly`, which stays as it is. It compares dates itself, and reads from `meta/r4.txt` what the API doesn't tell, such as that an `Age` is a `Quantity`.
+- **Anything else is an error** of `Path::new`, such as `name.trace('x')`: never an empty result.
+- **`getResourceKey()` and `getReferenceKey(Patient)`** are SQL on FHIR's own, not FHIRPath. So the table maker has to be able to add functions. The anonymizer needs the same for `nodesByType`.
+
+- [x] **25. Paths.** Reads a path and finds elements with it. The team reviews the API before it is built: what a result is, how constants and functions are added, and whether a name R4 doesn't have, such as `nmae`, is an error.
+  `dotnet run tests/sql-on-fhir.cs` runs the paths of SQL on FHIR's tests, [described](test-stand.md#fhirpath).
+  Done when each part of stage 25 has a case, also with no element and with several, and every path of SQL on FHIR's tests that needs only these parts gives the expected values.
+- [x] **26. Numbers and dates.** Calculates and compares: `value.ofType(Range).low.value + 1`. Decimals are exact: `0.1 + 0.2 = 0.3`.
+  `2012 < 2012-03` is empty, as it depends on the month. `1 / 3` is [rounded](spec.md#what-it-supports), nothing else is.
+  Done when each operator has a case for each type it takes, and no number or date panics, also when fuzzed.
+- [x] **27. Comparison with HL7's tests and Firely.** `dotnet run tests/fhirpath.cs`, also in CI, [described](test-stand.md#fhirpath). Of HL7's 1,761 FHIRPath tests for R4, 256 passed then, 1,500 were refused and 5 were settled.
+  Done when each that needs only stages 25 and 26 passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
+- [x] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.
+  Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
+
 ## Later
 
 Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
 
-1. **FHIRPath.** First the subset that SQL on FHIR needs, then the rest.
+1. **The rest of FHIRPath,** after [phase 8](#phase-8-fhirpath-for-the-table-maker).
    When it is there, the anonymizer uses it instead of its own `path.rs`, and for the cases of `generalize`, such as `$this>=0 and $this<20`.
    Only `nodesByType('Address')` stays in the anonymizer, as it is Microsoft's own function and not FHIRPath.
    Done when `path.rs` is gone or holds only that, and the comparison with Microsoft's tool gives the same results as before.
@@ -191,6 +224,7 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | A code nobody could check is an error, `UNCHECKED_CODE` | `Ok` must mean that every code asked about is right. Who accepts local codes skips that category |
 | Typed classes wrap the generic tree, in their own crate | One parser, writer and set of checks, no resource names in `src/`, and generic users don't compile them |
 | `build.rs` writes the classes from `r4.txt`; they aren't committed | About 130,000 lines, which could fall behind `r4.txt` |
+| FHIRPath is a crate of its own | The whole of it has about 110 functions, and other implementations have several times the code of `ironfly`. Who only parses doesn't compile it |
 | Structure before FHIRPath, profiles and terminology | A gateway and a pipeline need structure first |
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |

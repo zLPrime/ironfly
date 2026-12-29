@@ -1,13 +1,15 @@
 #!/usr/bin/env dotnet
 // Fuzzes the parser and the round-trip, see docs/test-stand.md: `dotnet run tests/fuzz.cs`, for an hour,
 // or for the minutes after `--`. Given a file instead, such as one it saved, tries only that.
+// With `fhirpath` as the last argument, fuzzes FHIRPath instead.
 
 #:include check.cs
 #:property PublishAot=false
 
 using System.Diagnostics;
 
-var arg = args.FirstOrDefault() ?? "60";
+var target = args.LastOrDefault() == "fhirpath" ? "fhirpath" : "round_trip";
+var arg = args.FirstOrDefault(a => a != target) ?? "60";
 var isFuzzing = int.TryParse(arg, out var minutes);
 if (!isFuzzing && !File.Exists(arg))
 {
@@ -16,15 +18,22 @@ if (!isFuzzing && !File.Exists(arg))
 }
 
 var root = Path.GetDirectoryName(Check.Tests)!;
-var inputs = Path.Combine(root, "fuzz", "corpus", "round_trip");
-var findings = Path.Combine(root, "fuzz", "artifacts", "round_trip");
+var inputs = Path.Combine(root, "fuzz", "corpus", target);
+var findings = Path.Combine(root, "fuzz", "artifacts", target);
 Directory.CreateDirectory(inputs);
+if (target == "fhirpath")
+{
+    var cases = File.ReadLines(Path.Combine(root, "fhirpath", "tests", "cases.txt")).Where(line => line.Contains("=> "));
+    foreach (var (line, i) in cases.Select((line, i) => (line, i)))
+        File.WriteAllText(Path.Combine(inputs, $"case-{i}"), line);
+}
 
 // At most 64 KB each: otherwise the fuzzer makes texts as long as the 1 MB strings in the test files, which is far slower.
+// A path needs far less.
 string[] what = isFuzzing
-    ? [inputs, Check.Corpus, "--", "-max_len=65536", "-timeout=10", $"-max_total_time={minutes * 60}"]
+    ? [inputs, .. target == "fhirpath" ? Array.Empty<string>() : [Check.Corpus], "--", $"-max_len={(target == "fhirpath" ? 256 : 65536)}", "-timeout=10", $"-max_total_time={minutes * 60}"]
     : [Path.GetFullPath(arg)];
-var start = new ProcessStartInfo("cargo", ["+nightly", "fuzz", "run", "round_trip", .. what])
+var start = new ProcessStartInfo("cargo", ["+nightly", "fuzz", "run", target, .. what])
 {
     WorkingDirectory = root,
     RedirectStandardError = true,

@@ -1,0 +1,17 @@
+[package]
+name = "ironfly-fhirpath"
+version = "0.1.0"
+edition = "2024"
+rust-version.workspace = true
+license = "MIT OR Apache-2.0"
+publish = false
+
+[lints]
+workspace = true
+
+[dependencies]
+ironfly = { path = ".." }
+
+# Only to read SQL on FHIR's tests.
+[dev-dependencies]
+serde_json = "1"

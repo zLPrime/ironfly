@@ -51,10 +51,18 @@ dependencies = [
 ]
 
 [[package]]
+name = "ironfly-fhirpath"
+version = "0.1.0"
+dependencies = [
+ "ironfly",
+]
+
+[[package]]
 name = "ironfly-fuzz"
 version = "0.0.0"
 dependencies = [
  "ironfly",
+ "ironfly-fhirpath",
  "libfuzzer-sys",
  "serde_json",
 ]

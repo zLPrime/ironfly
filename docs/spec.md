@@ -29,6 +29,7 @@ Observation
 | Parser | Turns JSON into the tree, guided by metadata |
 | Writer | Turns the tree into JSON, guided by the same metadata |
 | [Typed classes](#typed-classes) | Optional: a class for each type, over the same tree |
+| [FHIRPath](#fhirpath) | Optional: finds elements with a path, such as `name.given.first()` |
 
 `r4.txt` is generated from the official R4 definitions, so no resource needs Rust code:
 
@@ -443,6 +444,229 @@ Patient  DomainResource
 The crate's `build.rs` writes them each time `r4.txt` changes, before the compiler runs. It reads the file with the parser's own `src/meta.rs`, so both agree on what R4 is.
 The file is the same each time, byte for byte, and isn't committed.
 The seven primitive classes, `New`, `Edit` and `Many` are written by hand. `cargo doc --open -p ironfly-typed` shows the classes.
+
+## FHIRPath
+
+A separate, optional crate, `ironfly-fhirpath` in `fhirpath/`, that finds elements of a resource with a [FHIRPath](https://hl7.org/fhirpath/N1/).
+
+```rust
+let path = Path::new("name.where(use = 'official').given")?;
+for item in path.evaluate(&patient)? {
+    item.text()                                // Some("Peter"), then Some("James")
+}
+
+Path::new("name.nmae")                         // Err: 5: R4 has no element nmae
+Path::new("name.trace('x')")                   // Err: 5: trace isn't supported
+Path::new("name.given and true")?.evaluate(&patient)  // Err: 11: needs one item, not 2
+```
+
+It uses only the public API of `ironfly`, and reads R4's names and types from `meta/r4.txt`.
+
+```rust
+impl Path {
+    fn new(text: &str) -> Result<Path, Error>;
+    fn evaluate<'a>(&self, on: impl Into<Item<'a>>) -> Result<Vec<Item<'a>>, Error>;
+
+    // The same, with constants and functions.
+    fn new_with(text: &str, context: &Context) -> Result<Path, Error>;
+    fn evaluate_with<'a>(&self, on: impl Into<Item<'a>>, context: &Context) -> Result<Vec<Item<'a>>, Error>;
+}
+
+/// One item of a result: found in the resource, or computed.
+#[derive(Clone, Debug)]
+#[non_exhaustive]
+pub enum Item<'a> {
+    Resource(&'a Resource),                    // Also a nested one, as in contained
+    Element(&'a Element),
+    Boolean(bool),                             // name.exists()
+    Integer(i32),                              // %rowIndex
+    String(String),                            // 'A', name.given.join(' ')
+    Decimal(String),                           // 0.5, 1 / 3: the exact text, such as 75.50
+    Date(String),                              // birthDate.value, as precise as its text: 1974-12
+    DateTime(String),                          // Also that of an instant
+    Time(String),                              // 18:12:00
+}
+
+impl Item<'_> {
+    fn text(&self) -> Option<Cow<str>>;        // As Element::text. A Boolean is true or false
+    fn as_bool(&self) -> Option<bool>;         // Of a Boolean, or of an element such as active
+}
+```
+
+- **A result is a list,** in the order of the JSON. Nothing found is an empty list, not an error.
+- **An element stays one:** `name.given` gives each `given` with its extensions and type. Only what no element holds is computed.
+- **Numbers and dates are text,** so none loses digits or precision. A program can give one: `Item::Date("1978-03-12".into())`.
+  Where a path uses one that R4 doesn't allow, such as `Item::Date("yesterday".into())` or a time of day without a zone in a `DateTime`, that is an error.
+- **`evaluate` starts anywhere:** from a `&Resource`, an `&Element` or an `Item`. So the table maker finds each `name`, then evaluates `family` on it.
+
+### Constants and functions
+
+```rust
+let mut context = Context::new();
+context.constant("name_use", "official");      // Or a bool, i32 or String
+context.constant("rowIndex", 0);
+context.constant("born", Item::Date("1978-03-12".into()));
+context.function("getReferenceKey", 0..=1, |input, arguments| {   // Up to one argument
+    reference_keys(input, arguments.first())   // Ok(the items), or Err(why)
+});
+
+let names = Path::new_with("name.where(use = %name_use)", &context)?;
+let index = Path::new_with("%rowIndex", &context)?;
+for (i, name) in names.evaluate_with(&patient, &context)?.into_iter().enumerate() {
+    context.constant("rowIndex", i as i32);    // Replaces it
+    index.evaluate_with(name, &context)?       // 0, then 1
+}
+```
+
+```rust
+impl Context {
+    fn new() -> Context;
+    fn constant(&mut self, name: &str, value: impl Into<Item<'static>>);
+    fn function(&mut self, name: &str, arguments: RangeInclusive<usize>,
+        function: impl for<'a> Fn(&[Item<'a>], &[&str]) -> Result<Vec<Item<'a>>, String> + 'static);
+}
+```
+
+- **`new_with` checks the names,** so `%wrong_name` is an error before any resource is read. `evaluate_with` takes the values. If its context lacks a name of the path, that is an error too, even where the path doesn't get that far.
+- **A function gets every item before its dot,** or without a dot, the item the path is evaluated on, or in `where` the one it tests.
+- **Its arguments are types or text:** `getReferenceKey(Patient)` and `nodesByType('HumanName')` both give the bare name. `Pateint`, any other argument and a wrong number of them are errors of `new_with`.
+- **A function named like one of FHIRPath's** replaces it.
+- **No constant is predefined,** so `%resource` and `%ucum` are errors until they are given. A constant can't be an element.
+
+### Errors of a path
+
+```rust
+pub struct Error { pub at: usize, pub message: String }   // Prints as 5: trace isn't supported
+```
+
+`at` is the byte in the path where the problem is, from 0. There are no categories, as no program needs them yet.
+
+| From `Path::new` | |
+|---|---|
+| `name.`, `@@`, `'\u+041'` | Not a FHIRPath |
+| `name.trace('x')`, `a \| b`, `$index`, a comment | Not supported, or no FHIRPath either |
+| `ofType(System.Quantity)` | Not supported, as there are no quantities yet |
+| `name.nmae`, `Pateint.name`, `ofType(string1)` | R4 has no such element or type |
+| `ofType(DomainResource)` | [Only concrete types](https://hl7.org/fhir/R4/fhirpath.html#functions) |
+| `%wrong_name` | No such constant |
+| `name.first(1)` | A wrong number of arguments |
+| `2147483648` | Too large for an integer. `2147483648.0` works |
+| `@2012`, `5 'mg'` | No dates or quantities yet, but a constant can be a date |
+| Brackets inside each other over 100 levels | Too deep |
+
+| From `evaluate` | |
+|---|---|
+| `name.given and true`, with two `given` | More than one item where one is needed |
+| `name.where(family)` | [Not a boolean](https://hl7.org/fhirpath/N1/#wherecriteria-expression-collection) |
+| `Encounter.status` on a Patient | [Another type](https://hl7.org/fhirpath/N1/#path-selection) |
+| `name.join(',')`, `name = name` | Doesn't work on a HumanName |
+| `Observation.valueQuantity` | [R4 names it `value`](https://hl7.org/fhir/R4/fhirpath.html#polymorphism), so `value.ofType(Quantity)` |
+| `1 + 'a'`, `-'a'`, `birthDate + 1`, `1 < 'a'`, `active < true` | [Types that don't fit](https://hl7.org/fhirpath/N1/#comparison) |
+| `value.value > 5`, where the value is `1e99999999999999999999` | An exponent over 19 digits |
+| `value > 5`, `value = 5`, with a Quantity | No units yet. `value.value > 5` ignores the unit |
+| `value.lowBoundary()`, with a Quantity | No quantities yet. `value.value.lowBoundary()` works |
+
+**The gap:** a name that R4 has, but not there, such as `birthDate.family`, gives nothing, not an error. `valueQuantity` is an error only on an element that has it.
+An exact check needs to know the type of every step. The element doesn't tell it for a `Patient.contact`, and `value.low` is right if only some of the values are a Range.
+
+### What it supports
+
+| Path | Result |
+|---|---|
+| `name.given` | Every `given` of every `name` |
+| `Patient.name`, `Resource.id` | The same as `name` and `id`, if the resource is one. `` `Patient`.name `` too |
+| `` text.`div` `` | A name that is also an operator needs backticks |
+| `name[0]`, `name[%i]` | Counted from 0. Nothing if there is no such item, as with `name[-1]` |
+| `$this` | In `where` and `exists`, the item it tests. Elsewhere, the one the path is evaluated on |
+| `name.where(use = 'official')` | The items for which it is `true`. If it is empty, the item is left out |
+| `name.exists()`, `name.exists(use = 'official')`, `name.empty()` | One boolean |
+| `name.first()` | The same as `name[0]` |
+| `value.ofType(Quantity)` | Also an Age, which is a Quantity. But a `code` [isn't a `string`](https://hl7.org/fhir/R4/fhirpath.html#functions) |
+| `ofType(FHIR.code)`, `ofType(String)`, `ofType(System.String)` | A type can [name its model](https://hl7.org/fhirpath/N1/#models). `System` has those of computed values, such as `name.family.value`. No element has one |
+| `extension('http://…')` | The extensions with exactly this URL |
+| `active.not()` | The other boolean. Nothing stays nothing |
+| `name.given.join(', ')`, `name.given.join()` | [One text](https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#joinseparator-string--string). Nothing stays nothing |
+| `1`, `0.50` | An integer, and a decimal with its exact text |
+| `'it\'s'`, `true`, `false` | The value. In a text, `\p` is [only `p`](https://hl7.org/fhirpath/N1/#string), but `\u` needs four digits, as in HL7's tests |
+
+**`=` and `!=`**
+
+| Path | Result |
+|---|---|
+| `gender = 'male'` | `true` or `false`. Every type that is text in JSON, but not a date or time, compares as text |
+| `1.10 = 1.1`, `1 = 1.0` | `true`: [numbers compare by value](https://hl7.org/fhirpath/N1/#equals), exactly, however many digits they have |
+| `gender = 'male'` without a `gender` | Nothing |
+| `name.given = 'Peter'`, with two `given` | `false`, as [the numbers differ](https://hl7.org/fhirpath/N1/#equals). With as many on each side, in order |
+| `active = 'true'`, `name = 'Peter'`, `birthDate = '1974-12-25'` | `false`, as the types differ |
+
+**`<`, `<=`, `>` and `>=`** compare two numbers, two texts, or two dates or times. Texts compare by their Unicode values, so `'B' < 'a'`. More than one item on a side is an error.
+
+**Dates and times,** with every one of these operators:
+
+| Compared | Result |
+|---|---|
+| `2012` and `2013-03` | Different: [the years decide](https://hl7.org/fhirpath/N1/#datetime-equality) |
+| `2012` and `2012-03`, `2012-03-01` and `2012-03-01T10:00:00Z` | Nothing, as it depends on the rest |
+| `10:30:31` and `10:30:31.0` | Equal: seconds are one number with their fraction |
+| `10:00:00+02:00` and `08:00:00Z` on one day | Equal: the same moment |
+| `2012-03-01` and `2012-02-29T23:00:00-05:00` | The first is later. A date has no zone, so it is read in that of the other. [FHIRPath leaves this open](https://hl7.org/fhirpath/N1/#datetime-equality) |
+| A date and a time of day | Of different types, so `=` is `false` and `<` an error |
+
+R4 has no time of day without a zone in a dateTime, so two times always compare, and the zone of the computer never matters.
+
+**`+`, `-`, `*` and `/`** take one number on each side, or nothing, which gives nothing.
+
+| Path | Result |
+|---|---|
+| `1 + 2`, `2 * 3` | An integer: `3`, `6` |
+| `0.1 + 0.2`, `1 + 0.50` | A decimal, exact: `0.3`, `1.50` |
+| `3 / 2`, `4 / 2` | [Always a decimal](https://hl7.org/fhirpath/N1/#division), without zeros at the end: `1.5`, `2` |
+| `1 / 3`, `2 / 3` | Rounded to the 28 digits FHIRPath [requires](https://hl7.org/fhirpath/N1/#decimal). Only a division rounds |
+| `1 / 0` | [Nothing](https://hl7.org/fhirpath/N1/#division) |
+| `2147483647 + 1` | [Nothing](https://hl7.org/fhirpath/N1/#math-2), as it is too large for an integer |
+| `value.value + 1`, where the value is `1e100` or `1e-100` | Nothing: a number or a result that needs over 38 digits, written out |
+| `'a' + 'b'` | `'ab'` |
+| `-1`, `-value.value`, `+1` | The number with its sign changed, or as it is |
+| `-2147483648` | The smallest integer, though `2147483648` alone is too large for one |
+
+**`lowBoundary()` and `highBoundary()`** give the least and the greatest that a value can mean, as only its digits are known. They come from the [draft of FHIRPath](https://github.com/HL7/FHIRPath/blob/master/input/pages/index.md#lowboundaryprecision-integer-decimal--quantity--date--datetime--time), not from the normative one.
+
+| Value | `lowBoundary()` | `highBoundary()` |
+|---|---|---|
+| `1.0`, as half of the last digit is unknown | `0.95000000` | `1.05000000` |
+| `-1.587` | `-1.58750000` | `-1.58650000` |
+| `1`, which becomes a decimal | `0.50000000` | `1.50000000` |
+| `9.5e2` | `945.00000000` | `955.00000000` |
+| The date `1970-06` | `1970-06-01` | `1970-06-30` |
+| The dateTime `2010-10-10`: it has no zone, so it gets [the widest](https://github.com/FHIR/sql-on-fhir.js/blob/main/tests/fn_boundary.json) | `2010-10-10T00:00:00.000+14:00` | `2010-10-10T23:59:59.999-12:00` |
+| `2010-10-10T10:00:00+02:00`, which keeps its own | `2010-10-10T10:00:00.000+02:00` | `2010-10-10T10:00:00.999+02:00` |
+| `12:34:00`, `12:34:00.5` | `12:34:00.000`, `12:34:00.500` | `12:34:00.999`, `12:34:00.599` |
+| `12:34:00.123456`: more exact than milliseconds, so it stays | `12:34:00.123456` | `12:34:00.123456` |
+
+Both can take a precision:
+
+| Path | Result |
+|---|---|
+| `1.587.lowBoundary(6)`, `1.587.highBoundary(2)` | `1.586500`, `1.59`: so many places after the point. Without it, 8 |
+| `0.0034.highBoundary(1)`, `(-0.0034).lowBoundary(1)` | `0.1`, `-0.1`: always rounded outward, so that the value is between them. HL7's tests expect 0, but the draft doesn't say so |
+| `lowBoundary(4)`, `(6)`, `(8)` of a date | So many digits: a year, a month, a day. It can also cut: `2014-05-20` is `2014-05`, for both |
+| `lowBoundary(14)`, `(17)` of a dateTime, also those of a date | Seconds, milliseconds |
+| `lowBoundary(6)`, `(9)` of a time | Seconds, milliseconds |
+
+**The result is nothing** for:
+
+- **Any other precision,** such as 5, 17 or -1 digits for a date, or -1 or over 28 places for a number. So a mistake in it isn't noticed. The draft says so only if it is too large. Hours or minutes alone, such as 10 digits for a dateTime, are nothing too, as R4 has none.
+- **A boundary with over 38 digits,** written out and before it is rounded: that of a number with 38 has one more.
+
+Anything else than a number, a date or a time is an error. So is a precision that isn't an integer, such as `'1'` or `1.0`.
+
+**[What binds stronger](https://hl7.org/fhirpath/N1/#operator-precedence):** `.` and `[]`, then a sign, then `*` and `/`, then `+` and `-`, then `<` and the like, then `=`. So `-1.exists()` is `-(1.exists())`, an error. Operators of the same strength go from left to right.
+
+**`and` and `or`** also take nothing: `false and` nothing is `false`, `true or` nothing is `true`, and otherwise the result is nothing. [One item that isn't a boolean](https://hl7.org/fhirpath/N1/#singleton-evaluation-of-collections) counts as `true`. `and` binds stronger than `or`, and `=` stronger than both.
+
+**A primitive with only an extension,** such as a `given` that is `null`, is an item: `exists()` is `true`. Where a value is needed, as in `=`, `and` and `join`, it counts as nothing. The specification doesn't say so.
+
+**`birthDate.value`** is the primitive's value without its metadata, as [R4 has it](https://hl7.org/fhir/R4/fhirpath.html#functions).
 
 ## Errors
 
