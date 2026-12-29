@@ -1,8 +1,9 @@
 //! Reads a path into steps.
 
 use crate::{
-    Context, Error, Item, error, r4,
+    Context, Error, Item, check_count, error, r4,
     token::{Token, Tokens},
+    wrong_count,
 };
 
 /// Such as `name.given[0]`. Long paths and many operators make it longer, not deeper, so only brackets nest.
@@ -46,7 +47,8 @@ pub enum Step {
 #[derive(Debug)]
 pub enum Used {
     Constant(usize, String),
-    Function(usize, String),
+    /// With the number of its arguments.
+    Function(usize, String, usize),
 }
 
 #[derive(Clone, Copy, Debug)]
@@ -286,9 +288,8 @@ impl Parser<'_> {
     }
 
     fn function(&mut self, at: usize, name: String) -> Result<Step, Error> {
-        let wrong = |count| error(at, format!("{name} can't take {count} arguments"));
+        let wrong = |count| wrong_count(at, &name, count);
         if let Ok((allowed, _)) = self.context.function_at(at, &name) {
-            self.used.push(Used::Function(at, name.clone()));
             let arguments = self.arguments(|parser, _| match &parser.token {
                 Token::Text(text) => {
                     let text = text.clone();
@@ -296,10 +297,10 @@ impl Parser<'_> {
                 }
                 _ => parser.type_name(),
             })?;
-            return match allowed.contains(&arguments.len()) {
-                true => Ok(Step::Function(name, arguments)),
-                false => Err(wrong(arguments.len())),
-            };
+            let count = arguments.len();
+            check_count(allowed, at, &name, count)?;
+            self.used.push(Used::Function(at, name.clone(), count));
+            return Ok(Step::Function(name, arguments));
         }
         if name == "ofType" {
             let mut types = self.arguments(|parser, _| parser.type_specifier())?;

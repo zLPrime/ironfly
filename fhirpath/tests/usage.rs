@@ -237,6 +237,25 @@ fn functions() {
     }
 }
 
+/// The context that evaluates can have another function of the same name. This patient has no photo.
+#[test]
+fn a_function_never_gets_a_wrong_number_of_arguments() {
+    let mut context = Context::new();
+    context.function("f", 0..=1, |_, _| Ok(Vec::new()));
+    let none = Path::new_with("photo.where(f())", &context).unwrap();
+    let one = Path::new_with("f('x')", &context).unwrap();
+    context.function("f", 1..=1, |_, arguments| {
+        Ok(arguments.iter().map(|a| Item::from(*a)).collect())
+    });
+    let patient = patient();
+    let error = none.evaluate_with(&patient, &context).unwrap_err();
+    assert_eq!(error.to_string(), "12: f can't take 0 arguments");
+    assert_eq!(
+        texts(&one.evaluate_with(&patient, &context).unwrap()),
+        ["x"]
+    );
+}
+
 /// Such as the anonymizer's `nodesByType('HumanName')`, or one that FHIRPath has.
 #[test]
 fn a_function_takes_text_and_can_replace_one() {

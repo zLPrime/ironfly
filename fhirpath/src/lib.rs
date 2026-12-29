@@ -63,7 +63,10 @@ impl Path {
         for used in &self.used {
             match used {
                 Used::Constant(at, name) => context.constant_at(*at, name).map(|_| ())?,
-                Used::Function(at, name) => context.function_at(*at, name).map(|_| ())?,
+                Used::Function(at, name, count) => {
+                    let (allowed, _) = context.function_at(*at, name)?;
+                    check_count(allowed, *at, name, *count)?;
+                }
             }
         }
         evaluate::evaluate(&self.expression, &on.into(), context)
@@ -225,6 +228,22 @@ impl fmt::Display for Error {
 }
 
 impl std::error::Error for Error {}
+
+fn check_count(
+    allowed: &RangeInclusive<usize>,
+    at: usize,
+    name: &str,
+    count: usize,
+) -> Result<(), Error> {
+    match allowed.contains(&count) {
+        true => Ok(()),
+        false => Err(wrong_count(at, name, count)),
+    }
+}
+
+fn wrong_count(at: usize, name: &str, count: usize) -> Error {
+    error(at, format!("{name} can't take {count} arguments"))
+}
 
 fn error(at: usize, message: impl Into<String>) -> Error {
     let message = message.into();
