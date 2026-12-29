@@ -130,39 +130,11 @@ fn apply<'a>(
                 Some(separator) => text(&argument(separator)?, at)?,
                 None => Some(String::new()),
             };
-            let mut texts = Vec::new();
-            for item in values(&items) {
-                match item {
-                    Item::String(text) => texts.push(text),
-                    other => {
-                        let message = format!("needs text, not {}", type_name(&other));
-                        return Err(error(at, message));
-                    }
-                }
-            }
-            let separator = separator.filter(|_| !texts.is_empty());
-            let joined = separator.map(|separator| Item::String(texts.join(&separator)));
-            return Ok(joined.into_iter().collect());
+            return join(&items, separator, at);
         }
         Step::Boundary(is_high, precision) => {
-            let precision = precision.as_ref();
-            let precision = precision.map(|precision| one(&argument(precision)?, at));
-            let precision = precision.transpose()?;
-            let digits = match &precision {
-                Some(Some(Item::Integer(digits))) => Some(*digits),
-                Some(Some(other)) => {
-                    let message = format!("{} isn't a precision", type_name(other));
-                    return Err(error(at, message));
-                }
-                Some(None) | None => None,
-            };
-            let Some(item) = one(&items, at)? else {
-                return Ok(Vec::new());
-            };
-            let found = boundary(&item, *is_high, digits, at)?;
-            // A precision that is empty gives nothing, but doesn't hide an error.
-            let found = found.filter(|_| !matches!(precision, Some(None)));
-            return Ok(found.into_iter().collect());
+            let precision = precision.as_ref().map(argument).transpose()?;
+            return find_boundary(&items, *is_high, precision, at);
         }
         Step::Function(name, arguments) => {
             let (_, function) = context.function_at(at, name)?;
@@ -171,6 +143,48 @@ fn apply<'a>(
         }
     }
     Ok(items)
+}
+
+// Both apart from `apply`, which so needs less of the stack.
+
+fn join<'a>(items: &[Item<'a>], separator: Option<String>, at: usize) -> Items<'a> {
+    let mut texts = Vec::new();
+    for item in values(items) {
+        match item {
+            Item::String(text) => texts.push(text),
+            other => {
+                let message = format!("needs text, not {}", type_name(&other));
+                return Err(error(at, message));
+            }
+        }
+    }
+    let separator = separator.filter(|_| !texts.is_empty());
+    let joined = separator.map(|separator| Item::String(texts.join(&separator)));
+    Ok(joined.into_iter().collect())
+}
+
+fn find_boundary<'a>(
+    items: &[Item<'a>],
+    is_high: bool,
+    precision: Option<Vec<Item>>,
+    at: usize,
+) -> Items<'a> {
+    let precision = precision.map(|precision| one(&precision, at)).transpose()?;
+    let digits = match &precision {
+        Some(Some(Item::Integer(digits))) => Some(*digits),
+        Some(Some(other)) => {
+            let message = format!("{} isn't a precision", type_name(other));
+            return Err(error(at, message));
+        }
+        Some(None) | None => None,
+    };
+    let Some(item) = one(items, at)? else {
+        return Ok(Vec::new());
+    };
+    let found = boundary(&item, is_high, digits, at)?;
+    // A precision that is empty gives nothing, but doesn't hide an error.
+    let found = found.filter(|_| !matches!(precision, Some(None)));
+    Ok(found.into_iter().collect())
 }
 
 /// Adds the elements of this name in `item`.

@@ -224,8 +224,17 @@ impl Parser<'_> {
     }
 
     fn path(&mut self) -> Result<Expression, Error> {
+        let mut path = self.first()?;
+        while self.is(".") || self.is("[") {
+            path.steps.push(self.next_step()?);
+        }
+        Ok(path)
+    }
+
+    /// Up to the first `.` or `[`.
+    fn first(&mut self) -> Result<Expression, Error> {
         let (at, token) = self.take()?;
-        let mut path = match token {
+        Ok(match token {
             Token::Symbol("(") => {
                 let inside = self.nested(at)?;
                 self.expect(")")?;
@@ -241,23 +250,21 @@ impl Parser<'_> {
                     steps: vec![(at, self.step(at, token)?)],
                 },
             },
-        };
-        loop {
-            if self.is(".") {
-                self.take()?;
-                let (at, token) = self.take()?;
-                path.steps.push((at, self.step(at, token)?));
-            } else if self.is("[") {
-                let (at, _) = self.take()?;
-                path.steps.push((at, Step::Index(self.index(at)?)));
-                self.expect("]")?;
-            } else {
-                return Ok(path);
-            }
-        }
+        })
     }
 
-    /// What a path starts with, or `None` if that is a step. Apart from `path`, which so needs less of the stack.
+    /// `.given` or `[0]`.
+    fn next_step(&mut self) -> Result<(usize, Step), Error> {
+        let (bracket, symbol) = self.take()?;
+        if symbol == Token::Symbol("[") {
+            let index = self.index(bracket)?;
+            return self.expect("]").map(|()| (bracket, Step::Index(index)));
+        }
+        let (at, token) = self.take()?;
+        self.step(at, token).map(|step| (at, step))
+    }
+
+    /// What a path starts with, or `None` if that is a step. Apart from `first`, which so needs less of the stack.
     fn start(&mut self, at: usize, token: &Token) -> Result<Option<Start>, Error> {
         Ok(Some(match token {
             Token::This => Start::This,
