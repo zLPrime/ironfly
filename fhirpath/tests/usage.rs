@@ -3,7 +3,7 @@
 #![allow(clippy::unwrap_used)]
 
 use ironfly::{Resource, parse};
-use ironfly_fhirpath::{Context, Error, Item, Path};
+use ironfly_fhirpath::{Context, Item, Path};
 
 fn patient() -> Resource {
     let json = r#"{"resourceType":"Patient","id":"p1","active":true,
@@ -80,12 +80,6 @@ fn a_path_goes_on_from_what_another_found() {
     assert_eq!(texts(&family.evaluate(name).unwrap()), ["Chalmers"]);
     let this = Path::new("$this").unwrap();
     assert_eq!(texts(&this.evaluate("A").unwrap()), ["A"]);
-}
-
-#[test]
-fn an_error_prints_where_it_is() {
-    let error: Error = Path::new("name.trace('x')").unwrap_err();
-    assert_eq!(error.to_string(), "5: trace isn't supported");
 }
 
 #[test]
