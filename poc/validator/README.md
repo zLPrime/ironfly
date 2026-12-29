@@ -136,5 +136,6 @@ A settled difference says who alone reports what, such as `only hl7 per-1 | Pati
 - **It compares numbers without their units** in `rng-2`.
 - **LOINC codes of vital signs,** such as `29463-7`, make it apply a profile too, so it reports more than R4's own rules.
 - **Loading takes about 10 s,** and minutes on the very first run.
+- **Each start asks `packages2.fhir.org` for something,** even without a terminology server, and waits minutes if that is slow. So `hl7.cs` forbids it the network, except when a first run has to fetch the FHIR packages.
 
 `cargo test` covers the rest offline.

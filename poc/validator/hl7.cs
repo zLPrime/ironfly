@@ -53,21 +53,27 @@ bool Validate(string[] part)
     var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
     foreach (var (i, file) in part.Index()) File.Copy(file, Path.Combine(copies, $"{i}.json"));
     var written = Path.Combine(copies, "output.json");
-    // The options of `tests/run-validator.cs`, without a terminology server.
-    var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".",
-        "-version", "4.0.1", "-output", written, "-tx", "n/a", "-disable-default-resource-fetcher", "-assumeValidRestReferences",
-        "-allow-example-urls=true", "-extension", "http://example.org", "-txCache", "n/a"])
-        { WorkingDirectory = copies, RedirectStandardOutput = true };
     var log = "";
-    try
+    // Even without a terminology server, each start asks packages2.fhir.org for something, and waits minutes if that is slow.
+    // So the network is only for a first run, which has no FHIR packages yet: without them, it fails at once.
+    foreach (string[] network in new string[][] { ["-no-http-access"], [] })
     {
-        using var validator = Process.Start(start)!;
-        log = validator.StandardOutput.ReadToEnd();
-        validator.WaitForExit();
-    }
-    catch (Win32Exception e)
-    {
-        log = e.Message;
+        // The options of `tests/run-validator.cs`, without a terminology server.
+        var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".",
+            "-version", "4.0.1", "-output", written, "-tx", "n/a", "-disable-default-resource-fetcher", "-assumeValidRestReferences",
+            "-allow-example-urls=true", "-extension", "http://example.org", "-txCache", "n/a", .. network])
+            { WorkingDirectory = copies, RedirectStandardOutput = true };
+        try
+        {
+            using var validator = Process.Start(start)!;
+            log = validator.StandardOutput.ReadToEnd();
+            validator.WaitForExit();
+        }
+        catch (Win32Exception e)
+        {
+            log = e.Message;
+        }
+        if (File.Exists(written)) break;
     }
     // Nothing is written if the validator itself fails.
     if (!File.Exists(written))
