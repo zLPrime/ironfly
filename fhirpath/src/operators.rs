@@ -143,6 +143,7 @@ fn math<'a>(a: &Item, operator: Operator, b: &Item, at: usize) -> Result<Option<
 
 /// `None` if the integer would be too large.
 pub fn sign<'a>(is_negative: bool, item: Item<'a>, at: usize) -> Result<Option<Item<'a>>, Error> {
+    check(&item, at)?;
     Ok(match item {
         Item::Integer(_) | Item::Decimal(_) if !is_negative => Some(item),
         Item::Integer(integer) => integer.checked_neg().map(Item::Integer),

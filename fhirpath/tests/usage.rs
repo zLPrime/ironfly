@@ -165,6 +165,22 @@ fn numbers_and_dates() {
     assert_eq!(error.to_string(), "11: é isn't a date of R4");
 }
 
+/// Constants are checked before, but not what a function returns or where a path starts.
+#[test]
+fn a_sign_needs_a_number() {
+    let mut context = Context::new();
+    context.function("bad", 0..=0, |_, _| Ok(vec![Item::Decimal("abc".into())]));
+    for path in ["-bad()", "+bad()"] {
+        let path = Path::new_with(path, &context).unwrap();
+        let error = path.evaluate_with(&patient(), &context).unwrap_err();
+        assert_eq!(error.to_string(), "0: abc isn't a decimal, or too large");
+    }
+    let path = Path::new("-$this").unwrap();
+    assert!(path.evaluate(Item::Decimal("1.".into())).is_err());
+    let found = path.evaluate(Item::Decimal("1.50".into())).unwrap();
+    assert_eq!(texts(&found), ["-1.50"]);
+}
+
 /// Also where the path wouldn't get as far: this patient has no photo.
 #[test]
 fn an_unknown_constant_or_function_is_an_error() {
