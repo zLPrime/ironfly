@@ -304,3 +304,22 @@ fn deep_and_long_paths() {
     let found = Path::new(&long).unwrap().evaluate(&patient).unwrap();
     assert_eq!(texts(&found), ["Chalmers", "Windsor"]);
 }
+
+/// The main thread has only 1 MB on Windows, and a debug build needs the most.
+#[test]
+fn the_deepest_paths_fit_the_smallest_stack() {
+    // Every operator, a sign and a criterion on each level. The criterion is always true.
+    let level = "true or true and true = 1 < 1 + 1 * -1";
+    let find = |start: &str, inside: &str, end: &str| {
+        let path = format!("{}{inside}{}", start.repeat(100), end.repeat(100));
+        let find = move || {
+            let found = Path::new(&path).unwrap().evaluate("A").unwrap();
+            texts(&found)
+        };
+        let thread = std::thread::Builder::new().stack_size(1024 * 1024);
+        thread.spawn(find).unwrap().join().unwrap()
+    };
+    let criteria = find(&format!("{level}.where("), "true", ")");
+    assert_eq!(criteria, ["true"]);
+    assert_eq!(find("1[0 * -", "0", "]"), ["1"]);
+}

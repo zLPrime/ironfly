@@ -3,7 +3,7 @@
 use crate::{
     Context, Error, Item, error,
     operators::{boolean, boundary, operate, sign, values},
-    parser::{Expression, Start, Step},
+    parser::{Expression, Part, Start, Step},
     r4,
 };
 use ironfly::Element;
@@ -14,19 +14,16 @@ type Items<'a> = Result<Vec<Item<'a>>, Error>;
 pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context) -> Items<'a> {
     let (at, start) = &expression.start;
     let mut items = match start {
-        Start::Signed(is_negative, number) => {
-            let number = one(&evaluate(number, this, context)?, *at)?;
-            let signed = number.map(|number| sign(*is_negative, number, *at));
-            signed.transpose()?.flatten().into_iter().collect()
-        }
-        Start::Operators(first, rest) => {
-            let mut left = evaluate(first, this, context)?;
-            for (at, operator, right) in rest {
-                let right = evaluate(right, this, context)?;
-                let result = operate(&left, *operator, &right, *at)?;
-                left = result.into_iter().collect();
+        Start::Operators(parts) => {
+            let mut found = Vec::new();
+            for (at, part) in parts {
+                let items = match part {
+                    Part::Operand(operand) => evaluate(operand, this, context)?,
+                    part => combine(part, *at, &mut found)?,
+                };
+                found.push(items);
             }
-            left
+            found.pop().unwrap_or_default()
         }
         _ => first_items(start, *at, this, context)?,
     };
@@ -34,6 +31,24 @@ pub fn evaluate<'a>(expression: &Expression, this: &Item<'a>, context: &Context)
         items = apply(step, *at, items, this, context)?;
     }
     Ok(items)
+}
+
+/// Takes what a sign or an operator works on from the end of `found`.
+fn combine<'a>(part: &Part, at: usize, found: &mut Vec<Vec<Item<'a>>>) -> Items<'a> {
+    let last = found.pop().unwrap_or_default();
+    let result = match part {
+        Part::Operand(_) => return Ok(last),
+        Part::Sign(is_negative) => {
+            let number = one(&last, at)?;
+            let signed = number.map(|number| sign(*is_negative, number, at));
+            signed.transpose()?.flatten()
+        }
+        Part::Operator(operator) => {
+            let left = found.pop().unwrap_or_default();
+            operate(&left, *operator, &last, at)?
+        }
+    };
+    Ok(result.into_iter().collect())
 }
 
 /// Apart from `evaluate`, which so needs less of the stack for brackets inside each other.

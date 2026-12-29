@@ -21,10 +21,16 @@ pub enum Start {
     Type(String),
     Value(Item<'static>),
     Constant(String),
+    /// Each after what it works on: `1 + 2 * 3` is `1 2 3 * +`. So only brackets need more of the stack.
+    Operators(Vec<(usize, Part)>),
+}
+
+#[derive(Debug)]
+pub enum Part {
+    Operand(Expression),
     /// Such as `-1`, where this is true.
-    Signed(bool, Box<Expression>),
-    /// Of one rank, from left to right: `a and b and c`.
-    Operators(Box<Expression>, Vec<(usize, Operator, Expression)>),
+    Sign(bool),
+    Operator(Operator),
 }
 
 #[derive(Debug)]
@@ -87,6 +93,19 @@ const COMPUTED_TYPES: [&str; 7] = [
     "Boolean", "Integer", "String", "Decimal", "Date", "DateTime", "Time",
 ];
 
+/// Those with paths as arguments, or without any.
+const FUNCTIONS: [&str; 9] = [
+    "where",
+    "exists",
+    "empty",
+    "first",
+    "not",
+    "extension",
+    "join",
+    "lowBoundary",
+    "highBoundary",
+];
+
 /// Names only in backticks: <https://hl7.org/fhirpath/N1/#keywords>.
 const RESERVED: [&str; 8] = ["and", "or", "xor", "implies", "div", "mod", "true", "false"];
 
@@ -104,7 +123,7 @@ pub fn parse(text: &str, context: &Context) -> Result<(Expression, Vec<Used>), E
         used: Vec::new(),
         depth: 0,
     };
-    let expression = parser.operators(0)?;
+    let expression = parser.operators()?;
     match parser.token {
         Token::End => Ok((expression, parser.used)),
         token => Err(token.unexpected(parser.at)),
@@ -146,22 +165,33 @@ impl Parser<'_> {
         }
     }
 
-    /// Operators of this rank and stronger ones. Only an operator goes a level deeper, not each rank,
-    /// so that brackets inside each other don't overflow the stack.
-    fn operators(&mut self, weakest: usize) -> Result<Expression, Error> {
-        let mut left = self.signed()?;
-        while let Some((rank, _)) = self.operator().filter(|(rank, _)| *rank >= weakest) {
-            let mut rest = Vec::new();
-            while let Some((_, operator)) = self.operator().filter(|(r, _)| *r == rank) {
-                let (at, _) = self.take()?;
-                rest.push((at, operator, self.operators(rank + 1)?));
+    /// Operands with operators between them, or only one.
+    fn operators(&mut self) -> Result<Expression, Error> {
+        let start = self.at;
+        let mut parts = Vec::new();
+        // Those that wait for a stronger one after them, each with its rank. The last is the strongest.
+        let mut waiting: Vec<(usize, usize, Operator)> = Vec::new();
+        loop {
+            self.signed(&mut parts)?;
+            let next = self.operator();
+            let is_done = |rank| next.is_none_or(|(next, _)| rank >= next);
+            while let Some((_, at, operator)) = waiting.pop_if(|(rank, ..)| is_done(*rank)) {
+                parts.push((at, Part::Operator(operator)));
             }
-            left = Expression {
-                start: (left.start.0, Start::Operators(Box::new(left), rest)),
-                steps: Vec::new(),
-            };
+            let Some((rank, operator)) = next else { break };
+            let (at, _) = self.take()?;
+            waiting.push((rank, at, operator));
         }
-        Ok(left)
+        Ok(match parts.pop() {
+            Some((_, Part::Operand(only))) if parts.is_empty() => only,
+            last => {
+                parts.extend(last);
+                Expression {
+                    start: (start, Start::Operators(parts)),
+                    steps: Vec::new(),
+                }
+            }
+        })
     }
 
     /// The next token's rank, if it is an operator.
@@ -173,36 +203,66 @@ impl Parser<'_> {
         })
     }
 
-    /// A path, also after signs. Any number of them is one level, so that they can't overflow the stack.
-    fn signed(&mut self) -> Result<Expression, Error> {
+    /// Adds a path, and its sign if it has any.
+    fn signed(&mut self, parts: &mut Vec<(usize, Part)>) -> Result<(), Error> {
         let sign_at = self.at;
         let mut sign = None;
         while self.is("+") || self.is("-") {
             sign = Some(sign.unwrap_or(false) != self.is("-"));
             self.take()?;
         }
-        let Some(is_negative) = sign else {
-            return self.path();
-        };
         // It is too large without its sign.
-        if is_negative && matches!(&self.token, Token::Number(n) if n == "2147483648") {
+        if sign == Some(true) && matches!(&self.token, Token::Number(n) if n == "2147483648") {
             self.take()?;
-            return Ok(value(sign_at, Item::Integer(i32::MIN)));
+            let smallest = value(sign_at, Item::Integer(i32::MIN));
+            parts.push((sign_at, Part::Operand(smallest)));
+            return Ok(());
         }
-        let start = Start::Signed(is_negative, Box::new(self.path()?));
-        Ok(Expression {
-            start: (sign_at, start),
-            steps: Vec::new(),
-        })
+        parts.push((self.at, Part::Operand(self.path()?)));
+        parts.extend(sign.map(|is_negative| (sign_at, Part::Sign(is_negative))));
+        Ok(())
     }
 
     fn path(&mut self) -> Result<Expression, Error> {
-        let mut steps = Vec::new();
-        let (mut at, token) = self.take()?;
-        let start = match token {
+        let (at, token) = self.take()?;
+        let mut path = match token {
+            Token::Symbol("(") => {
+                let inside = self.nested(at)?;
+                self.expect(")")?;
+                inside
+            }
+            token => match self.start(at, &token)? {
+                Some(start) => Expression {
+                    start: (at, start),
+                    steps: Vec::new(),
+                },
+                None => Expression {
+                    start: (at, Start::This),
+                    steps: vec![(at, self.step(at, token)?)],
+                },
+            },
+        };
+        loop {
+            if self.is(".") {
+                self.take()?;
+                let (at, token) = self.take()?;
+                path.steps.push((at, self.step(at, token)?));
+            } else if self.is("[") {
+                let (at, _) = self.take()?;
+                path.steps.push((at, Step::Index(self.index(at)?)));
+                self.expect("]")?;
+            } else {
+                return Ok(path);
+            }
+        }
+    }
+
+    /// What a path starts with, or `None` if that is a step. Apart from `path`, which so needs less of the stack.
+    fn start(&mut self, at: usize, token: &Token) -> Result<Option<Start>, Error> {
+        Ok(Some(match token {
             Token::This => Start::This,
-            Token::Text(text) => Start::Value(text.into()),
-            Token::Number(number) => Start::Value(literal(at, &number)?),
+            Token::Text(text) => Start::Value(text.clone().into()),
+            Token::Number(number) => Start::Value(literal(at, number)?),
             Token::Symbol("%") => match self.take()? {
                 (_, Token::Name(name) | Token::Quoted(name) | Token::Text(name)) => {
                     self.context.constant_at(at, &name)?;
@@ -211,44 +271,19 @@ impl Parser<'_> {
                 }
                 (at, token) => return Err(token.unexpected(at)),
             },
-            Token::Symbol("(") => {
-                let inside = self.nested(at)?;
-                self.expect(")")?;
-                steps = inside.steps;
-                at = inside.start.0;
-                inside.start.1
-            }
             Token::Name(name) if name == "true" || name == "false" => {
                 Start::Value((name == "true").into())
             }
             Token::Name(name) | Token::Quoted(name)
                 if name.starts_with(char::is_uppercase) && !self.is("(") =>
             {
-                if r4::is_abstract(&name).is_none() {
+                if r4::is_abstract(name).is_none() {
                     return Err(error(at, format!("R4 has no type {name}")));
                 }
-                Start::Type(name)
+                Start::Type(name.clone())
             }
-            token => {
-                steps.push((at, self.step(at, token)?));
-                Start::This
-            }
-        };
-        loop {
-            if self.is(".") {
-                self.take()?;
-                let (at, token) = self.take()?;
-                steps.push((at, self.step(at, token)?));
-            } else if self.is("[") {
-                let (at, _) = self.take()?;
-                steps.push((at, Step::Index(self.index(at)?)));
-                self.expect("]")?;
-            } else {
-                break;
-            }
-        }
-        let start = (at, start);
-        Ok(Expression { start, steps })
+            _ => return Ok(None),
+        }))
     }
 
     /// What is in the brackets that start at `at`.
@@ -257,7 +292,7 @@ impl Parser<'_> {
             return Err(error(at, format!("over {MAX_DEPTH} brackets deep")));
         }
         self.depth += 1;
-        let inside = self.operators(0);
+        let inside = self.operators();
         self.depth -= 1;
         inside
     }
@@ -288,7 +323,18 @@ impl Parser<'_> {
     }
 
     fn function(&mut self, at: usize, name: String) -> Result<Step, Error> {
-        let wrong = |count| wrong_count(at, &name, count);
+        if name == "ofType" || self.context.function_at(at, &name).is_ok() {
+            return self.function_of_names(at, name);
+        }
+        if !FUNCTIONS.contains(&name.as_str()) {
+            return Err(error(at, format!("{name} isn't supported")));
+        }
+        let arguments = self.arguments(Self::nested)?;
+        built_in(at, &name, arguments)
+    }
+
+    /// One of the context, or `ofType`. Their arguments are types and texts, which don't nest.
+    fn function_of_names(&mut self, at: usize, name: String) -> Result<Step, Error> {
         if let Ok((allowed, _)) = self.context.function_at(at, &name) {
             let arguments = self.arguments(|parser, _| match &parser.token {
                 Token::Text(text) => {
@@ -302,43 +348,11 @@ impl Parser<'_> {
             self.used.push(Used::Function(at, name.clone(), count));
             return Ok(Step::Function(name, arguments));
         }
-        if name == "ofType" {
-            let mut types = self.arguments(|parser, _| parser.type_specifier())?;
-            let count = types.len();
-            return match (types.pop(), count) {
-                (Some(name), 1) => Ok(Step::OfType(name)),
-                _ => Err(wrong(count)),
-            };
-        }
-        if ![
-            "where",
-            "exists",
-            "empty",
-            "first",
-            "not",
-            "extension",
-            "join",
-            "lowBoundary",
-            "highBoundary",
-        ]
-        .contains(&name.as_str())
-        {
-            return Err(error(at, format!("{name} isn't supported")));
-        }
-        let mut arguments = self.arguments(Self::nested)?;
-        let count = arguments.len();
-        match (name.as_str(), arguments.pop(), count) {
-            ("where", Some(criteria), 1) => Ok(Step::Where(criteria)),
-            ("exists", criteria, 0 | 1) => Ok(Step::Exists(criteria)),
-            ("empty", None, _) => Ok(Step::Empty),
-            ("first", None, _) => Ok(Step::Index(value(at, Item::Integer(0)))),
-            ("not", None, _) => Ok(Step::Not),
-            ("extension", Some(url), 1) => Ok(Step::Extension(url)),
-            ("join", separator, 0 | 1) => Ok(Step::Join(separator)),
-            ("lowBoundary" | "highBoundary", precision, 0 | 1) => {
-                Ok(Step::Boundary(name == "highBoundary", precision))
-            }
-            _ => Err(wrong(count)),
+        let mut types = self.arguments(|parser, _| parser.type_specifier())?;
+        let count = types.len();
+        match (types.pop(), count) {
+            (Some(name), 1) => Ok(Step::OfType(name)),
+            _ => Err(wrong_count(at, &name, count)),
         }
     }
 
@@ -388,6 +402,23 @@ impl Parser<'_> {
             (at, Token::Name(name) | Token::Quoted(name)) => Ok((at, name)),
             (at, _) => Err(error(at, "not a type, such as HumanName")),
         }
+    }
+}
+
+fn built_in(at: usize, name: &str, mut arguments: Vec<Expression>) -> Result<Step, Error> {
+    let count = arguments.len();
+    match (name, arguments.pop(), count) {
+        ("where", Some(criteria), 1) => Ok(Step::Where(criteria)),
+        ("exists", criteria, 0 | 1) => Ok(Step::Exists(criteria)),
+        ("empty", None, _) => Ok(Step::Empty),
+        ("first", None, _) => Ok(Step::Index(value(at, Item::Integer(0)))),
+        ("not", None, _) => Ok(Step::Not),
+        ("extension", Some(url), 1) => Ok(Step::Extension(url)),
+        ("join", separator, 0 | 1) => Ok(Step::Join(separator)),
+        ("lowBoundary" | "highBoundary", precision, 0 | 1) => {
+            Ok(Step::Boundary(name == "highBoundary", precision))
+        }
+        _ => Err(wrong_count(at, name, count)),
     }
 }
 
