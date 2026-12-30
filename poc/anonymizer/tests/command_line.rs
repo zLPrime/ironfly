@@ -80,13 +80,9 @@ fn an_argument_that_is_not_unicode_is_wrong() {
     let wrong: OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0xD800]);
     #[cfg(unix)]
     let wrong: OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![0xFF]);
-    for (program, usage) in [
-        (env!("CARGO_BIN_EXE_anonymize"), "usage: anonymize"),
-        (env!("CARGO_BIN_EXE_page"), "usage: page"),
-    ] {
-        let output = Command::new(program).arg(&wrong).output().unwrap();
-        let error = String::from_utf8(output.stderr).unwrap();
-        assert_eq!(output.status.code(), Some(2), "{error}");
-        assert!(error.starts_with(usage), "{error}");
-    }
+    let program = env!("CARGO_BIN_EXE_anonymize");
+    let output = Command::new(program).arg(&wrong).output().unwrap();
+    let error = String::from_utf8(output.stderr).unwrap();
+    assert_eq!(output.status.code(), Some(2), "{error}");
+    assert!(error.starts_with("usage: anonymize"), "{error}");
 }

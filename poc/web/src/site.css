@@ -1,0 +1,16 @@
+/* What both pages share. */
+:root {
+  color-scheme: light dark;
+  --gray: light-dark(#5c5c5c, #a8a8a8);
+  --red: light-dark(#a3161c, #ff9a94); --red-line: light-dark(#fbdcda, #552324);
+  --amber: light-dark(#7a5000, #ecc46c); --amber-line: light-dark(#fff0c4, #463812);
+}
+* { box-sizing: border-box; }
+body { display: flex; flex-direction: column; height: 100vh; margin: 0; padding: 12px; font: 15px system-ui, sans-serif; }
+nav { display: flex; flex-wrap: wrap; gap: 0 16px; order: -1; min-height: 28px; }
+nav a { color: inherit; text-decoration: none; }
+nav a[aria-current] { text-decoration: underline; }
+nav span { color: var(--amber); }
+main { flex: 1; min-height: 0; display: flex; gap: 12px; }
+section { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
+h2 { margin: 0; font-size: 15px; }

@@ -1,4 +1,4 @@
-# Other software to compare the validator with, in `dotnet run poc/validator/tests/compare.cs`. The page shows the first.
+# Other software to compare the validator with, in `dotnet run poc/validator/tests/compare.cs`.
 # Each checks the .json files of {input}, and writes an OperationOutcome for each to {output}, under the same names.
 # Paths start at the repository's folder, and can't have spaces. poc/validator/README.md says more.
 #
