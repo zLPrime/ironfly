@@ -1,0 +1,30 @@
+# The website and its services: `docker compose -f poc/web/compose.yml up --build`, then open <http://127.0.0.1:8080>.
+name: ironfly
+services:
+  web:
+    build:
+      context: ../..
+      dockerfile: poc/web/Dockerfile
+    # Only from this computer. Without `SITE`, it answers only as this port.
+    ports: ["127.0.0.1:8080:8080"]
+    environment:
+      # Its address where it is hosted. Not set here, it isn't set there either.
+      SITE:
+      # HL7's options are those of `main.rs`.
+      TOOLS: >-
+        hl7=http://127.0.0.1:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000
+        microsoft=http://microsoft:8080/anonymize
+    read_only: true
+    restart: unless-stopped
+  hl7:
+    build: hl7
+    # It listens only on 127.0.0.1.
+    network_mode: service:web
+    read_only: true
+    restart: unless-stopped
+    mem_limit: 2g
+  microsoft:
+    build: microsoft
+    read_only: true
+    restart: unless-stopped
+    mem_limit: 1g
