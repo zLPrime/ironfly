@@ -175,6 +175,16 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
 - [x] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.
   Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
 
+## Phase 10: Faster HL7 tests
+
+- [ ] **33. Faster HL7 tests.** `tests/run-validator.cs` starts the HL7 validator for every suite and for `poc/validator/hl7.cs`. It runs offline, except on a first run or with a terminology server. On Windows, its files are opened 32 at once; for the packages, that starts with the second run in a worktree.
+  Done when each suite with it reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows, also when its files weren't opened for a day.
+  - **Left:** only the time of `mutations.cs`, which was 1.5 to 7 minutes on a busy computer. Measure it again on an idle computer with 8 GB of free memory.
+    If it is still too long, open the copies of its files again once the packages are open, as Windows may have forgotten them.
+
+**Worth a stage after that: keeping the validator's results** for files that didn't change. On Windows, most of the time left is waiting for files: `poc/validator/tests/compare.cs` takes 2 to 7 minutes, and 1 in CI.
+Kept results would save most of that, of `mutations.cs`, and of the hour of `synthea.cs`. They depend on the file, the jar, its options and the packages it loads, whose versions a run with the network can change.
+
 ## Later
 
 Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
