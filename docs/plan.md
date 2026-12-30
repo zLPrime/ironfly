@@ -205,7 +205,7 @@ It replaces them, so two things change:
 - [x] **32. Hosting.** `compose.yml` starts everything, and CI builds and tests it.
   Both services run with `read_only: true`, so that nothing can be written, with `restart: unless-stopped`, and with a memory limit: 2 GB for HL7, 1 GB for Microsoft's.
   Done when one command starts the website on a computer that has only Docker, and it passes the same. Where to host it is decided later.
-  Before the pull request, a commit deletes `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.
+  The pull request is merged with a merge commit, so that `poc/web/tests/pages.cs` and `services.cs`, which were only for building the website, stay in the history.
 
 ## Phase 10: Faster HL7 tests
 
