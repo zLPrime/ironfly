@@ -6,10 +6,10 @@
 
 #:include ../../../tests/check.cs
 #:include ../../../tests/suite.cs
-#:include ../../anonymizer/tests/microsoft.cs
 #:property PublishAot=false
 
 using System.Diagnostics;
+using System.IO.Compression;
 using System.Net.Sockets;
 using System.Text;
 using System.Text.Json;
@@ -24,7 +24,7 @@ var web = Path.Combine(root, "poc/web");
 var texts = await MicrosoftTool.Download();
 if (texts is null) return 1;
 // The images must have the versions that the other checks pin.
-foreach (var (service, file) in new[] { ("hl7", "tests/run-validator.cs"), ("microsoft", "poc/anonymizer/tests/microsoft.cs") })
+foreach (var (service, file) in new[] { ("hl7", "tests/run-validator.cs"), ("microsoft", "poc/anonymizer/tests/compare.cs") })
 {
     var hash = Regex.Match(File.ReadAllText(Path.Combine(web, service, "Dockerfile")), @"sha256:(\w+) https://github.com").Groups[1].Value;
     if (File.ReadAllText(Path.Combine(root, file)).Contains($"\"{hash}\"")) continue;
@@ -36,9 +36,17 @@ await Task.WhenAll(Docker("build", "-t", "ironfly-hl7", Path.Combine(web, "hl7")
 
 // The options of `hl7.cs` that count for each file, as the server takes them.
 const string Address = "validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org";
-// It only listens inside its container, so that needs an option.
-await using var hl7 = await Service.Start("ironfly-hl7", 3000, "-allowNetworkAccess");
-await using var microsoft = await Service.Start("ironfly-microsoft", 8080);
+// It only listens inside its container, so that needs an option, in the middle of the image's own command.
+var command = JsonNode.Parse(await Docker("inspect", "--format", "{{json .Config.Entrypoint}}", "ironfly-hl7"))!.Deserialize<string[]>()!;
+const string Server = "server 3000";
+if (command is not ["sh", "-c", var line] || !line.Contains(Server))
+{
+    Console.WriteLine($"poc/web/hl7/Dockerfile doesn't start `{Server}` with `sh -c`");
+    return 1;
+}
+// The memory is that of `compose.yml`.
+await using var hl7 = await Service.Start("ironfly-hl7", 3000, "2g", "sh", "-c", line.Replace(Server, $"{Server} -allowNetworkAccess"));
+await using var microsoft = await Service.Start("ironfly-microsoft", 8080, "1g");
 
 var findings = new List<(string File, List<(string Key, string Text)> Found)>();
 var resources = File.ReadLines(Path.Combine(root, "poc/validator/tests/cases.txt"))
@@ -181,6 +189,43 @@ static string Difference(string expected, string got)
     string Short(string text) => text[Math.Max(0, start - 40)..Math.Min(text.Length, start + 60)].Replace('\n', ' ');
 }
 
+/// Microsoft's tool and its own tests, as in `poc/anonymizer/tests/compare.cs`.
+static class MicrosoftTool
+{
+    const string Repository = "https://github.com/microsoft/Tools-for-Health-Data-Anonymization";
+
+    /// The rules and input of each test, from the table in `compare.cs`.
+    public static readonly (string Rules, string Input)[] Tests =
+        Regex.Matches(File.ReadAllText(Path.Combine(Check.Tests, "../poc/anonymizer/tests/compare.cs")), @"^    \(""(\S+)"", ""(\S+)"", ", RegexOptions.Multiline)
+            .Select(match => (match.Groups[1].Value, match.Groups[2].Value)).ToArray();
+
+    /// Downloads both the first time. Returns the text of each file of the tests, such as `TestResources/patient-basic.json`,
+    /// or null if a hash is wrong.
+    public static async Task<Dictionary<string, string>?> Download()
+    {
+        var release = await Suite.Download($"{Repository}/releases/download/v4.2.2/Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.zip",
+            "ee30fb393246f2257f5244d0c510d5b0cfc7004c14505bf4df59cefbb21ea76a", "anonymizer/microsoft.zip");
+        var source = await Suite.Download($"{Repository}/archive/ebb8f3017c99e9895c2fea66037c45c4b879ba27.zip",
+            "f2d455b4e60fbf155f76ddc308553a29834078201f1139616c4556e9c2f8fa56", "anonymizer/tests.zip");
+        if (release is null || source is null) return null;
+        ZipFile.ExtractToDirectory(release, Path.Combine(Path.GetDirectoryName(release)!, "microsoft"), overwriteFiles: true);
+        using var archive = ZipFile.OpenRead(source);
+        return archive.Entries.Where(e => e.Name.EndsWith(".json") && e.FullName.Contains("FunctionalTests/"))
+            .ToDictionary(e => e.FullName[(e.FullName.IndexOf("FunctionalTests/") + "FunctionalTests/".Length)..], Text);
+    }
+
+    /// The rules of a test, such as `common-config`.
+    public static string Rules(Dictionary<string, string> texts, string name) =>
+        texts.GetValueOrDefault($"Configurations/{name}.json") ?? texts[$"{name}.json"];
+
+    // Without the byte order mark that some start with, which JSON must not have.
+    static string Text(ZipArchiveEntry entry)
+    {
+        using var reader = new StreamReader(entry.Open());
+        return reader.ReadToEnd();
+    }
+}
+
 /// A service in a container that can't write to its disk, on a free port of this computer.
 sealed class Service(string image, string id, int port, string firstLog) : IAsyncDisposable
 {
@@ -189,9 +234,12 @@ sealed class Service(string image, string id, int port, string firstLog) : IAsyn
     public string Image => image;
     public string FirstLog => firstLog;
 
-    public static async Task<Service> Start(string image, int port, params string[] args)
+    /// Runs the image's own command, unless another is given.
+    public static async Task<Service> Start(string image, int port, string memory, params string[] command)
     {
-        var id = (await Docker(["run", "--detach", "--read-only", "--publish", $"127.0.0.1::{port}", image, .. args])).Trim();
+        string[] program = command is [var first, ..] ? ["--entrypoint", first] : [];
+        var id = (await Docker(["run", "--detach", "--read-only", "--memory", memory, "--publish", $"127.0.0.1::{port}",
+            .. program, image, .. command.Skip(1)])).Trim();
         var published = int.Parse((await Docker("port", id, $"{port}")).Trim().Split(':')[^1]);
         // It is ready once it answers anything. HL7's loads its packages first.
         for (var clock = Stopwatch.StartNew(); clock.Elapsed < TimeSpan.FromMinutes(3); await Task.Delay(200))
