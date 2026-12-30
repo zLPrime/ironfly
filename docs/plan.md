@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 30, the website's services. Stages 22 and 33 can run beside it. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 31, the website. Stages 22 and 33 can run beside it. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
