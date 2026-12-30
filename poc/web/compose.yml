@@ -12,14 +12,12 @@ services:
       SITE:
       # HL7's options are those of `main.rs`.
       TOOLS: >-
-        hl7=http://127.0.0.1:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000
+        hl7=http://hl7:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000
         microsoft=http://microsoft:8080/anonymize
     read_only: true
     restart: unless-stopped
   hl7:
     build: hl7
-    # It listens only on 127.0.0.1.
-    network_mode: service:web
     read_only: true
     restart: unless-stopped
     mem_limit: 2g

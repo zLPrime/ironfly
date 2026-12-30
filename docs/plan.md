@@ -198,7 +198,7 @@ It replaces them, so two things change:
   `POST /api/hl7` forwards the text unchanged to the address that a setting gives for `hl7`, so a new tool needs no Rust code.
   - **HL7:** `POST http://127.0.0.1:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000`.
     The options of `hl7.cs` only count in the address. After those 25 s, a warning says that issues may be missing. Without a limit, a Bundle of 5 MB can block it for minutes.
-    It checks one resource at a time, also one whose visitor has left. It listens only on `127.0.0.1`, so its container shares the network of `web`.
+    It checks one resource at a time, also one whose visitor has left. Its container isn't reachable from outside, only from `web`.
   - **Microsoft's:** `POST :8080/anonymize` with `{"rules":"…","input":"…"}`, both as text. An error has the status 422 and its messages as text.
   Done when it looks and behaves like the pages of phase 7, apart from the bar, and passes their tests for the protections.
   [Its README](../poc/web/README.md) describes what it does, how to start it, and how it is tested. Stage 32 adds how to host it.

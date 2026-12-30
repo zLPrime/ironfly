@@ -1,7 +1,7 @@
 # Website
 
 ```sh
-cargo run --release -p ironfly-web   # then open http://127.0.0.1:8080
+docker compose -f poc/web/compose.yml up --build   # then open http://127.0.0.1:8080
 ```
 
 One website to try the proofs of concept on, with a page for each. Change the input, and Ironfly's result changes, beside that of another tool:
@@ -17,25 +17,27 @@ browser ── web (Rust, axum) ─┬─ Ironfly, in the same process
 
 ## The other tools
 
-Each is a service that stays running, in a container. Without it, its place says `hl7 isn't running, or still starting`, and Ironfly still works.
+Each is a service that stays running, in a container of its own. Only the website can be reached from outside, and nothing can write to its disk. If a service crashes, Docker starts it again.
 
-```sh
-docker build -t ironfly-microsoft poc/web/microsoft
-docker run --rm --read-only -p 127.0.0.1:8081:8080 ironfly-microsoft
-```
+Without a service, its place says `hl7 isn't running, or still starting`, and Ironfly still works. HL7's takes some seconds to start. `cargo run --release -p ironfly-web` starts the website alone, without Docker.
 
-```sh
-docker build -t ironfly-hl7 poc/web/hl7
-docker run --rm --read-only --log-driver none -p 127.0.0.1:3000:3000 --entrypoint java ironfly-hl7 -jar validator_cli.jar server 3000 -allowNetworkAccess -version 4.0.1 -tx n/a -txCache n/a -no-http-access -disable-default-resource-fetcher
-```
-
-On its own, the image of HL7 listens only inside its container, so the second command starts it with `-allowNetworkAccess`. It would log a part of invalid JSON, so its log is off.
-
-**A new tool** is a service and an entry in `TOOLS`, such as `hl7=http://127.0.0.1:3000/validateResource`. Its options are in the address. `POST /api/hl7` forwards the text unchanged and returns the answer as text. The browser can only name a tool, never an address.
+**A new tool** is a service in [compose.yml](compose.yml) and an entry in its `TOOLS`, such as `hl7=http://hl7:3000/validateResource`. Its options are in the address. `POST /api/hl7` forwards the text unchanged and returns the answer as text. The browser can only name a tool, never an address.
 
 **HL7 checks one resource at a time.** Most take less than a second, but a visitor with a large Bundle holds up the others. After 25 s it stops and warns that issues may be missing.
 
+## Hosting
+
+```sh
+SITE=https://ironfly.example.org docker compose -f poc/web/compose.yml up --build --detach
+```
+
+- **HTTPS comes from a proxy** on the same computer, which forwards to `127.0.0.1:8080` and leaves `Host` as it is. With [Caddy](https://caddyserver.com): `caddy reverse-proxy --from ironfly.example.org --to 127.0.0.1:8080`.
+- **Anybody who reaches it can use it:** there are no accounts, and no limit for each visitor. If that is too open, the proxy must limit it.
+- **Memory:** at most 2 GB for HL7 and 1 GB for Microsoft's.
+
 ## Settings
+
+In the containers, `LISTEN` and `TOOLS` are already set.
 
 | Environment variable | By default | |
 |---|---|---|
@@ -73,8 +75,8 @@ The input may be real patient data.
 - **Over 50 MB,** a request is refused without waiting for all of it.
 - **Input only goes to the services in `TOOLS`,** never through a proxy or to where a service redirects.
 
-There are no accounts, and no limit for each visitor.
-
 ## Tests
 
 `cargo test -p ironfly-web` starts the website and talks to it as a browser would, or as another website would try to. It is offline: a made-up service answers instead of HL7's and Microsoft's.
+
+CI also starts everything with `docker compose`, and asks each tool once.

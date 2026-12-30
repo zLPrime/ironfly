@@ -20,7 +20,8 @@ ADD --chown=hl7 --checksum=sha256:ffbde7e60e6a949a0bc6f73461732f06f47fad96e2df13
 # Its first run writes an index into each package. It is done here, so that the service needs no disk to write to.
 RUN --network=none echo '{"resourceType":"Patient"}' > /tmp/patient.json \
  && java -jar validator_cli.jar /tmp/patient.json -version 4.0.1 -tx n/a -txCache n/a -no-http-access && rm /tmp/patient.json
+# `-allowNetworkAccess` lets other containers reach it, not it the network.
 # After the line that it started, nothing is logged: about invalid JSON, it would log a part of it.
 # The shell ignores the usual signal, and there is nothing to finish.
 STOPSIGNAL SIGKILL
-ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=75 -jar validator_cli.jar server 3000 -version 4.0.1 -tx n/a -txCache n/a -no-http-access -disable-default-resource-fetcher 2>&1 | sed '/HTTP Service started/q'"]
+ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=75 -jar validator_cli.jar server 3000 -allowNetworkAccess -version 4.0.1 -tx n/a -txCache n/a -no-http-access -disable-default-resource-fetcher 2>&1 | sed '/HTTP Service started/q'"]
