@@ -45,7 +45,7 @@ use tower_http::limit::RequestBodyLimitLayer;
 /// More than anybody pastes into a page.
 const MAX_BYTES: usize = 50_000_000;
 
-/// The options of `poc/validator/hl7.cs`. It gives up a large resource before we do, with the issues it has found.
+/// HL7's has the options of `tests/run-validator.cs`, and gives up a large resource before we do, with the issues it has found.
 const TOOLS: &str = "hl7=http://127.0.0.1:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true\
     &extension=http://example.org&validationTimeout=25000 microsoft=http://127.0.0.1:8081/anonymize";
 

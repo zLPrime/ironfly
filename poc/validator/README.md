@@ -104,17 +104,18 @@ The [website](../web/README.md) shows each issue at its line, beside those of th
 
 ## Tests
 
-```text
-hl7 | dotnet run poc/validator/hl7.cs -- {input} {output}
+```powershell
+dotnet run poc/validator/tests/compare.cs   # About 2 minutes
 ```
 
-`poc/validator/tools.txt` has a line for each tool to compare the validator with. A new one needs only a line, if it writes an OperationOutcome for each file with the texts of the HL7 validator.
-`dotnet run poc/validator/tests/compare.cs` takes about 4 minutes. Both must find the same rules of R4 broken at the same places, and the same references to a wrong type:
+It compares the validator with HL7's. Both must find the same rules of R4 broken at the same places, and the same references to a wrong type:
 
 - **Our cases:** each line of `poc/validator/tests/cases.txt`, such as `pat-1 contact[1] | Patient "contact":[…]`.
 - **The official examples,** except each StructureDefinition and files over 1 MB, which take two thirds of the time. `-- all` adds them, and takes 12 minutes.
 - **HL7's test cases,** which record what its validator found. They don't record `dom-6`.
 - **`not read`** marks a file that Ironfly can't parse, so there is nothing to compare. The suites for parsing settle those.
+
+Another tool needs only a line in `poc/validator/tools.txt`, with its name and command, if it writes an OperationOutcome for each file with the texts of the HL7 validator.
 
 A settled difference says who alone reports what, such as `only hl7 per-1 | Patient "name":[…]`. The validator follows R4, or a rule's words where its FHIRPath can't work, as in `app-4`, which has `no-show` for the code `noshow`.
 

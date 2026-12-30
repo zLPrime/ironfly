@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-// Compares the validator with the tools of `poc/validator/tools.txt`: `dotnet run poc/validator/tests/compare.cs`.
+// Compares the validator with HL7's, and with the tools of `poc/validator/tools.txt`: `dotnet run poc/validator/tests/compare.cs`.
 // Runs our cases and the official R4 examples through each: they must find the same rules of R4 broken at the same places,
 // and the same references to a wrong type. HL7's test cases record what its validator found, so only ours runs on those.
 // Leaves out the examples that define types, which take two thirds of the time, unless you add `-- all`.
@@ -8,6 +8,7 @@
 
 #:include ../../../tests/check.cs
 #:include ../../../tests/suite.cs
+#:include ../../../tests/run-validator.cs
 #:property PublishAot=false
 
 using System.Diagnostics;
@@ -82,12 +83,12 @@ using (var cargo = Process.Start(new ProcessStartInfo("cargo", ["build", "--quie
     cargo.WaitForExit();
     if (cargo.ExitCode != 0) return 1;
 }
-// Ironfly first: the others are compared with it.
-List<(string Name, string Command)> tools = [("ironfly", "target/release/validate -i {input} -o {output}")];
+// Ironfly first: the others are compared with it. `tests/run-validator.cs` starts HL7's, so it has no command.
+List<(string Name, string? Command)> tools = [("ironfly", "target/release/validate -i {input} -o {output}"), ("hl7", null)];
 tools.AddRange(File.ReadLines(Path.Combine(root, "poc/validator/tools.txt"))
     .Where(line => line != "" && !line.StartsWith('#'))
     .Select(line => line.Split('|', StringSplitOptions.TrimEntries))
-    .Select(fields => (fields[0], fields[1])));
+    .Select(fields => (fields[0], (string?)fields[1])));
 // Such as `pat-1`. Not those of a profile, such as `us-core-6`.
 var rules = File.ReadLines(Path.Combine(root, "poc/validator/rules.txt")).Select(line => line.Split(' ')[0]).ToHashSet();
 
@@ -157,8 +158,13 @@ void Add(string file, string name, string json)
 }
 
 // The outcome that the tool writes for each file of a folder.
-Dictionary<string, JsonElement> Run((string Name, string Command) tool, string input)
+Dictionary<string, JsonElement> Run((string Name, string? Command) tool, string input)
 {
+    if (tool.Command is null)
+    {
+        var names = new DirectoryInfo(input).GetFiles().Select(file => file.Name).Order(StringComparer.Ordinal).ToList();
+        return Validator.Run(input, names, java: null, server: null, outcome => outcome.Clone()) ?? [];
+    }
     var output = $"{input}-{tool.Name}";
     var words = tool.Command.Split(' ', StringSplitOptions.RemoveEmptyEntries)
         .Select(word => word.Replace("{input}", input).Replace("{output}", output)).ToList();

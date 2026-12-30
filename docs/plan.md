@@ -197,7 +197,7 @@ It replaces them, so two things change:
 - [x] **31. Website.** `ironfly-web` with both pages, a bar to switch between them, and the addresses `/anonymizer` and `/validator`. It adds `axum`, `tokio`, `tower-http` and `reqwest`, only to this crate. It replaces the pages of phase 7 and their servers, and has their tests.
   `POST /api/hl7` forwards the text unchanged to the address that a setting gives for `hl7`, so a new tool needs no Rust code.
   - **HL7:** `POST :3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000`.
-    The options of `hl7.cs` only count in the address. After those 25 s, a warning says that issues may be missing. Without a limit, a Bundle of 5 MB can block it for minutes.
+    The options of `tests/run-validator.cs` only count in the address. After those 25 s, a warning says that issues may be missing. Without a limit, a Bundle of 5 MB can block it for minutes.
     It checks one resource at a time, also one whose visitor has left. Its container isn't reachable from outside, only from the other containers.
   - **Microsoft's:** `POST :8080/anonymize` with `{"rules":"…","input":"…"}`, both as text. An error has the status 422 and its messages as text.
   Done when it looks and behaves like the pages of phase 7, apart from the bar, and passes their tests for the protections.
@@ -209,11 +209,10 @@ It replaces them, so two things change:
 
 ## Phase 10: Faster HL7 tests
 
-- [x] **33. Faster HL7 tests.** `tests/run-validator.cs` starts the HL7 validator for every suite and for `poc/validator/hl7.cs`. It runs offline, except on a first run or with a terminology server. On Windows, its files are opened 32 at once; for the packages, that starts with the second run in a worktree.
+- [x] **33. Faster HL7 tests.** `tests/run-validator.cs` starts the HL7 validator for every suite and for `poc/validator/tests/compare.cs`. It runs offline, except on a first run or with a terminology server. On Windows, its files are opened 32 at once; for the packages, that starts with the second run in a worktree.
   Done when each suite with it reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows. When its files weren't opened for a day, `mutations.cs` may take 3.
-- [ ] **34. No `poc/validator/hl7.cs`.** Only `poc/validator/tests/compare.cs` runs it. That starts the HL7 validator with `tests/run-validator.cs` instead, and keeps its warnings.
-  `poc/validator/tools.txt` stays for other tools, without the line `hl7`. What names `hl7.cs` changes too: the README of the validator, `poc/CLAUDE.md`, stage 31 here, and comments in `tests/run-validator.cs` and `poc/web/src/main.rs`.
-  Done when the file is gone and `compare.cs` reports the same as before.
+- [x] **34. No script of its own for the comparison.** `poc/validator/tests/compare.cs` starts the HL7 validator with `tests/run-validator.cs`, and keeps its warnings. `poc/validator/tools.txt` is only for other tools.
+  Done when `poc/validator/hl7.cs` is gone and `compare.cs` reports the same as before.
 
 **Not worth a stage: keeping the validator's results** for files that didn't change. It would save about 2 minutes of `tests/report.cs`. `tests/synthea.cs` takes an hour, but only runs again when the jar or its checks change.
 
