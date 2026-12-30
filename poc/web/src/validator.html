@@ -3,18 +3,11 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
 <title>Ironfly validator</title>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js"></script>
 <style>
-  :root {
-    color-scheme: light dark;
-    --gray: light-dark(#5c5c5c, #a8a8a8);
-    --red: light-dark(#a3161c, #ff9a94); --red-line: light-dark(#fbdcda, #552324);
-    --amber: light-dark(#7a5000, #ecc46c); --amber-line: light-dark(#fff0c4, #463812);
-  }
-  * { box-sizing: border-box; }
-  body { display: flex; gap: 12px; height: 100vh; margin: 0; padding: 12px; font: 15px system-ui, sans-serif; }
-  section { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; }
   #lists { gap: 12px; }
-  h2 { display: flex; gap: 8px; min-height: 28px; margin: 0; font-size: 15px; }
+  h2 { display: flex; gap: 8px; min-height: 28px; }
   #tool { text-transform: uppercase; }
   .summary, #time { font-weight: normal; }
   #time { color: var(--gray); }
@@ -54,12 +47,14 @@
   .only { padding: 0 6px; border: 1px solid; border-radius: 9px; font-size: 12px; line-height: 16px; align-self: start; }
 
   @media (max-width: 800px) {
-    body { flex-direction: column; height: auto; }
+    body { height: auto; }
+    main { flex-direction: column; }
     section { flex: none; }
     #editor { flex: none; height: 60vh; }
   }
 </style>
 
+<main>
 <section>
   <h2>Resource</h2>
   <div id="editor">
@@ -92,25 +87,26 @@
     <ol id="ironfly" class="issues" aria-label="Issues of Ironfly"></ol>
   </section>
   <section>
-    <h2><span id="tool">{tool}</span> <span id="other-summary" class="summary" role="status"></span> <span id="time" aria-hidden="true"></span></h2>
-    <ol id="other" class="issues" aria-label="Issues of {tool}"></ol>
+    <h2><span id="tool">hl7</span> <span id="other-summary" class="summary" role="status"></span> <span id="time" aria-hidden="true"></span></h2>
+    <ol id="other" class="issues" aria-label="Issues of hl7"></ol>
   </section>
 </section>
+</main>
+<!-- Shown at the top, but last here, so that the keyboard still starts with the tool. -->
+<nav><b>Ironfly</b> <a href="/anonymizer">Anonymizer</a> <a href="/validator" aria-current="page">Validator</a> {warning}</nav>
 
 <script>
 const LINE = 19;
 const SEVERITIES = ["fatal", "error", "warning", "information"]; // The worst first.
-const at = id => document.getElementById(id);
 const input = at("input");
 let changes = 0; // An answer to an older text is dropped.
 let ours, theirs; // `{ issues }`, or `{ error }`, or undefined while it runs.
 
 async function run(tool) {
   try {
-    const answer = await fetch("/run", { method: "POST", body: JSON.stringify({ tool, input: input.value }) });
-    const text = await answer.text();
-    if (!answer.ok) return { error: text };
-    const issues = JSON.parse(text.replace(/^\uFEFF/, "")).issue.map(read);
+    const { text, error } = await ask(tool, input.value);
+    if (text === undefined) return { error };
+    const issues = JSON.parse(text).issue.map(read);
     const rank = issue => SEVERITIES.indexOf(issue.severity);
     return { issues: issues.sort((a, b) => rank(a) - rank(b) || a.line - b.line) };
   } catch (error) {
@@ -127,8 +123,9 @@ function read({ severity, extension = [], expression = [], details }) {
   const text = details?.text ?? "";
   const [line, column] = ["issue-line", "issue-col"].map(name => find(name)?.valueInteger ?? 0);
   // What it lacks, or doesn't know, is in the text, not in the path. Nor is each code of a concept an issue for Ironfly.
+  // It writes `value[x]` for a wrong type in JSON, and Ironfly `value`, as FHIRPath does.
   const name = text.match(/\.(\w+)(\[x\])?: minimum required|^Unrecognized property '(\w+)'/);
-  const place = (name ? `${path}.${name[1] ?? name[3]}` : path).replace(/\.coding\[\d+\](\.\w+)?$/, "").replaceAll("[0]", "");
+  const place = (name ? `${path}.${name[1] ?? name[3]}` : path).replace(/\.coding\[\d+\](\.\w+)?$/, "").replace(/\[(0|x)\]/g, "");
   return { severity, id, path, text, line, column, place, isRule: /^[a-z-]+-\d+\w?$/.test(id) };
 }
 
@@ -248,7 +245,7 @@ async function changed() {
   pause = setTimeout(runOther, 800);
   show("other");
   drawLines();
-  const result = await run("ironfly");
+  const result = await run("validate");
   if (change !== changes) return;
   ours = result;
   draw();

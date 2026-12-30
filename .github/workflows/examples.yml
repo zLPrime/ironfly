@@ -1,6 +1,6 @@
 name: Official examples
 # Runs every official R4 JSON example, Synthea's sample patients and HL7's test cases through Ironfly and Firely,
-# and compares the anonymizer with Microsoft's and the validator with HL7's,
+# and compares the anonymizer with Microsoft's and the validator with HL7's, and starts the website with both,
 # and HL7's and SQL on FHIR's FHIRPath tests through ironfly-fhirpath, whenever the code or the checks change.
 on:
   push:
@@ -126,3 +126,21 @@ jobs:
           mkdir -p target/validator
           test -f target/validator/validator_cli.jar || curl -fsSL -o target/validator/validator_cli.jar "$url"
       - run: dotnet run poc/validator/tests/compare.cs
+  website:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: docker compose -f poc/web/compose.yml up --build --detach
+      # Each tool must find what the READMEs say. HL7's takes a while to start.
+      - run: |
+          ask() {
+            curl -sS --fail-with-body --retry 30 --retry-delay 2 --retry-all-errors -H 'Origin: http://127.0.0.1:8080' -d "$2" "http://127.0.0.1:8080/api/$1"
+          }
+          patient='{"resourceType":"Patient","contact":[{"gender":"female"}]}'
+          ask validate "$patient" | grep pat-1
+          ask hl7 "$patient" | grep pat-1
+          rules='{"rules":"{\"fhirPathRules\":[{\"path\":\"Patient.birthDate\",\"method\":\"redact\"}]}","input":"{\"resourceType\":\"Patient\",\"birthDate\":\"1974-12-25\"}"}'
+          ask anonymize "$rules" | grep REDACTED
+          ask microsoft "$rules" | grep REDACTED
+      - if: failure()
+        run: docker compose -f poc/web/compose.yml logs

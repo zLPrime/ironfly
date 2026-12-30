@@ -2,26 +2,25 @@
 <html lang="en">
 <meta charset="utf-8">
 <title>Ironfly anonymizer</title>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js"></script>
 <style>
-  :root { color-scheme: light dark; }
-  * { box-sizing: border-box; }
-  body { display: flex; gap: 12px; height: 100vh; margin: 0; padding: 12px; font: 15px system-ui, sans-serif; }
-  section { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   details { display: flex; margin-top: 28px; }
   details[open] { flex: 1 0 32px; } /* The strip and a gap, so that the rules are as wide as the others. */
   details[open]::details-content { flex: 1; display: flex; margin-left: 12px; }
   summary { width: 20px; writing-mode: vertical-rl; font-weight: bold; cursor: pointer; }
-  h2 { height: 28px; margin: 0; overflow: hidden; font-size: 15px; white-space: nowrap; text-overflow: ellipsis; }
+  h2 { height: 28px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
   #tool { text-transform: capitalize; }
   #summary { margin-left: 8px; font-weight: normal; }
   textarea, pre {
     flex: 1; width: 100%; margin: 0; padding: 8px; overflow: auto; resize: none; border: 1px solid gray;
     background: none; color: inherit; font: 13px/1.45 ui-monospace, Consolas, monospace; white-space: pre;
   }
-  pre.error { color: light-dark(#a3161c, #ff9a94); white-space: pre-wrap; }
+  pre.error { color: var(--red); white-space: pre-wrap; }
   mark { display: inline-block; min-width: 100%; background: light-dark(#ffe2a8, #5c4310); color: inherit; }
 </style>
 
+<main>
 <details open>
   <summary>Rules</summary>
 <textarea id="rules" aria-label="Rules" spellcheck="false">
@@ -66,23 +65,23 @@
   <pre id="ironfly" tabindex="0"></pre>
 </section>
 <section>
-  <h2><span id="tool">{tool}</span> <span id="summary" role="status"></span></h2>
+  <h2><span id="tool">microsoft</span> <span id="summary" role="status"></span></h2>
   <pre id="other" tabindex="0"></pre>
 </section>
+</main>
+<!-- Shown at the top, but last here, so that the keyboard still starts with the tool. -->
+<nav><b>Ironfly</b> <a href="/anonymizer" aria-current="page">Anonymizer</a> <a href="/validator">Validator</a> {warning}</nav>
 
 <script>
-const at = id => document.getElementById(id);
 let changes = 0; // An answer to an older text is dropped.
 let pause;
 
 async function run(tool) {
-  const body = JSON.stringify({ tool, rules: at("rules").value, input: at("input").value });
-  const answer = await fetch("/run", { method: "POST", body });
-  const text = await answer.text();
-  if (!answer.ok) return { error: text };
+  const { text, error } = await ask(tool, JSON.stringify({ rules: at("rules").value, input: at("input").value }));
+  if (text === undefined) return { error };
   // JSON.parse alone would make 75.5 of 75.50.
   const exact = (key, value, { source }) => typeof value === "number" ? JSON.rawJSON(source) : value;
-  return { json: JSON.parse(text.replace(/^\uFEFF/, ""), exact) };
+  return { json: JSON.parse(text, exact) };
 }
 
 // Each line, with where it is, such as `.name.0.family`. The properties are in the order of `like`.
@@ -117,7 +116,7 @@ async function changed() {
   const change = ++changes;
   clearTimeout(pause);
   at("summary").textContent = "…";
-  const ours = await run("ironfly");
+  const ours = await run("anonymize");
   if (change !== changes) return;
   show("ironfly", ours);
   pause = setTimeout(async () => {

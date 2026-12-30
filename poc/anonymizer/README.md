@@ -23,7 +23,7 @@ let rules = Rules::new(rules_json)?;                     // Err: the first rule 
 let anonymous = rules.anonymize(patient_json, today)?;   // `today` in days since 1970-01-01, to know who is over 89
 ```
 
-Both errors are text. The library has no files, network, processes or clock: the command line and the web page only call it.
+Both errors are text. The library has no files, network, processes or clock: the command line and the website only call it.
 
 - **The first rule that matches an element decides,** also for everything inside it. Later rules skip it.
 - **Each nested resource** has the rules applied on its own: `Patient.name` also means the Patients in a Bundle.
@@ -99,18 +99,9 @@ anonymizes each `.json` file of a folder. The options are those of Microsoft's t
 - **An error in one file** doesn't stop the others. It gets no result, and the exit code is 1. It is 2 if nothing could start, such as with a wrong rule.
 - **No file is overwritten:** one that exists is an error, so naming one folder twice doesn't lose the input.
 
-## Web page
+## Website
 
-```sh
-cargo run --release --bin page   # then open http://127.0.0.1:8080
-```
-
-shows the rules, the input, Ironfly's result and Microsoft's side by side, with the lines that differ marked and counted. It runs again after each change. A click on the strip at the left hides the rules, or shows them again.
-
-- **The other tool** is the first of `poc/anonymizer/tools.txt`: see [Tests](#tests). The page can only name it, never send a command.
-  If it runs for over 30 seconds, it is stopped, and the page says so.
-- **Only for this computer:** it listens on `127.0.0.1`, loads nothing from elsewhere, and refuses a request whose `Host` or `Origin` isn't its own, so another website can't use it.
-- **Patient data** is in `target/` while a tool reads it, and is deleted after the run.
+The [website](../web/README.md) shows the rules, the input, and the results of Ironfly and Microsoft's tool side by side, again after each change.
 
 ## Tests
 
@@ -119,7 +110,7 @@ microsoft | dotnet … Microsoft.Health.Fhir.Anonymizer.R4.CommandLineTool.dll -
 ```
 
 `poc/anonymizer/tools.txt` has a line for each tool to compare the anonymizer with: its name, and its command. A new tool needs only a line, if it reads the same rules.
-`dotnet run poc/anonymizer/tests/compare.cs` runs each, and the [web page](#web-page) the first. The command also downloads Microsoft's tool, so run it before the page.
+`dotnet run poc/anonymizer/tests/compare.cs` runs each. It also downloads Microsoft's tool.
 
 - **Microsoft's own tests,** 38 with R4 rules, pinned to a commit: the result must be the expected one, or an error where they expect one. The inputs of two aren't valid R4, so Ironfly must refuse them.
   One of them, `patient-generalize`, hides a gap: its rules turn text such as `en-US` into `en`, and Ironfly's `generalize` only takes integers.

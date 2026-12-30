@@ -18,7 +18,7 @@ issues.iter().any(Issue::is_error)
 ironfly_validator::outcome(&issues)                                  // An OperationOutcome, as JSON
 ```
 
-It has no files, network or processes: the command line and the web page only call it.
+It has no files, network or processes: the command line and the website only call it.
 
 | It reports | As |
 |---|---|
@@ -98,20 +98,9 @@ for request in requests(&answers.questions([json]))? {
 validate(json, &answers)
 ```
 
-## Web page
+## Website
 
-```sh
-cargo run --release --bin validate-page   # then open http://127.0.0.1:8080
-```
-
-shows the resource at the left, with line numbers, and at the right Ironfly's issues above those of the HL7 validator, the worst first.
-
-- **Lines with an issue** are marked: red for an error, amber for a warning, a gray bar for information. A click on an issue selects its line.
-- **`only here`** marks an error or warning when the other list has nothing of the same rule at the same path, nor anything else there except another rule. Each heading counts them: `6 errors, 2 warnings · 1 only here`. Information isn't compared.
-- **Ironfly checks after each change.** The other tool starts 0.8 s after the last one, and needs 10 to 30 s. It is stopped after 120 s.
-- **The other tool** is the first of `poc/validator/tools.txt`. Another port, tools file and limit can follow: `-- 8081 my-tools.txt 60`.
-- **No terminology server:** the page never sends anything to the Internet, so codes such as LOINC's are only counted.
-- **Only for this computer,** and patient data is deleted after a run, as on the [anonymizer's page](../anonymizer/README.md#web-page), whose server it uses. Only an HL7 run that is stopped leaves a copy, in `ironfly-…` in the folder for temporary files.
+The [website](../web/README.md) shows each issue at its line, beside those of the HL7 validator, again after each change. It asks no terminology server, so codes such as LOINC's are only counted.
 
 ## Tests
 
