@@ -1,4 +1,5 @@
-// What `tests/validator.cs`, `tests/synthea.cs` and `tests/mutations.cs` share: running the HL7 validator.
+// What `tests/validator.cs`, `tests/synthea.cs`, `tests/mutations.cs` and `tests/terminology.cs` share: running the HL7 validator.
+// `poc/validator/hl7.cs` starts it with this too.
 // Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
 // else the one on your PATH.
 
@@ -74,13 +75,37 @@ static class Validator
         return errors;
     }
 
-    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors, string? server)
+    // Windows scans each file for viruses when it is opened, which is faster for several at once. The validator opens thousands, one by one.
+    static readonly ParallelOptions AtOnce = new() { MaxDegreeOfParallelism = 32 };
+    static Task? opening;
+
+    // Opens the packages that the validator loaded the last time, such as `hl7.fhir.r4.core#4.0.1`. Not all there are:
+    // after about 28,000 files, Windows can forget the first ones before the validator reads them.
+    static void OpenPackages(string loaded)
     {
-        // Numbered copies in a folder, to pass only that: a command can't hold thousands of names, and each start loads for about 10 s.
-        var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
-        for (var i = 0; i < files.Length; i++) File.Copy(Path.Combine(folder, files[i]), Path.Combine(copies, $"{i}.json"));
-        var output = Path.Combine(copies, "output.json");
-        var start = new ProcessStartInfo(java) { WorkingDirectory = copies, RedirectStandardOutput = true };
+        if (!OperatingSystem.IsWindows() || !File.Exists(loaded)) return;
+        var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".fhir", "packages");
+        foreach (var folder in File.ReadAllText(loaded).Split(", ").Select(name => Path.Combine(packages, name)).Where(Directory.Exists))
+            Parallel.ForEach(Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories), AtOnce, file =>
+            {
+                // The validator may be writing it.
+                try { File.OpenRead(file).Dispose(); }
+                catch (IOException) { }
+            });
+    }
+
+    /// Copies the files to `folder`, as `0.json`, `1.json` and so on, and opens each.
+    public static void Copy(string[] files, string folder) =>
+        Parallel.For(0, files.Length, AtOnce, i =>
+        {
+            var copy = Path.Combine(folder, $"{i}.json");
+            File.Copy(files[i], copy);
+            File.OpenRead(copy).Dispose();
+        });
+
+    /// Runs the validator on the files in `folder`, and returns its log. It writes what it finds to `output`, or nothing if it fails.
+    public static string Start(string java, string jar, string folder, string output, string? server = null)
+    {
         string[] options = [
             "-version", "4.0.1", "-output", output,
             // Without a server, it uses none. It fetches nothing the files refer to.
@@ -92,10 +117,34 @@ static class Validator
             // It keeps the server's answers there. Without a server, it would still use those of other runs.
             "-txCache", server is null ? "n/a" : Path.GetFullPath(Path.Combine(Check.Tests, "../target/terminology/validator")),
         ];
-        foreach (var arg in new[] { "-Xmx8g", "-jar", jar, "." }.Concat(options)) start.ArgumentList.Add(arg);
-        using var validator = Process.Start(start)!;
-        var log = validator.StandardOutput.ReadToEnd();
-        validator.WaitForExit();
+        var loaded = Path.Combine(Path.GetDirectoryName(jar)!, "packages.txt");
+        opening ??= Task.Run(() => OpenPackages(loaded));
+        // Offline, as it otherwise waits for packages2.fhir.org at each start. Without its FHIR packages, it doesn't get to `...go!`, and has to fetch them.
+        // A server needs the network anyway.
+        string[][] networks = server is null ? [["-no-http-access"], []] : [[]];
+        var log = "";
+        foreach (var network in networks)
+        {
+            var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".", .. options, .. network])
+                { WorkingDirectory = folder, RedirectStandardOutput = true };
+            using var validator = Process.Start(start)!;
+            log = validator.StandardOutput.ReadToEnd();
+            validator.WaitForExit();
+            if (log.Contains("...go!")) break;
+        }
+        // Another suite may be writing it.
+        try { if (Regex.Match(log, @"Package Summary: \[(.+)\]") is { Success: true } summary) File.WriteAllText(loaded, summary.Groups[1].Value); }
+        catch (IOException) { }
+        return log;
+    }
+
+    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors, string? server)
+    {
+        // Numbered copies in a folder, to pass only that: a command can't hold thousands of names, and each start loads for about 10 s.
+        var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
+        Copy([.. files.Select(file => Path.Combine(folder, file))], copies);
+        var output = Path.Combine(copies, "output.json");
+        var log = Start(java, jar, copies, output, server);
 
         // Nothing is written if the validator itself fails.
         if (!File.Exists(output))

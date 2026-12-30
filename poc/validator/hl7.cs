@@ -1,13 +1,13 @@
 #!/usr/bin/env dotnet
 // Runs the HL7 validator on each .json file of a folder, and writes its OperationOutcomes to another, under the same names:
 // `dotnet run poc/validator/hl7.cs -- <input folder> <output folder>`. Exits with 0 if it ran, whatever it found.
-// `tests/run-validator.cs` runs it too, but keeps only the errors. Some rules of R4, such as dom-6, are warnings.
+// `Validator.Run` of `tests/run-validator.cs` keeps only the errors. Some rules of R4, such as dom-6, are warnings.
 
 #:include ../../tests/check.cs
+#:include ../../tests/run-validator.cs
 #:property PublishAot=false
 
 using System.ComponentModel;
-using System.Diagnostics;
 using System.Security.Cryptography;
 using System.Text.Json;
 using System.Text.RegularExpressions;
@@ -33,8 +33,6 @@ var java = Directory.CreateDirectory(Path.Combine(folder, "java")).GetDirectorie
     .Select(jdk => Path.Combine(jdk.FullName, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java"))
     .FirstOrDefault(File.Exists) ?? "java";
 
-_ = Task.Run(OpenPackages);
-
 // In parts of up to 40 MB, because large files fill the memory.
 var files = Directory.GetFiles(input, "*.json").Order(StringComparer.Ordinal).ToList();
 var size = 0L;
@@ -49,46 +47,20 @@ Directory.CreateDirectory(output);
 foreach (var (file, outcome) in outcomes) File.WriteAllText(Path.Combine(output, Path.GetFileName(file)), outcome);
 return 0;
 
-// Windows scans each file for viruses when it is opened, which is faster for several at once. The validator opens thousands, one by one.
-static void OpenPackages()
-{
-    var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".fhir", "packages");
-    if (!OperatingSystem.IsWindows() || !Directory.Exists(packages)) return;
-    Parallel.ForEach(Directory.EnumerateFiles(packages, "*.json", SearchOption.AllDirectories),
-        new ParallelOptions { MaxDegreeOfParallelism = 32 }, file =>
-        {
-            // The validator may be writing it, on its first run.
-            try { File.OpenRead(file).Dispose(); }
-            catch (IOException) { }
-        });
-}
-
 bool Validate(string[] part)
 {
     // Numbered copies in a folder, to pass only that, as `tests/run-validator.cs` does.
     var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
-    foreach (var (i, file) in part.Index()) File.Copy(file, Path.Combine(copies, $"{i}.json"));
+    Validator.Copy(part, copies);
     var written = Path.Combine(copies, "output.json");
-    var log = "";
-    // Offline, as it otherwise waits for packages2.fhir.org at each start. Without its FHIR packages, it doesn't get to `...go!`, and has to fetch them.
-    foreach (string[] network in new string[][] { ["-no-http-access"], [] })
+    string log;
+    try
     {
-        // The options of `tests/run-validator.cs`, without a terminology server.
-        var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".",
-            "-version", "4.0.1", "-output", written, "-tx", "n/a", "-disable-default-resource-fetcher", "-assumeValidRestReferences",
-            "-allow-example-urls=true", "-extension", "http://example.org", "-txCache", "n/a", .. network])
-            { WorkingDirectory = copies, RedirectStandardOutput = true };
-        try
-        {
-            using var validator = Process.Start(start)!;
-            log = validator.StandardOutput.ReadToEnd();
-            validator.WaitForExit();
-        }
-        catch (Win32Exception e)
-        {
-            log = e.Message;
-        }
-        if (log.Contains("...go!")) break;
+        log = Validator.Start(java, jar, copies, written);
+    }
+    catch (Win32Exception e)
+    {
+        log = e.Message;
     }
     // Nothing is written if the validator itself fails.
     if (!File.Exists(written))
