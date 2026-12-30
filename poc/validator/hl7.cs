@@ -33,7 +33,6 @@ var java = Directory.CreateDirectory(Path.Combine(folder, "java")).GetDirectorie
     .Select(jdk => Path.Combine(jdk.FullName, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java"))
     .FirstOrDefault(File.Exists) ?? "java";
 
-// Beside the validator, which opens them one by one.
 _ = Task.Run(OpenPackages);
 
 // In parts of up to 40 MB, because large files fill the memory.
@@ -50,8 +49,7 @@ Directory.CreateDirectory(output);
 foreach (var (file, outcome) in outcomes) File.WriteAllText(Path.Combine(output, Path.GetFileName(file)), outcome);
 return 0;
 
-// Windows scans each file for viruses when it is first opened, and again some time later. That takes up to 0.1 s,
-// and the validator needs thousands of these. Several at once take a fraction of the time.
+// Windows scans each file for viruses when it is opened, which is faster for several at once. The validator opens thousands, one by one.
 static void OpenPackages()
 {
     var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".fhir", "packages");
@@ -72,8 +70,7 @@ bool Validate(string[] part)
     foreach (var (i, file) in part.Index()) File.Copy(file, Path.Combine(copies, $"{i}.json"));
     var written = Path.Combine(copies, "output.json");
     var log = "";
-    // Even without a terminology server, each start asks packages2.fhir.org for the newest hl7.terminology, and waits minutes if that is slow.
-    // So the network is only for a first run, which has no FHIR packages yet: without them, it fails before it gets to `...go!`.
+    // Offline, as it otherwise waits for packages2.fhir.org at each start. Without its FHIR packages, it doesn't get to `...go!`, and has to fetch them.
     foreach (string[] network in new string[][] { ["-no-http-access"], [] })
     {
         // The options of `tests/run-validator.cs`, without a terminology server.
