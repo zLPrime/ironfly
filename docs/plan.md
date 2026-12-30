@@ -205,7 +205,7 @@ It replaces the local pages of phase 7, so three things there change:
 - [ ] **32. Hosting.** `compose.yml` starts everything, and CI builds and tests it.
   Both services run with `read_only: true`, so that nothing can be written, with `restart: unless-stopped`, and with a memory limit: 2 GB for HL7, 1 GB for Microsoft's.
   Done when one command starts the website on a computer that has only Docker, and it passes the same. Where to host it is decided later.
-  Before the pull request, a commit deletes `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.
+  Before the pull request, a commit deletes `poc/web/README.md`, `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.
 
 **A mistake of today's page, to be decided:** HL7 writes `Observation.value[x]` where Ironfly writes `Observation.value`, so the validator's page can mark an issue `only here` that both have.
 
