@@ -84,15 +84,15 @@ Programs that use Ironfly for a whole job, to test its API and request improveme
 - **It works** with the API as it is. It works around what is missing, or if that is too complicated, does less and documents the gap.
 - **Too little would be left:** then it stops. Its result is its description, and the requests that explain what is missing.
 
-**A crate of its own** in `poc/`, so `ironfly` keeps its only dependency. The job is a library that takes text and gives text, without files, network or processes. The command line and the web page only call it.
+**A crate of its own** in `poc/`, so `ironfly` keeps its only dependency. The job is a library that takes text and gives text, without files, network or processes. The command line and the [website](#phase-9-website) only call it.
 So more front-ends can come later, such as a console interface, or a page that runs Ironfly itself as WebAssembly. Neither is built in this phase.
 
-**Interactive:** each has a local web page. Change the input, and the result changes.
-It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing from the Internet, because the input may be real patient data.
+**Interactive:** each has a page on the website. Change the input, and the result changes.
+By default it listens on `127.0.0.1`. It refuses requests from other sites, and loads nothing from the Internet, because the input may be real patient data.
 
-**Compared with other software:** a text file lists the tools, each with its command, so a new one needs no Rust code. If that software has end-to-end tests, they are used too: downloaded, pinned and hashed, not committed.
+**Compared with other software:** in the test stand, a text file lists the tools, each with its command, so a new one needs no Rust code. If that software has end-to-end tests, they are used too: downloaded, pinned and hashed, not committed.
 
-- **On the page:** the first tool's result is beside Ironfly's, with every difference.
+- **On the page:** another tool's result is beside Ironfly's, with every difference.
 - **In the test stand:** one command runs every test through Ironfly and each tool, and prints a table of what passes, what differs and how long it took.
   A difference is settled, as with Firely and the validator.
 
@@ -104,7 +104,7 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
   Done when HMAC gives the values of [RFC 4231](https://www.rfc-editor.org/rfc/rfc4231#section-4), and every row of its table has a test.
 - [x] **21b. Comparison with Microsoft's tool.** `dotnet run poc/anonymizer/tests/compare.cs`, [described](../poc/anonymizer/README.md#tests), also in CI.
   Done when 26 of its 28 comparisons give the expected JSON, its 4 error tests give an error, and every other difference is settled. The inputs of the other two aren't valid R4, so `parse` must reject them.
-- [x] **21c. Page.** A [local web page](../poc/anonymizer/README.md#web-page) to try rules on, beside Microsoft's tool. The later proofs of concept use it too.
+- [x] **21c. Page.** A page to try rules on, beside Microsoft's tool. The [website](#phase-9-website) has it.
   Done when a browser shows both tools on its example, with the same hashes.
 
 **Without what Ironfly's API misses:** it finds the paths of elements [itself](api-requests.md#every-element-with-its-path), and [can't remove a value but keep the extension on it](api-requests.md#remove-a-value-but-not-its-metadata), so that is an error.
@@ -137,7 +137,7 @@ It listens on `127.0.0.1`, refuses requests from other sites, and loads nothing 
   Done when the codes of the official examples get the answers that `tests/terminology.cs` got, and `cargo test` stays offline.
 - [x] **24b. Comparison with the HL7 validator.** `dotnet run poc/validator/tests/compare.cs`, also in CI.
   Done when both find the same in our cases, the official examples and HL7's test cases, or the difference is settled.
-- [x] **24c. Page.** The anonymizer's page, for one resource: each issue at its line, beside those of the HL7 validator.
+- [x] **24c. Page.** A page like the anonymizer's, for one resource: each issue at its line, beside those of the HL7 validator.
   Done when a browser shows both on its example.
 
 **Not in it:** profiles, such as US Core, and the rules that need [FHIRPath](#later). They come with those phases.
@@ -185,13 +185,12 @@ browser ── web (Rust, axum) ─┬─ Ironfly, in the same process
                              └─ microsoft  .NET: ASP.NET around Microsoft's library
 ```
 
-**It looks and behaves like the two pages of today.** Ask before changing that.
+**It looks and behaves like the two local pages of phase 7.** Ask before changing that.
 
-It replaces the local pages of phase 7, so three things there change:
+It replaces them, so two things change:
 
 - **Not only for this computer:** by default it still is, but it can be hosted. Then it says not to enter real patient data.
 - **Other tools are services that stay running,** instead of commands in `tools.txt`. The test stand keeps the commands.
-- **The request [A page to try a program on](api-requests.md#a-page-to-try-a-program-on) goes,** as nothing includes the other's server any more.
 
 - [x] **30. Services.** The HL7 validator's server mode, and Microsoft's anonymizer in ASP.NET, each with a Dockerfile, in `poc/web/`.
   Done when both give the same results as their command lines on the inputs of `cases.txt` and Microsoft's own tests, and leave no input on disk.
@@ -201,14 +200,14 @@ It replaces the local pages of phase 7, so three things there change:
     The options of `hl7.cs` only count in the address. After those 25 s, a warning says that issues may be missing. Without a limit, a Bundle of 5 MB can block it for minutes.
     It checks one resource at a time, also one whose visitor has left. It listens only on `127.0.0.1`, so its container shares the network of `web`.
   - **Microsoft's:** `POST :8080/anonymize` with `{"rules":"…","input":"…"}`, both as text. An error has the status 422 and its messages as text.
-  Done when it looks and behaves like today's pages, apart from the bar, and passes their tests for the protections.
+  Done when it looks and behaves like the pages of phase 7, apart from the bar, and passes their tests for the protections.
   `poc/web/README.md` then describes the website as it is: what it does, how to start it, and how it is tested. Stage 32 adds how to host it.
 - [ ] **32. Hosting.** `compose.yml` starts everything, and CI builds and tests it.
   Both services run with `read_only: true`, so that nothing can be written, with `restart: unless-stopped`, and with a memory limit: 2 GB for HL7, 1 GB for Microsoft's.
   Done when one command starts the website on a computer that has only Docker, and it passes the same. Where to host it is decided later.
   Before the pull request, a commit deletes `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.
 
-**A mistake of today's page, to be decided:** HL7 writes `Observation.value[x]` where Ironfly writes `Observation.value`, so the validator's page can mark an issue `only here` that both have.
+**A mistake of the validator's page, to be decided:** HL7 writes `Observation.value[x]` where Ironfly writes `Observation.value`, so the page can mark an issue `only here` that both have.
 
 ## Phase 10: Faster HL7 tests
 
@@ -283,7 +282,7 @@ An initiative of its own, after the benchmarks of stage 14: [optimizations.md](o
 | The library never calls a network | Users choose their terminology server; tests stay offline |
 | No publishing, versioning policy or other public commitment | The project is still an experiment |
 | No full day of fuzzing | The half hour every night goes on from the inputs before it, and is a day in 48 nights |
-| A proof of concept is a library with thin front-ends | The command line and the web page need it now, a console or WebAssembly later |
-| The first interactive front-end is a local web page | It can run other tools beside Ironfly, which WebAssembly in a browser can't |
+| A proof of concept is a library with thin front-ends | The command line and the website need it now, a console or WebAssembly later |
+| The first interactive front-end is a website with a server | It can show other tools beside Ironfly, which WebAssembly in a browser can't |
 | The anonymizer uses `sha2`, and HMAC is written by hand | HMAC is about 15 lines, checked with the values of RFC 4231, and saves the crate `hmac` |
 | HAPI comes later, if needed | Firely and the validator come first |

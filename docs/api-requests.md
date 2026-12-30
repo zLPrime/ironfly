@@ -24,7 +24,6 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [The questions of a resource](#the-questions-of-a-resource) | Validator | Validates with answers it makes up |
 | [Find an item by what is in it](#find-an-item-by-what-is-in-it) | Validator | A filter of its own |
 | [Print an error](#print-an-error) | Anonymizer, validator | Each writes it itself |
-| [A page to try a program on](#a-page-to-try-a-program-on) | Anonymizer, validator | Includes the other's files by path |
 
 ## Remove a value, but not its metadata
 
@@ -473,24 +472,4 @@ fn lines(errors: Vec<ironfly::Error>) -> String {
     let line = |e: &ironfly::Error| format!("{} {}: {}", e.category, e.path, e.message);
     errors.iter().map(line).collect::<Vec<_>>().join("\n")
 }
-```
-
-## A page to try a program on
-
-```rust
-ironfly_page::serve(port, tools, page, |input| outcome(&validate(input, &answers)))   // A crate beside ironfly, like ironfly-typed
-```
-
-**For** each proof of concept: a local page with Ironfly's result beside another tool's. The next ones need it too.
-It has to be a crate of its own, as the library never uses files, processes or the network.
-
-**Without it,** the validator includes the anonymizer's web server and its code that runs other tools. A change for one page can break the other, and the validator passes empty rules, which only the anonymizer has.
-
-From [main.rs](../poc/validator/src/bin/validate-page/main.rs):
-
-```rust
-#[path = "../../../../anonymizer/src/bin/page/http.rs"]
-mod http;
-#[path = "../../../../anonymizer/src/bin/page/tools.rs"]
-mod tools;
 ```
