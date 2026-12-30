@@ -202,10 +202,11 @@ It replaces the local pages of phase 7, so three things there change:
     It checks one resource at a time, also one whose visitor has left. It listens only on `127.0.0.1`, so its container shares the network of `web`.
   - **Microsoft's:** `POST :8080/anonymize` with `{"rules":"…","input":"…"}`, both as text. An error has the status 422 and its messages as text.
   Done when it looks and behaves like today's pages, apart from the bar, and passes their tests for the protections.
+  `poc/web/README.md` then describes the website as it is: what it does, how to start it, and how it is tested. Stage 32 adds how to host it.
 - [ ] **32. Hosting.** `compose.yml` starts everything, and CI builds and tests it.
   Both services run with `read_only: true`, so that nothing can be written, with `restart: unless-stopped`, and with a memory limit: 2 GB for HL7, 1 GB for Microsoft's.
   Done when one command starts the website on a computer that has only Docker, and it passes the same. Where to host it is decided later.
-  Before the pull request, a commit deletes `poc/web/README.md`, `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.
+  Before the pull request, a commit deletes `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.
 
 **A mistake of today's page, to be decided:** HL7 writes `Observation.value[x]` where Ironfly writes `Observation.value`, so the validator's page can mark an issue `only here` that both have.
 
