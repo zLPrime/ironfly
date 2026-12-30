@@ -8,6 +8,7 @@
 //! - `SITE=https://ironfly.example.org`: its address where it is hosted. Then it answers only there,
 //!   and says not to enter real patient data.
 //! - `TOOLS="hl7=http://127.0.0.1:3000/validateResource microsoft=http://127.0.0.1:8081/anonymize"`: the services.
+//!   By default these, with the options for HL7 that `TOOLS` below has.
 //!   `POST /api/hl7` forwards the text to the address of `hl7`, and returns the answer.
 //! - `SECONDS=30`: how long a service may take.
 
@@ -43,8 +44,6 @@ use tower_http::limit::RequestBodyLimitLayer;
 
 /// More than anybody pastes into a page.
 const MAX_BYTES: usize = 50_000_000;
-
-const TEXT: &str = "text/plain; charset=utf-8";
 
 /// The options of `poc/validator/hl7.cs`. It gives up a large resource before we do, with the issues it has found.
 const TOOLS: &str = "hl7=http://127.0.0.1:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true\
@@ -257,19 +256,14 @@ async fn forward(State(site): State<Arc<Site>>, Path(name): Path<String>, body: 
     let request = request.header(CONTENT_TYPE, "application/json");
     let answer = async {
         let answer = request.send().await?;
-        Ok((answer.status(), answer.bytes().await?))
+        Ok((answer.status(), answer.text().await?))
     };
     let answer: Result<_, reqwest::Error> = answer.await;
     match answer {
         // As text, so that a browser never shows it as a page.
-        Ok((status, text)) if status.is_success() => ([(CONTENT_TYPE, TEXT)], text).into_response(),
+        Ok((status, text)) if status.is_success() => text.into_response(),
         Ok((status, text)) if text.is_empty() => wrong(format!("{name} answered {status}")),
-        Ok((_, text)) => (
-            StatusCode::UNPROCESSABLE_ENTITY,
-            [(CONTENT_TYPE, TEXT)],
-            text,
-        )
-            .into_response(),
+        Ok((_, text)) => wrong(text),
         Err(why) if why.is_timeout() => wrong(format!(
             "took too long, so it was given up after {} s",
             site.seconds
