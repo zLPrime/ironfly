@@ -493,7 +493,7 @@ SetDefaultExpectTimeout(Tab.Patience);
             Near(tab.Width - 12, boxes[^1].X + boxes[^1].Width);
             Near(tab.Height - 12, boxes[0].Y + boxes[0].Height);
             Near(12, (await tab.Boxes(name == Anonymizer ? "summary" : "#editor"))[0].X);
-            Near(12, (await tab.Boxes("h2"))[0].Y);
+            Near(12 + 28, (await tab.Boxes("h2"))[0].Y); // Below the bar.
         }
     }),
     ("L8", "Headings: 15 px, bold, 28 px high. Their counts aren't bold", async () =>
@@ -698,46 +698,37 @@ class Tab(IPage page, string other)
     }
 }
 
-/// All that depends on how the pages are served: a program for each, which prints its address.
-sealed class Servers(Dictionary<string, (Process Process, string Address)> running) : IDisposable
+/// All that depends on how the pages are served: one program, which prints its address.
+sealed class Servers(Process process, string address) : IDisposable
 {
-    static readonly Dictionary<string, (string Program, string Other)> Pages = new()
-    {
-        ["anonymizer"] = ("page", "microsoft"),
-        ["validator"] = ("validate-page", "hl7"),
-    };
+    public const string Runs = "**/api/*";
+    public static string Other(string name) => name == "anonymizer" ? "microsoft" : "hl7";
+    public string Address(string name) => $"{address}/{name}";
 
-    public const string Runs = "**/run";
-    public static string Other(string name) => Pages[name].Other;
-    public string Address(string name) => running[name].Address;
-
-    /// The tool and the input of a request, such as `{"tool":"hl7","input":"…"}`.
+    /// The tool and the input of a request: `/api/hl7` gets the input itself, `/api/microsoft` gets `{"rules":"…","input":"…"}`.
     public static (string Tool, string Input) Read(string url, string body)
     {
+        var name = url[(url.LastIndexOf('/') + 1)..];
+        if (name is "validate" or "hl7") return (name == "hl7" ? name : "ironfly", body);
         using var json = JsonDocument.Parse(body);
-        return (json.RootElement.GetProperty("tool").GetString()!, json.RootElement.GetProperty("input").GetString()!);
+        return (name == "anonymize" ? "ironfly" : name, json.RootElement.GetProperty("input").GetString()!);
     }
 
     public static Servers? Start()
     {
         var root = Path.GetDirectoryName(Check.Tests)!;
-        using var cargo = Process.Start(new ProcessStartInfo("cargo", ["build", "--quiet", "--bin", "page", "--bin", "validate-page"]) { WorkingDirectory = root })!;
+        using var cargo = Process.Start(new ProcessStartInfo("cargo", ["build", "--quiet", "-p", "ironfly-web"]) { WorkingDirectory = root })!;
         cargo.WaitForExit();
         if (cargo.ExitCode != 0) return null;
-        return new(Pages.ToDictionary(page => page.Key, page =>
-        {
-            var program = Path.Combine(root, "target", "debug", page.Value.Program);
-            var process = Process.Start(new ProcessStartInfo(program, ["0"]) { WorkingDirectory = root, RedirectStandardOutput = true })!;
-            return (process, process.StandardOutput.ReadLine()!);
-        }));
+        var start = new ProcessStartInfo(Path.Combine(root, "target", "debug", "ironfly-web")) { RedirectStandardOutput = true };
+        start.Environment["LISTEN"] = "127.0.0.1:0";
+        var process = Process.Start(start)!;
+        return new(process, process.StandardOutput.ReadLine()!);
     }
 
     public void Dispose()
     {
-        foreach (var (process, _) in running.Values)
-        {
-            process.Kill();
-            process.Dispose();
-        }
+        process.Kill();
+        process.Dispose();
     }
 }
