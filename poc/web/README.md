@@ -40,7 +40,7 @@ With a wrong `SITE`, the website doesn't start, and `docker compose -f poc/web/c
 
 ## Settings
 
-With `docker compose`, only `SITE` can be set this way. The others are in [compose.yml](compose.yml) and the [Dockerfile](Dockerfile).
+With `docker compose`, `.env` only sets `SITE`. `TOOLS` is in [compose.yml](compose.yml), and `LISTEN` in the [Dockerfile](Dockerfile).
 
 | Environment variable | By default | |
 |---|---|---|

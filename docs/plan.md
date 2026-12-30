@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 31, the website. Stages 22 and 33 can run beside it. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** the pull request of the website, phase 9. Stages 22 and 33 can run beside it. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -196,13 +196,13 @@ It replaces them, so two things change:
   Done when both give the same results as their command lines on the inputs of `cases.txt` and Microsoft's own tests, and leave no input on disk.
 - [x] **31. Website.** `ironfly-web` with both pages, a bar to switch between them, and the addresses `/anonymizer` and `/validator`. It adds `axum`, `tokio`, `tower-http` and `reqwest`, only to this crate. It replaces the pages of phase 7 and their servers, and has their tests.
   `POST /api/hl7` forwards the text unchanged to the address that a setting gives for `hl7`, so a new tool needs no Rust code.
-  - **HL7:** `POST http://127.0.0.1:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000`.
+  - **HL7:** `POST :3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000`.
     The options of `hl7.cs` only count in the address. After those 25 s, a warning says that issues may be missing. Without a limit, a Bundle of 5 MB can block it for minutes.
     It checks one resource at a time, also one whose visitor has left. Its container isn't reachable from outside, only from the other containers.
   - **Microsoft's:** `POST :8080/anonymize` with `{"rules":"…","input":"…"}`, both as text. An error has the status 422 and its messages as text.
   Done when it looks and behaves like the pages of phase 7, apart from the bar, and passes their tests for the protections.
-  [Its README](../poc/web/README.md) describes what it does, how to start it, and how it is tested. Stage 32 adds how to host it.
-- [ ] **32. Hosting.** `compose.yml` starts everything, and CI builds and tests it.
+  [Its README](../poc/web/README.md) describes what it does, how to start and host it, and how it is tested.
+- [x] **32. Hosting.** `compose.yml` starts everything, and CI builds and tests it.
   Both services run with `read_only: true`, so that nothing can be written, with `restart: unless-stopped`, and with a memory limit: 2 GB for HL7, 1 GB for Microsoft's.
   Done when one command starts the website on a computer that has only Docker, and it passes the same. Where to host it is decided later.
   Before the pull request, a commit deletes `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.

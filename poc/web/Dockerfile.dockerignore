@@ -1,6 +1,4 @@
 .claude
 .git
 **/target
-poc/web/compose.yml
-**/*.md
-!README.md
+**/.env
