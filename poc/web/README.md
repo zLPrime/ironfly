@@ -28,16 +28,19 @@ Without a service, its place says `hl7 isn't running, or still starting`, and Ir
 ## Hosting
 
 ```sh
-SITE=https://ironfly.example.org docker compose -f poc/web/compose.yml up --build --detach
+echo SITE=https://ironfly.example.org > poc/web/.env
+docker compose -f poc/web/compose.yml up --build --detach
 ```
+
+With a wrong `SITE`, the website doesn't start, and `docker compose -f poc/web/compose.yml logs web` says why.
 
 - **HTTPS comes from a proxy** on the same computer, which forwards to `127.0.0.1:8080` and leaves `Host` as it is. With [Caddy](https://caddyserver.com): `caddy reverse-proxy --from ironfly.example.org --to 127.0.0.1:8080`.
 - **Anybody who reaches it can use it:** there are no accounts, and no limit for each visitor. If that is too open, the proxy must limit it.
-- **Memory:** at most 2 GB for HL7 and 1 GB for Microsoft's.
+- **Memory:** at most 2 GB for HL7 and 1 GB for Microsoft's. If a resource is too large for one, its place shows the error, and it recovers. The website itself has no limit: a Bundle of tens of MB can take over 1 GB.
 
 ## Settings
 
-In the containers, `LISTEN` and `TOOLS` are already set.
+With `docker compose`, only `SITE` can be set this way. The others are in [compose.yml](compose.yml) and the [Dockerfile](Dockerfile).
 
 | Environment variable | By default | |
 |---|---|---|
