@@ -33,6 +33,9 @@ var java = Directory.CreateDirectory(Path.Combine(folder, "java")).GetDirectorie
     .Select(jdk => Path.Combine(jdk.FullName, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java"))
     .FirstOrDefault(File.Exists) ?? "java";
 
+// Beside the validator, which opens them one by one.
+_ = Task.Run(OpenPackages);
+
 // In parts of up to 40 MB, because large files fill the memory.
 var files = Directory.GetFiles(input, "*.json").Order(StringComparer.Ordinal).ToList();
 var size = 0L;
@@ -46,6 +49,21 @@ foreach (var part in parts)
 Directory.CreateDirectory(output);
 foreach (var (file, outcome) in outcomes) File.WriteAllText(Path.Combine(output, Path.GetFileName(file)), outcome);
 return 0;
+
+// Windows scans each file for viruses when it is first opened, and again some time later. That takes up to 0.1 s,
+// and the validator needs thousands of these. Several at once take a fraction of the time.
+static void OpenPackages()
+{
+    var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".fhir", "packages");
+    if (!OperatingSystem.IsWindows() || !Directory.Exists(packages)) return;
+    Parallel.ForEach(Directory.EnumerateFiles(packages, "*.json", SearchOption.AllDirectories),
+        new ParallelOptions { MaxDegreeOfParallelism = 32 }, file =>
+        {
+            // The validator may be writing it, on its first run.
+            try { File.OpenRead(file).Dispose(); }
+            catch (IOException) { }
+        });
+}
 
 bool Validate(string[] part)
 {
