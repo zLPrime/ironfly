@@ -6,6 +6,7 @@
 use ironfly_validator::{Answers, outcome, validate};
 use serde_json::json;
 use std::{
+    ffi::OsString,
     fs,
     io::{BufRead, BufReader, Read, Write},
     net::{TcpListener, TcpStream},
@@ -40,7 +41,7 @@ fn command(name: &str, settings: &[(&str, &str)]) -> (Command, PathBuf) {
     let _ = fs::remove_dir_all(&folder);
     fs::create_dir_all(&folder).unwrap();
     let mut command = Command::new(env!("CARGO_BIN_EXE_ironfly-web"));
-    for name in ["SITE", "TOOLS", "SECONDS"] {
+    for name in ["SITE", "TOOLS", "SECONDS", "NO_PROXY", "no_proxy"] {
         command.env_remove(name);
     }
     command
@@ -171,6 +172,8 @@ fn service() -> (String, Requests) {
                     assert!(stream.read_line(&mut line).unwrap() > 0);
                     lines.push(line.to_ascii_lowercase());
                 }
+                // ASP.NET takes no other type.
+                assert!(lines.contains(&"content-type: application/json\r\n".into()));
                 let length = lines
                     .iter()
                     .find_map(|line| line.strip_prefix("content-length: "));
@@ -185,6 +188,23 @@ fn service() -> (String, Requests) {
                     "wrong" => ("422 Unprocessable Content", "", "INVALID_TYPE <b>"),
                     "broken" => ("500 Internal Server Error", "", ""),
                     "moved" => ("302 Found", "Location: /echo\r\n", ""),
+                    "drip" => {
+                        // 6 s in all, if the website waits for it.
+                        let head = b"HTTP/1.1 200 OK\r\nContent-Length: 30\r\n\r\n";
+                        stream.get_mut().write_all(head).unwrap();
+                        for _ in 0..30 {
+                            let _ = stream.get_mut().write_all(b" ");
+                            thread::sleep(Duration::from_millis(200));
+                        }
+                        return;
+                    }
+                    "kept" => {
+                        // It closes the connection only when the next request comes on it.
+                        let answer = b"HTTP/1.1 200 OK\r\nContent-Length: 2\r\n\r\nok";
+                        stream.get_mut().write_all(answer).unwrap();
+                        let _ = stream.read(&mut [0]);
+                        return;
+                    }
                     _ => {
                         // It is stuck, until the website closes the connection.
                         let _ = stream.read(&mut [0]);
@@ -327,15 +347,57 @@ fn a_tool_that_fails_says_why() {
     assert!(site.leaves_nothing());
 }
 
+/// Such as HL7's, which closes a connection that wasn't used for a while.
+#[test]
+fn a_connection_is_not_used_again() {
+    let (host, _requests) = service();
+    let site = site("kept", &[("TOOLS", &format!("kept=http://{host}/kept"))]);
+    for _ in 0..2 {
+        assert_eq!(site.ask("kept", PATIENT), (200, "ok".into()));
+    }
+}
+
+/// It would get the input.
+#[test]
+fn no_proxy_is_used() {
+    let (host, requests) = service();
+    let (proxy, proxied) = service();
+    let proxy = format!("http://{proxy}");
+    let settings = ["HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"];
+    let mut settings = settings.map(|name| (name, proxy.as_str())).to_vec();
+    let tools = format!("other=http://{host}/echo");
+    settings.push(("TOOLS", &tools));
+    let site = site("proxy", &settings);
+    assert_eq!(site.ask("other", PATIENT).0, 200);
+    assert_eq!(next(&requests).1, PATIENT);
+    assert!(proxied.try_recv().is_err());
+}
+
+#[test]
+fn a_large_input_is_accepted() {
+    let (host, requests) = service();
+    let tools = format!("other=http://{host}/echo");
+    let site = site("large", &[("TOOLS", &tools)]);
+    let input = |bytes| PATIENT.to_string() + &" ".repeat(bytes - PATIENT.len());
+    let expected = outcome(&validate(PATIENT, &Answers::default()));
+    assert_eq!(site.ask("validate", &input(3_000_000)), (200, expected));
+    let body = job(RULES, &input(3_000_000));
+    assert_eq!(site.ask("anonymize", &body).0, 200);
+    assert_eq!(site.ask("other", &input(50_000_000)).0, 200);
+    assert_eq!(next(&requests).1.len(), 50_000_000);
+}
+
 #[test]
 fn a_stuck_tool_is_given_up() {
     let (host, requests) = service();
-    let tools = format!("stuck=http://{host}/stuck");
+    let tools = format!("stuck=http://{host}/stuck drip=http://{host}/drip");
     let site = site("stuck", &[("TOOLS", &tools), ("SECONDS", "1")]);
     let expected = "took too long, so it was given up after 1 s";
     assert_eq!(site.ask("stuck", PATIENT), (422, expected.into()));
     assert_eq!(next(&requests).1, PATIENT);
     assert_eq!(next(&requests), Default::default());
+    // Also if a part of its answer comes all the time.
+    assert_eq!(site.ask("drip", PATIENT), (422, expected.into()));
     assert!(site.leaves_nothing());
 }
 
@@ -401,6 +463,13 @@ fn other_sites_are_refused() {
                 "POST /api/{name} HTTP/1.1\r\nHost: {host}\r\n{origin}Connection: close\r\nContent-Length: {length}\r\n\r\n{body}"
             );
             assert_eq!(site.send(&request).0, status, "{name} {origin}");
+        }
+    }
+    for method in ["HEAD", "PUT", "OPTIONS", "DELETE"] {
+        for path in ["/anonymizer", "/api/other"] {
+            let request =
+                format!("{method} {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n");
+            assert_eq!(site.send(&request).0, 403, "{method} {path}");
         }
     }
     assert_eq!(requests.try_iter().count(), 1);
@@ -492,6 +561,36 @@ fn wrong_settings_are_refused() {
         assert_eq!(output.status.code(), Some(2), "{name}={value}");
         assert!(why.starts_with(&format!("{name}={value}: ")), "{why}");
         assert!(output.stdout.is_empty());
+    }
+    #[cfg(windows)]
+    let wrong: OsString = std::os::windows::ffi::OsStringExt::from_wide(&[0xD800]);
+    #[cfg(unix)]
+    let wrong: OsString = std::os::unix::ffi::OsStringExt::from_vec(vec![0xFF]);
+    for name in ["LISTEN", "SITE", "TOOLS", "SECONDS"] {
+        let mut command = command("settings", &[]).0;
+        let output = command.env(name, &wrong).output().unwrap();
+        let why = String::from_utf8(output.stderr).unwrap();
+        assert_eq!(output.status.code(), Some(2), "{name}");
+        assert!(why.starts_with(&format!("{name}: ")), "{why}");
+    }
+}
+
+#[test]
+fn only_this_computer_reaches_it_by_default() {
+    let mut command = command("default", &[]).0;
+    let mut server = command.env_remove("LISTEN").spawn().unwrap();
+    let mut line = String::new();
+    let mut stdout = BufReader::new(server.stdout.take().unwrap());
+    stdout.read_line(&mut line).unwrap();
+    let _ = server.kill();
+    server.wait().unwrap();
+    if line.is_empty() {
+        // Another program has the port.
+        let mut why = String::new();
+        server.stderr.unwrap().read_to_string(&mut why).unwrap();
+        assert!(why.starts_with("LISTEN=127.0.0.1:8080: "), "{why}");
+    } else {
+        assert_eq!(line, "http://127.0.0.1:8080\n");
     }
 }
 

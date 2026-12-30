@@ -164,7 +164,7 @@ SetDefaultExpectTimeout(Tab.Patience);
             var tab = await Open(name, _ => (200, name == Anonymizer ? input : Outcome([.. Enumerable.Repeat(pat1, 100)])));
             if (name == Anonymizer) await tab.At("#rules").FillAsync(Keep + new string('\n', 100));
             await tab.Input.FillAsync(input + new string('\n', 100));
-            await Expect(tab.At(name == Anonymizer ? "#summary" : "#other-summary")).ToContainTextAsync(name == Anonymizer ? "0 differing" : "0 only here");
+            await Expect(tab.At(name == Anonymizer ? "#summary" : "#other-summary")).ToContainTextAsync(name == Anonymizer ? new Regex("^0 differing") : new Regex(@"· 0 only here"));
             foreach (var box in name == Anonymizer ? new[] { "#rules", "#input", "#ironfly", "#other" } : ["#input", "#ironfly", "#other"])
                 True(await tab.At(box).EvaluateAsync<bool>("e => getComputedStyle(e).overflowY === 'auto' && e.scrollHeight > e.clientHeight"), $"{box} to scroll");
             True(await tab.Page.EvaluateAsync<bool>("(({ scrollHeight, scrollWidth }) => scrollHeight <= innerHeight && scrollWidth <= innerWidth)(document.documentElement)"),

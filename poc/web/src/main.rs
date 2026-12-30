@@ -4,6 +4,7 @@
 //! These environment variables change it:
 //!
 //! - `LISTEN=127.0.0.1:8080`: where it can be reached. By default, only from this computer.
+//!   It answers only as `127.0.0.1` or `localhost`. For any other name or address, it also needs `SITE`.
 //! - `SITE=https://ironfly.example.org`: its address where it is hosted. Then it answers only there,
 //!   and says not to enter real patient data.
 //! - `TOOLS="hl7=http://127.0.0.1:3000/validateResource microsoft=http://127.0.0.1:8081/anonymize"`: the services.
@@ -99,6 +100,8 @@ async fn run() -> Result<(), String> {
     let client = Client::builder()
         .no_proxy()
         .redirect(Policy::none())
+        // HL7's service closes a connection that waited, just as the next request may come on it.
+        .pool_max_idle_per_host(0)
         .timeout(Duration::from_secs(seconds));
 
     let listener = TcpListener::bind(&listen).await;
