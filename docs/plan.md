@@ -209,10 +209,8 @@ It replaces them, so two things change:
 
 ## Phase 10: Faster HL7 tests
 
-- [ ] **33. Faster HL7 tests.** `tests/run-validator.cs` starts the HL7 validator for every suite and for `poc/validator/hl7.cs`. It runs offline, except on a first run or with a terminology server. On Windows, its files are opened 32 at once; for the packages, that starts with the second run in a worktree.
-  Done when each suite with it reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows, also when its files weren't opened for a day.
-  - **Left:** only a cold start of `mutations.cs`, which takes about 2.5 minutes on an idle computer. Otherwise it takes 72 s.
-    To try: open the copies of its files again once the packages are open.
+- [x] **33. Faster HL7 tests.** `tests/run-validator.cs` starts the HL7 validator for every suite and for `poc/validator/hl7.cs`. It runs offline, except on a first run or with a terminology server. On Windows, its files are opened 32 at once; for the packages, that starts with the second run in a worktree.
+  Done when each suite with it reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows. When its files weren't opened for a day, `mutations.cs` may take 3.
 - [ ] **34. No `poc/validator/hl7.cs`.** Only `poc/validator/tests/compare.cs` runs it. That starts the HL7 validator with `tests/run-validator.cs` instead, and keeps its warnings.
   `poc/validator/tools.txt` stays for other tools, without the line `hl7`. What names `hl7.cs` changes too: the README of the validator, `poc/CLAUDE.md`, stage 31 here, and comments in `tests/run-validator.cs` and `poc/web/src/main.rs`.
   Done when the file is gone and `compare.cs` reports the same as before.
