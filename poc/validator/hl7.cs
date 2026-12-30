@@ -72,8 +72,8 @@ bool Validate(string[] part)
     foreach (var (i, file) in part.Index()) File.Copy(file, Path.Combine(copies, $"{i}.json"));
     var written = Path.Combine(copies, "output.json");
     var log = "";
-    // Even without a terminology server, each start asks packages2.fhir.org for something, and waits minutes if that is slow.
-    // So the network is only for a first run, which has no FHIR packages yet: without them, it fails at once.
+    // Even without a terminology server, each start asks packages2.fhir.org for the newest hl7.terminology, and waits minutes if that is slow.
+    // So the network is only for a first run, which has no FHIR packages yet: without them, it fails before it gets to `...go!`.
     foreach (string[] network in new string[][] { ["-no-http-access"], [] })
     {
         // The options of `tests/run-validator.cs`, without a terminology server.
@@ -91,11 +91,12 @@ bool Validate(string[] part)
         {
             log = e.Message;
         }
-        if (File.Exists(written)) break;
+        if (log.Contains("...go!")) break;
     }
     // Nothing is written if the validator itself fails.
     if (!File.Exists(written))
     {
+        Directory.Delete(copies, recursive: true);
         Console.WriteLine($"{log}\nThe validator failed. It needs Java 17 or later: unpack one from https://adoptium.net into {Path.Combine(folder, "java")}");
         return false;
     }

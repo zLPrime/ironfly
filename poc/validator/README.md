@@ -111,7 +111,7 @@ shows the resource at the left, with line numbers, and at the right Ironfly's is
 - **Ironfly checks after each change.** The other tool starts 0.8 s after the last one, and needs 10 to 30 s. It is stopped after 120 s.
 - **The other tool** is the first of `poc/validator/tools.txt`. Another port, tools file and limit can follow: `-- 8081 my-tools.txt 60`.
 - **No terminology server:** the page never sends anything to the Internet, so codes such as LOINC's are only counted.
-- **Only for this computer,** and patient data is deleted after a run, as on the [anonymizer's page](../anonymizer/README.md#web-page), whose server it uses.
+- **Only for this computer,** and patient data is deleted after a run, as on the [anonymizer's page](../anonymizer/README.md#web-page), whose server it uses. But a run of the HL7 validator that is stopped after 120 s leaves a copy in the folder for temporary files, in `ironfly-…`.
 
 ## Tests
 
@@ -136,7 +136,7 @@ A settled difference says who alone reports what, such as `only hl7 per-1 | Pati
 - **It compares numbers without their units** in `rng-2`.
 - **LOINC codes of vital signs,** such as `29463-7`, make it apply a profile too, so it reports more than R4's own rules.
 - **Loading takes about 10 s,** and minutes on the very first run.
-- **Each start asks `packages2.fhir.org` for something,** even without a terminology server, and waits minutes if that is slow. So `hl7.cs` forbids it the network, except when a first run has to fetch the FHIR packages.
+- **Each start asks `packages2.fhir.org` for the newest `hl7.terminology`,** even without a terminology server, and waits minutes if that is slow. So `hl7.cs` forbids it the network, except when a first run has to fetch the FHIR packages. It then keeps using those, until you delete `~/.fhir`.
 - **It opens thousands of small files one by one,** and Windows scans each for viruses first. When it hasn't for a while, that takes minutes, so `hl7.cs` opens them beside it, 32 at once.
 
 `cargo test` covers the rest offline.
