@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 22, as phase 8 is done. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 30, the website's services. Stages 22 and 33 can run beside it. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -174,6 +174,56 @@ The [API](spec.md#fhirpath). Only the part of [FHIRPath](https://hl7.org/fhirpat
   Done when each that needs only stages 25 and 26 passes, none of the others gives a wrong result instead of an error, Firely finds the same on the official examples, and every difference is settled.
 - [x] **28. Boundaries.** The earliest and latest a value can mean: `1970-06` is `1970-06-01` to `1970-06-30`, and `1.0` is `0.95` to `1.05`. They aren't in the normative FHIRPath yet, but 8 tests of SQL on FHIR use them.
   Done when those 8 pass, and the about 60 of HL7's tests for them pass or are settled.
+
+## Phase 9: Website
+
+One website for the proofs of concept, which can be hosted, instead of a page and a server for each:
+
+```text
+browser ── web (Rust, axum) ─┬─ Ironfly, in the same process
+                             ├─ hl7        Java: validator_cli.jar server
+                             └─ microsoft  .NET: ASP.NET around Microsoft's library
+```
+
+**It looks and behaves like the two pages of today.** Ask before changing that.
+
+It replaces the local pages of phase 7, so three things there change:
+
+- **Not only for this computer:** by default it still is, but it can be hosted. Then it says not to enter real patient data.
+- **Other tools are services that stay running,** instead of commands in `tools.txt`. The test stand keeps the commands.
+- **The request [A page to try a program on](api-requests.md#a-page-to-try-a-program-on) goes,** as nothing includes the other's server any more.
+
+- [ ] **30. Services.** The HL7 validator's server mode, and Microsoft's anonymizer in ASP.NET, each with a Dockerfile.
+  Done when both give the same results as their command lines on the inputs of `cases.txt` and Microsoft's own tests, and leave no input on disk.
+  - **HL7** needs no code: `java -jar validator_cli.jar server 3000` with the options of `hl7.cs`, then `POST /validateResource`. It answers in about 0.03 s.
+    It only listens on `127.0.0.1`, so its container shares the network of `web`. It checks one resource at a time, and one visitor's resource doesn't change another's result.
+  - **Microsoft's** took 15 lines: `new AnonymizerEngine(AnonymizerConfigurationManager.CreateFromSettingsInJson(rules)).AnonymizeJson(input)`, after `AnonymizerEngine.InitializeFhirPathExtensionSymbols()`. Its libraries are in the release that `compare.cs` pins.
+- [ ] **31. Website.** `ironfly-web` with both pages, a bar to switch between them, and the addresses `/anonymizer` and `/validator`. It adds `axum`, `tokio`, `tower-http` and `reqwest`, only to this crate. The old pages and their servers go, and their tests move.
+  `POST /api/hl7` forwards the text unchanged to the address that a setting gives for `hl7`, so a new tool needs no Rust code.
+  Done when it looks and behaves like today's pages, apart from the bar, and passes their tests for the protections.
+- [ ] **32. Hosting.** `compose.yml` starts everything, and CI builds and tests it.
+  Done when one command starts the website on a computer that has only Docker, and it passes the same. Where to host it is decided later.
+
+**A mistake of today's page, to be decided:** HL7 writes `Observation.value[x]` where Ironfly writes `Observation.value`, so the validator's page can mark an issue `only here` that both have.
+
+## Phase 10: Faster HL7 tests
+
+`tests/validator.cs` took 7 minutes on Windows, and 36 s in CI. `tests/mutations.cs` took 6, and 73 s in CI. The HL7 validator doesn't need that time: it waits.
+
+- **For the virus scanner:** it opens thousands of small files in `~/.fhir/packages` one by one. Windows takes 40 to 100 ms for each that it hasn't scanned for a while.
+- **For the network:** each start asks `packages2.fhir.org` for something, even without a terminology server.
+
+`poc/validator/hl7.cs` avoids both: it opens the files 32 at once, and forbids the network unless a package is missing. A start after a while then took 37 s. Without that, it was at its first step after 50 s.
+
+- [ ] **33. Faster HL7 tests.** `tests/run-validator.cs` does the same, and `hl7.cs` shares that code, so that no suite waits. `tests/terminology.cs` still needs the network.
+  Done when each suite with the HL7 validator reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows, also when its files weren't opened for a day.
+
+**Decided after that, by measuring again:** keeping the validator's results for files that didn't change, by the hash of the file, the jar and the options. Then `synthea.cs` takes its hour only once, as nothing it reads changes.
+
+**Not worth it:**
+
+- **Several validators at once:** 300 examples took 44 s with three, and 31 s with one. Each loads for 15 s.
+- **One server for all suites:** it saves about 15 s for each, and checks one file at a time.
 
 ## Later
 
