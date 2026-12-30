@@ -9,8 +9,7 @@ ADD --checksum=sha256:b406e75575f05676559d0759770c5939d023ee72fb2ef38e0b32593284
 ADD --checksum=sha256:c54ebe534cd3f2474459eaed68e54c34f09b003766605b19e5552db376f2cc42 https://packages2.fhir.org/packages/hl7.terminology/7.5.0 "hl7.terminology#7.5.0.tgz"
 ADD --checksum=sha256:cabae9ff7828c05173369bd2244ab6eabafe19d65b02c140a76638c1f3a56bf9 https://packages2.fhir.org/packages/hl7.terminology.r5/7.5.0 "hl7.terminology.r5#7.5.0.tgz"
 ADD --checksum=sha256:ba96da396bf1e94738105817c665647b1b3fed42090a298359eb7e5b80ff5616 https://packages2.fhir.org/packages/hl7.fhir.uv.extensions/5.4.1 "hl7.fhir.uv.extensions#5.4.1.tgz"
-RUN printf '[cache]\nversion = 4\n' > packages.ini \
- && for package in *.tgz; do mkdir "${package%.tgz}" && tar -xzf "$package" -C "${package%.tgz}" && rm "$package"; done
+RUN for package in *.tgz; do mkdir "${package%.tgz}" && tar -xzf "$package" -C "${package%.tgz}" && rm "$package"; done
 
 FROM eclipse-temurin:21-jre-alpine
 RUN adduser -D hl7
@@ -24,4 +23,4 @@ RUN --network=none echo '{"resourceType":"Patient"}' > /tmp/patient.json \
 # After the line that it started, nothing is logged: about invalid JSON, it would log a part of it.
 # The shell ignores the usual signal, and there is nothing to finish.
 STOPSIGNAL SIGKILL
-ENTRYPOINT ["sh", "-c", "java -XX:-UsePerfData -XX:MaxRAMPercentage=75 -jar validator_cli.jar server 3000 -version 4.0.1 -tx n/a -txCache n/a -no-http-access -disable-default-resource-fetcher \"$@\" 2>&1 | sed '/HTTP Service started/q'", "sh"]
+ENTRYPOINT ["sh", "-c", "java -XX:MaxRAMPercentage=75 -jar validator_cli.jar server 3000 -version 4.0.1 -tx n/a -txCache n/a -no-http-access -disable-default-resource-fetcher 2>&1 | sed '/HTTP Service started/q'"]

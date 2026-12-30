@@ -193,7 +193,7 @@ It replaces the local pages of phase 7, so three things there change:
 - **Other tools are services that stay running,** instead of commands in `tools.txt`. The test stand keeps the commands.
 - **The request [A page to try a program on](api-requests.md#a-page-to-try-a-program-on) goes,** as nothing includes the other's server any more.
 
-- [ ] **30. Services.** The HL7 validator's server mode, and Microsoft's anonymizer in ASP.NET, each with a Dockerfile, in `poc/web/`.
+- [x] **30. Services.** The HL7 validator's server mode, and Microsoft's anonymizer in ASP.NET, each with a Dockerfile, in `poc/web/`.
   Done when both give the same results as their command lines on the inputs of `cases.txt` and Microsoft's own tests, and leave no input on disk.
 - [ ] **31. Website.** `ironfly-web` with both pages, a bar to switch between them, and the addresses `/anonymizer` and `/validator`. It adds `axum`, `tokio`, `tower-http` and `reqwest`, only to this crate. The old pages and their servers go, and their tests move.
   `POST /api/hl7` forwards the text unchanged to the address that a setting gives for `hl7`, so a new tool needs no Rust code.
