@@ -123,8 +123,9 @@ function read({ severity, extension = [], expression = [], details }) {
   const text = details?.text ?? "";
   const [line, column] = ["issue-line", "issue-col"].map(name => find(name)?.valueInteger ?? 0);
   // What it lacks, or doesn't know, is in the text, not in the path. Nor is each code of a concept an issue for Ironfly.
+  // It writes `value[x]` for a wrong type in JSON, and Ironfly `value`, as FHIRPath does.
   const name = text.match(/\.(\w+)(\[x\])?: minimum required|^Unrecognized property '(\w+)'/);
-  const place = (name ? `${path}.${name[1] ?? name[3]}` : path).replace(/\.coding\[\d+\](\.\w+)?$/, "").replaceAll("[0]", "");
+  const place = (name ? `${path}.${name[1] ?? name[3]}` : path).replace(/\.coding\[\d+\](\.\w+)?$/, "").replace(/\[(0|x)\]/g, "");
   return { severity, id, path, text, line, column, place, isRule: /^[a-z-]+-\d+\w?$/.test(id) };
 }
 

@@ -392,6 +392,8 @@ SetDefaultExpectTimeout(Tab.Patience);
                 [Issue("error", R4 + "Patient#pat-1", "Bundle.entry[0].resource/*Patient/1*/.contact[0]", 1), Issue("warning", R4 + "DomainResource#dom-6", "Bundle.entry[0].resource/*Patient/1*/", 1)], [], []),
             ("""{"resourceType":"Condition","clinicalStatus":{"coding":[{"system":"http://terminology.hl7.org/CodeSystem/condition-clinical","code":"going-on"}]},"subject":{"reference":"Patient/1"}}""",
                 [Issue("error", "Unknown_Code_in_Version", "Condition.clinicalStatus.coding[0].code", 1), Issue("warning", R4 + "DomainResource#dom-6", "Condition", 1)], [], []),
+            ("""{"resourceType":"Observation","status":"final","code":{"text":"a"},"valueString":1}""",
+                [Issue("error", null, "Observation.value[x]", 1, "Error parsing JSON: the primitive value must be a string")], [], []),
             ("""{"resourceType":"Patient","x":1}""", [Issue("error", null, "Patient", 1, "Unrecognized property 'x'"), dom6], [], ["dom-6"]),
             ("""{"resourceType":"Patient","name":[{"given":[1]}]}""",
                 [Issue("error", null, "Patient.name[0].given", 1, "Error parsing JSON: the primitive value must be a string"), dom6], [], ["dom-6"]),

@@ -207,8 +207,6 @@ It replaces them, so two things change:
   Done when one command starts the website on a computer that has only Docker, and it passes the same. Where to host it is decided later.
   Before the pull request, a commit deletes `poc/web/tests/pages.cs` and `services.cs`, which are only for building the website. It is merged with a merge commit, so that they stay in the history.
 
-**A mistake of the validator's page, to be decided:** HL7 writes `Observation.value[x]` where Ironfly writes `Observation.value`, so the page can mark an issue `only here` that both have.
-
 ## Phase 10: Faster HL7 tests
 
 `tests/validator.cs` took 7 minutes on Windows, and 36 s in CI. `tests/mutations.cs` took 6, and 73 s in CI. The HL7 validator doesn't need that time: it waits.
