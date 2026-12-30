@@ -211,14 +211,13 @@ It replaces them, so two things change:
 
 - [ ] **33. Faster HL7 tests.** `tests/run-validator.cs` starts the HL7 validator for every suite and for `poc/validator/hl7.cs`. It runs offline, except on a first run or with a terminology server. On Windows, its files are opened 32 at once; for the packages, that starts with the second run in a worktree.
   Done when each suite with it reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows, also when its files weren't opened for a day.
-  - **Left:** only the time of `mutations.cs`, which was 1.5 to 7 minutes on a busy computer. Measure it again on an idle computer with 8 GB of free memory.
-    If it is still too long, open the copies of its files again once the packages are open, as Windows may have forgotten them.
+  - **Left:** only a cold start of `mutations.cs`, which takes about 2.5 minutes on an idle computer. Otherwise it takes 72 s.
+    To try: open the copies of its files again once the packages are open.
 - [ ] **34. No `poc/validator/hl7.cs`.** Only `poc/validator/tests/compare.cs` runs it. That starts the HL7 validator with `tests/run-validator.cs` instead, and keeps its warnings.
-  `poc/validator/tools.txt` stays for other tools, without the line `hl7`. What names `hl7.cs` changes too: the READMEs of the validator and the website, `poc/CLAUDE.md`, stage 31 here, and `poc/web/src/main.rs`.
+  `poc/validator/tools.txt` stays for other tools, without the line `hl7`. What names `hl7.cs` changes too: the README of the validator, `poc/CLAUDE.md`, stage 31 here, and comments in `tests/run-validator.cs` and `poc/web/src/main.rs`.
   Done when the file is gone and `compare.cs` reports the same as before.
 
-**Worth a stage after that: keeping the validator's results** for files that didn't change. On Windows, most of the time left is waiting for files: `poc/validator/tests/compare.cs` takes 2 to 7 minutes, and 1 in CI.
-Kept results would save most of that, of `mutations.cs`, and of the hour of `synthea.cs`. They depend on the file, the jar, its options and the packages it loads, whose versions a run with the network can change.
+**Not worth a stage: keeping the validator's results** for files that didn't change. It would save about 2 minutes of `tests/report.cs`. `tests/synthea.cs` takes an hour, but only runs again when the jar or its checks change.
 
 ## Later
 
