@@ -33,6 +33,8 @@ var java = Directory.CreateDirectory(Path.Combine(folder, "java")).GetDirectorie
     .Select(jdk => Path.Combine(jdk.FullName, "bin", OperatingSystem.IsWindows() ? "java.exe" : "java"))
     .FirstOrDefault(File.Exists) ?? "java";
 
+_ = Task.Run(OpenPackages);
+
 // In parts of up to 40 MB, because large files fill the memory.
 var files = Directory.GetFiles(input, "*.json").Order(StringComparer.Ordinal).ToList();
 var size = 0L;
@@ -47,31 +49,51 @@ Directory.CreateDirectory(output);
 foreach (var (file, outcome) in outcomes) File.WriteAllText(Path.Combine(output, Path.GetFileName(file)), outcome);
 return 0;
 
+// Windows scans each file for viruses when it is opened, which is faster for several at once. The validator opens thousands, one by one.
+static void OpenPackages()
+{
+    var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".fhir", "packages");
+    if (!OperatingSystem.IsWindows() || !Directory.Exists(packages)) return;
+    Parallel.ForEach(Directory.EnumerateFiles(packages, "*.json", SearchOption.AllDirectories),
+        new ParallelOptions { MaxDegreeOfParallelism = 32 }, file =>
+        {
+            // The validator may be writing it, on its first run.
+            try { File.OpenRead(file).Dispose(); }
+            catch (IOException) { }
+        });
+}
+
 bool Validate(string[] part)
 {
     // Numbered copies in a folder, to pass only that, as `tests/run-validator.cs` does.
     var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
     foreach (var (i, file) in part.Index()) File.Copy(file, Path.Combine(copies, $"{i}.json"));
     var written = Path.Combine(copies, "output.json");
-    // The options of `tests/run-validator.cs`, without a terminology server.
-    var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".",
-        "-version", "4.0.1", "-output", written, "-tx", "n/a", "-disable-default-resource-fetcher", "-assumeValidRestReferences",
-        "-allow-example-urls=true", "-extension", "http://example.org", "-txCache", "n/a"])
-        { WorkingDirectory = copies, RedirectStandardOutput = true };
     var log = "";
-    try
+    // Offline, as it otherwise waits for packages2.fhir.org at each start. Without its FHIR packages, it doesn't get to `...go!`, and has to fetch them.
+    foreach (string[] network in new string[][] { ["-no-http-access"], [] })
     {
-        using var validator = Process.Start(start)!;
-        log = validator.StandardOutput.ReadToEnd();
-        validator.WaitForExit();
-    }
-    catch (Win32Exception e)
-    {
-        log = e.Message;
+        // The options of `tests/run-validator.cs`, without a terminology server.
+        var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".",
+            "-version", "4.0.1", "-output", written, "-tx", "n/a", "-disable-default-resource-fetcher", "-assumeValidRestReferences",
+            "-allow-example-urls=true", "-extension", "http://example.org", "-txCache", "n/a", .. network])
+            { WorkingDirectory = copies, RedirectStandardOutput = true };
+        try
+        {
+            using var validator = Process.Start(start)!;
+            log = validator.StandardOutput.ReadToEnd();
+            validator.WaitForExit();
+        }
+        catch (Win32Exception e)
+        {
+            log = e.Message;
+        }
+        if (log.Contains("...go!")) break;
     }
     // Nothing is written if the validator itself fails.
     if (!File.Exists(written))
     {
+        Directory.Delete(copies, recursive: true);
         Console.WriteLine($"{log}\nThe validator failed. It needs Java 17 or later: unpack one from https://adoptium.net into {Path.Combine(folder, "java")}");
         return false;
     }
