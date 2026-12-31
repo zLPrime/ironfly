@@ -118,7 +118,7 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
   - [x] Failing tests: SQL on FHIR's, moved from `fhirpath/`, and cases of our own.
   - [x] Read a view, with all its errors.
   - [x] Rows, keys, CSV and NDJSON, so that all 144 pass.
-  - [ ] The command line.
+  - [x] The command line.
   - [ ] What it misses in the API, in [api-requests.md](api-requests.md), and the test stand's description.
   - [ ] The two reviews.
 - [ ] **22a. Comparison with another tool.** In the test stand, live with one tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
