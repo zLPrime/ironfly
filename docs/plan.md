@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the table maker: stages 22 and 22a are done, 22b is in progress. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** the table maker is done, stages 22 to 22b, and waits for its pull request. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -117,15 +117,8 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
 - [x] **22a. Comparison with another tool.** `dotnet run poc/table-maker/tests/compare.cs`, [described](../poc/table-maker/README.md#tests), also in CI. The tool is the reference implementation, `sof-js`, in Docker.
   It also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
   Done when one command prints what passes in each, and every difference is settled.
-- [ ] **22b. Page.** A page on the [website](#phase-9-website) to try a view on, with the result of the tool of 22a beside Ironfly's.
+- [x] **22b. Page.** A page on the [website](#phase-9-website) to try a view on, with the result of the tool of 22a beside Ironfly's.
   Done when a browser shows both on its example, with every difference.
-  - [x] Describe the page in `poc/web/README.md`.
-  - [x] Write the tests of `/table-maker` and `/api/tabulate`.
-  - [x] Run `sof-js` as a service.
-  - [x] Build the page.
-  - [x] Add both to `compose.yml`, the default `TOOLS` and CI.
-  - [x] Check it in a browser: the example, light and dark, and an error in the view.
-  - [ ] Two reviews.
 
 ### Research pipeline
 
