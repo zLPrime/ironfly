@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the table maker: stages 22 and 22a are done, 22b is next. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** the table maker: stages 22 and 22a are done, 22b is in progress. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -119,6 +119,13 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
   Done when one command prints what passes in each, and every difference is settled.
 - [ ] **22b. Page.** A page on the [website](#phase-9-website) to try a view on, with the result of the tool of 22a beside Ironfly's.
   Done when a browser shows both on its example, with every difference.
+  - [x] Describe the page in `poc/web/README.md`.
+  - [ ] Write the tests of `/table-maker` and `/api/tabulate`.
+  - [ ] Run `sof-js` as a service.
+  - [ ] Build the page.
+  - [ ] Add both to `compose.yml`, the default `TOOLS` and CI.
+  - [ ] Check it in a browser: the example, light and dark, and an error in the view.
+  - [ ] Two reviews.
 
 ### Research pipeline
 
