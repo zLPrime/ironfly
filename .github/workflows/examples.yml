@@ -1,6 +1,6 @@
 name: Official examples
 # Runs every official R4 JSON example, Synthea's sample patients and HL7's test cases through Ironfly and Firely,
-# and compares the anonymizer with Microsoft's and the validator with HL7's, and starts the website with both,
+# and compares the anonymizer with Microsoft's, the validator with HL7's and the table maker with SQL on FHIR's, and starts the website with the first two,
 # and HL7's FHIRPath tests through ironfly-fhirpath, and SQL on FHIR's through the table maker, whenever the code or the checks change.
 on:
   push:
@@ -126,6 +126,21 @@ jobs:
           mkdir -p target/validator
           test -f target/validator/validator_cli.jar || curl -fsSL -o target/validator/validator_cli.jar "$url"
       - run: dotnet run poc/validator/tests/compare.cs
+  table-maker:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - uses: actions/cache@v6
+        with:
+          path: |
+            target/r4/examples-json.zip
+            target/sql-on-fhir/source.zip
+            target/table-maker/reports
+          key: table-maker-${{ hashFiles('poc/table-maker/tests/compare.cs', 'poc/table-maker/reports.txt') }}
+      - run: dotnet run poc/table-maker/tests/compare.cs
   website:
     runs-on: ubuntu-latest
     steps:
