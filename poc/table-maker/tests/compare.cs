@@ -16,6 +16,8 @@ using System.Text;
 using System.Text.Json;
 using System.Text.RegularExpressions;
 
+// The view of the cases for `getReferenceKey()`.
+const string Keys = "cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | ";
 // Each finding, settled against the specification.
 var settled = new HashSet<string>
 {
@@ -63,22 +65,22 @@ var settled = new HashSet<string>
     // the `getResourceKey()` of the resource. It gives the last part of any text, even `#p1` and `urn:uuid:…`, or throws without one:
     // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getreferencekeyresource-type-specifier--keytype
     // What a reference and an id look like: https://hl7.org/fhir/R4/references.html#literal, https://hl7.org/fhir/R4/datatypes.html#id
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"#p1"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"Patient?identifier=http://example.org/Patient/5"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"Nonsense/23"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"Patient/a_b"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"23"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"folder/Patient/23"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"/Patient/23"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"http:///Patient/23"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"reference":"Patient/23/_history/2/Observation/5"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Observation "subject":{"display":"Peter"} sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"23"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Group","id":"23"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Bundle "type":"history","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
-    """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
+    Keys + """Observation "subject":{"reference":"#p1"} sof-js""",
+    Keys + """Observation "subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"} sof-js""",
+    Keys + """Observation "subject":{"reference":"Patient?identifier=http://example.org/Patient/5"} sof-js""",
+    Keys + """Observation "subject":{"reference":"Nonsense/23"} sof-js""",
+    Keys + """Observation "subject":{"reference":"Patient/a_b"} sof-js""",
+    Keys + """Observation "subject":{"reference":"23"} sof-js""",
+    Keys + """Observation "subject":{"reference":"folder/Patient/23"} sof-js""",
+    Keys + """Observation "subject":{"reference":"/Patient/23"} sof-js""",
+    Keys + """Observation "subject":{"reference":"http:///Patient/23"} sof-js""",
+    Keys + """Observation "subject":{"reference":"Patient/23/_history/2/Observation/5"} sof-js""",
+    Keys + """Observation "subject":{"display":"Peter"} sof-js""",
+    Keys + """Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"23"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
+    Keys + """Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Group","id":"23"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
+    Keys + """Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
+    Keys + """Bundle "type":"history","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
+    Keys + """Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
     // It is "invoked at the root of a FHIR Resource": https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getresourcekey--keytype
     """cases.txt: Patient k = name.getResourceKey() | Patient "name":[{"family":"A"}] sof-js""",
     // Not an integer or a date of R4: https://hl7.org/fhir/R4/datatypes.html#integer, https://hl7.org/fhir/R4/datatypes.html#date
@@ -173,7 +175,7 @@ foreach (var (tool, run) in tools)
         i => results[i] = run(tests[i].View, tests[i].Resources));
     foreach (var (i, test) in tests.Index())
     {
-        if (Why(test, results[i]) is { } why)
+        if (Why(test.Rows, test.Columns, results[i]) is { } why)
         {
             failed[tool].Add(test);
             findings[i].Found.Add(($"{findings[i].File} {tool}", why));
@@ -230,7 +232,7 @@ using (var zip = ZipFile.OpenRead(examples))
         if (expected is null) found.Add(($"{name} ironfly", $"error: {results["ironfly"].Error}"));
         else
             foreach (var (tool, _) in tools.Skip(1))
-                if (Why(new("", "", "", [], expected, null), results[tool]) is { } why) found.Add(($"{name} {tool}", why));
+                if (Why(expected, null, results[tool]) is { } why) found.Add(($"{name} {tool}", why));
                 else if (IsReordered(expected, results[tool].Rows)) reordered[tool]++;
         findings.Add((name, found));
     }
@@ -240,8 +242,8 @@ findings.Add(("column order", [.. reordered.Where(tool => tool.Value > 0).Select
 
 var exitCode = Check.Report(findings, settled, "tests");
 Console.WriteLine($"\n{"",-44}{string.Concat(tools.Select(t => $"{t.Name,10}"))}");
-Row($"{official} tests of SQL on FHIR passed", t => $"{official - failed[t].Count(test => tests.IndexOf(test) < official)}");
-Row($"{tests.Count - official} of our cases passed", t => $"{tests.Count - official - failed[t].Count(test => tests.IndexOf(test) >= official)}");
+Row($"{official} tests of SQL on FHIR passed", t => $"{tests.Take(official).Count(test => !failed[t].Contains(test))}");
+Row($"{tests.Count - official} of our cases passed", t => $"{tests.Skip(official).Count(test => !failed[t].Contains(test))}");
 Row($"{rowCount} rows of {resourceCount} official examples", t => $"{time[t].TotalSeconds:N2} s");
 WriteOurs();
 await Published();
@@ -433,23 +435,23 @@ static bool IsReordered(JsonElement[]? expected, JsonElement[]? got) =>
 static IEnumerable<string> Names(JsonElement row) => row.EnumerateObject().Select(column => column.Name);
 
 // Why the result isn't what the test expects, or null.
-static string? Why(Test test, Result result)
+static string? Why(JsonElement[]? rows, string[]? columns, Result result)
 {
-    if (test.Rows is null) return result.Rows is null ? null : "no error";
+    if (rows is null) return result.Rows is null ? null : "no error";
     if (result.Rows is null) return $"error: {Regex.Replace(result.Error!, @"\s+", " ")}";
     // Rows in any order, but each as often as expected.
-    var (missing, extra) = (test.Rows.Select(Plain).ToList(), new List<string>());
+    var (missing, extra) = (rows.Select(Plain).ToList(), new List<string>());
     foreach (var row in result.Rows.Select(Plain))
         if (!missing.Remove(row)) extra.Add(row);
     if (missing.Count + extra.Count > 0) return $"{Short(extra)} instead of {Short(missing)}";
-    return test.Columns is not null && result.Rows is [var first, ..] && !Names(first).SequenceEqual(test.Columns)
-        ? $"columns {string.Join(",", Names(first))} instead of {string.Join(",", test.Columns)}"
+    return columns is not null && result.Rows is [var first, ..] && !Names(first).SequenceEqual(columns)
+        ? $"columns {string.Join(",", Names(first))} instead of {string.Join(",", columns)}"
         : null;
 
-    static string Short(List<string> rows)
+    static string Short(List<string> texts)
     {
-        var text = rows.Count == 0 ? "nothing" : string.Join(" ", rows);
-        return text.Length > 200 ? $"{text[..200]}… ({rows.Count} rows)" : text;
+        var text = texts.Count == 0 ? "nothing" : string.Join(" ", texts);
+        return text.Length > 200 ? $"{text[..200]}… ({texts.Count} rows)" : text;
     }
 }
 

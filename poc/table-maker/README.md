@@ -137,11 +137,11 @@ Rows count in any order, and numbers by their value, as JavaScript reads `75.50`
 It also prints what the [published test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) of other implementations say about these tests, and writes ours in the same format to `target/table-maker/test_report.json`. We publish it nowhere.
 `poc/table-maker/reports.txt` pins each report. Four have no version in their address. If one changes, it isn't read until its hash is updated, and nothing fails.
 
-**The reference implementation** passes 135 of the 144 tests. Its odd ways, so that nobody has to read its source:
+**The reference implementation** has odd ways, listed so that nobody has to read its source:
 
 - **It checks little of a view:** not two columns of one name, `forEach` beside `repeat`, names, unknown elements such as `name.nmae`, or declared types. But it refuses elements that a view can have, such as `fhirVersion` and `profile`.
-- **It lacks `lowBoundary()` and `highBoundary()`,** in 8 of the 9 tests that it fails.
-- **Its columns are in another order,** in the ninth test and 17 of our cases: those of a later select come before those of an earlier one, and nested ones before those around them.
+- **It lacks `lowBoundary()` and `highBoundary()`.**
+- **Its columns are in another order:** those of a later select come before those of an earlier one, and nested ones before those around them.
 - **`forEachOrNull` that finds nothing** still looks into the selects inside, so a `forEach` there leaves no row at all.
 - **`getReferenceKey()` gives the last part of any text,** such as `#p1`, or `5` for `Patient?identifier=http://example.org/Patient/5`, and fails if there is only a `display`.
 - **A column can hold a whole HumanName,** without declaring it.
