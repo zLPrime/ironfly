@@ -1,5 +1,5 @@
 #!/usr/bin/env dotnet
-// Evaluates the paths of SQL on FHIR's tests with `ironfly-fhirpath`: `dotnet run tests/sql-on-fhir.cs`.
+// Runs SQL on FHIR's tests through the table maker: `dotnet run tests/sql-on-fhir.cs`.
 // Downloads them into target the first time, and checks their hash.
 
 #:include check.cs
