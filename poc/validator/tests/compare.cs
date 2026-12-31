@@ -106,14 +106,15 @@ foreach (var (i, line) in File.ReadLines(Path.Combine(root, "poc/validator/tests
     Add($"case-{i + 1}.json", resource, $$"""{"resourceType":"{{type}}",{{fields}}}""");
 }
 var cases = files.Count;
-var leftOut = 0;
+var (all, leftOut) = (args.Contains("all"), 0);
 using (var zip = ZipFile.OpenRead(examples))
     foreach (var entry in zip.Entries)
     {
         var json = Text(entry);
         // Large ones are Bundles of definitions, or such a long list of codes.
         var isDefinition = json.Length > 1_000_000 || Regex.Match(json, @"""resourceType""\s*:\s*""(\w+)""").Groups[1].Value == "StructureDefinition";
-        if (isDefinition && !args.Contains("all")) leftOut++;
+        // Offline, the HL7 validator crashes on its types, such as `date.id`: poc/validator/README.md#tests
+        if (isDefinition && !all || entry.Name == "dataelements.json") leftOut++;
         else Add(entry.Name, entry.Name, json);
     }
 
@@ -148,7 +149,7 @@ foreach (var test in recorded) Compare(test.Key, ours.GetValueOrDefault(Flat(tes
 
 var exitCode = Check.Report(findings, settled);
 Console.WriteLine($"{cases} cases, {files.Count - cases} examples and {recorded.Count} of HL7's test cases. {same} broken rules found by both");
-Console.WriteLine($"{unread} not compared, as Ironfly can't read them. {leftOut} examples that define types left out: add `-- all`");
+Console.WriteLine($"{unread} not compared, as Ironfly can't read them. {leftOut} examples that define types left out: {(all ? "dataelements.json, on which the HL7 validator crashes" : "add `-- all`")}");
 return exitCode;
 
 void Add(string file, string name, string json)

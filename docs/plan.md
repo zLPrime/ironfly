@@ -213,6 +213,9 @@ It replaces them, so two things change:
   Done when each suite with it reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows. When its files weren't opened for a day, `mutations.cs` may take 3.
 - [x] **34. No script of its own for the comparison.** `poc/validator/tests/compare.cs` starts the HL7 validator with `tests/run-validator.cs`, and keeps its warnings. `poc/validator/tools.txt` is only for other tools.
   Done when `poc/validator/hl7.cs` is gone and `compare.cs` reports the same as before.
+- [ ] **35. HL7 validator with the fix for unknown types.** Waits for a release after 7.0.11: offline, 7.0.10 and 7.0.11 crash on a StructureDefinition whose `type` R4 doesn't have, such as `date.id` in `dataelements.json`. The fix is on their `master`: `checkTypeValue` in `InstanceValidator.java` no longer calls `additionalResourceNames.contains(v)`.
+  Update the address and hash in `tests/run-validator.cs` and `poc/web/hl7/Dockerfile`, and compare `dataelements.json` again with `compare.cs -- all`.
+  Done when every suite that starts the validator has no unsettled or stale differences, and `compare.cs -- all` leaves no example out.
 
 **Not worth a stage: keeping the validator's results** for files that didn't change. It would save about 2 minutes of `tests/report.cs`. `tests/synthea.cs` takes an hour, but only runs again when the jar or its checks change.
 

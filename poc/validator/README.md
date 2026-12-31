@@ -111,7 +111,7 @@ dotnet run poc/validator/tests/compare.cs   # About 2 minutes
 It compares the validator with HL7's. Both must find the same rules of R4 broken at the same places, and the same references to a wrong type:
 
 - **Our cases:** each line of `poc/validator/tests/cases.txt`, such as `pat-1 contact[1] | Patient "contact":[…]`.
-- **The official examples,** except each StructureDefinition and files over 1 MB, which take two thirds of the time. `-- all` adds them, and takes 12 minutes.
+- **The official examples,** except each StructureDefinition and files over 1 MB, which take two thirds of the time. `-- all` adds them, except `dataelements.json`, and takes 13 minutes.
 - **HL7's test cases,** which record what its validator found. They don't record `dom-6`.
 - **`not read`** marks a file that Ironfly can't parse, so there is nothing to compare. The suites for parsing settle those.
 
@@ -127,5 +127,6 @@ A settled difference says who alone reports what, such as `only hl7 per-1 | Pati
 - **LOINC codes of vital signs,** such as `29463-7`, make it apply a profile too, so it reports more than R4's own rules.
 - **Loading takes about 10 s,** and minutes on the very first run.
 - **It runs offline,** with the FHIR packages in `~/.fhir`. Only a first run fetches them.
+- **Offline, it [crashes](https://github.com/hapifhir/org.hl7.fhir.core/blob/7.0.10/org.hl7.fhir.validation/src/main/java/org/hl7/fhir/validation/instance/InstanceValidator.java#L4051) on a StructureDefinition whose `type` R4 doesn't have,** such as `date.id`, and then reports no file at all. Of the examples, only `dataelements.json` has such types.
 
 `cargo test` covers the rest offline.
