@@ -124,7 +124,7 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
   - [x] Run `sof-js` as a service.
   - [x] Build the page.
   - [x] Add both to `compose.yml`, the default `TOOLS` and CI.
-  - [ ] Check it in a browser: the example, light and dark, and an error in the view.
+  - [x] Check it in a browser: the example, light and dark, and an error in the view.
   - [ ] Two reviews.
 
 ### Research pipeline
