@@ -1,7 +1,7 @@
 //! Makes the rows of a resource.
 
 use crate::{
-    cell::{Cell, quoted, type_name},
+    cell::{Cell, Primitive, quoted, type_name},
     view::{Column, Each, Find, Select, View, context},
 };
 use ironfly::{Element, Resource};
@@ -50,24 +50,30 @@ impl View {
     }
 
     /// The rows of a resource, or of each resource in a Bundle. Fails if one has an error, and then gives none.
-    pub fn rows(&self, json: &str) -> Result<Rows<'_>, String> {
+    /// A column has the same type in the rows of every call, so use a new view for each table.
+    pub fn rows(&mut self, json: &str) -> Result<Rows<'_>, String> {
         let resource = ironfly::parse(json).map_err(lines)?;
         let mut context = context(&self.constants, Some(&resource));
+        let columns = self.select.columns();
+        let mut types = self.types.clone();
+        let mut resource_rows = |resource| {
+            let rows = self.resource_rows(resource, &mut context)?;
+            check_types(&columns, &rows, &mut types)?;
+            Ok(rows)
+        };
         let mut rows = Vec::new();
         if resource.resource_type() == "Bundle" && self.resource != "Bundle" {
             for (i, entry) in resource.all("entry").enumerate() {
                 if let Some(inside) = entry.get("resource").and_then(Element::resource) {
-                    let more = self.resource_rows(inside, &mut context);
+                    let more: Result<_, String> = resource_rows(inside);
                     rows.extend(more.map_err(|e| format!("Bundle.entry[{i}].resource: {e}"))?);
                 }
             }
         } else {
-            rows = self.resource_rows(&resource, &mut context)?;
+            rows = resource_rows(&resource)?;
         }
-        Ok(Rows {
-            columns: self.select.columns(),
-            rows,
-        })
+        self.types = types;
+        Ok(Rows { columns, rows })
     }
 
     fn resource_rows(
@@ -87,6 +93,32 @@ impl View {
         }
         select_rows(&self.select, &item, 0, context)
     }
+}
+
+/// All values of a column have one type:
+/// <https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types>
+///
+/// `types` has those of the rows before. A column that declares its type has checked each value.
+fn check_types(
+    columns: &[&Column],
+    rows: &[Row],
+    types: &mut [Option<Primitive>],
+) -> Result<(), String> {
+    for row in rows {
+        for ((column, cell), known) in columns.iter().zip(row).zip(&mut *types) {
+            if column.declared.is_some() {
+                continue;
+            }
+            for found in cell.types() {
+                let first = known.get_or_insert(found);
+                if first.0 != found.0 {
+                    let why = format!("has values of two types, {} and {}", first.0, found.0);
+                    return Err(format!("{}: {why}", column.name));
+                }
+            }
+        }
+    }
+    Ok(())
 }
 
 /// `index` is the `%rowIndex` of the item.
@@ -208,7 +240,7 @@ impl Column {
     fn cell(&self, item: &Item, context: &Context) -> Result<Cell, String> {
         let items = self.find.find(item, context)?;
         let cells = items.iter().map(|item| {
-            let cell = Cell::new(item, &self.name, self.type_name.as_deref());
+            let cell = Cell::new(item, &self.name, self.declared);
             cell.map_err(|e| self.find.error(e))
         });
         let mut cells = cells.collect::<Result<Vec<_>, _>>()?;

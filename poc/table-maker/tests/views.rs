@@ -54,10 +54,11 @@ fn every_case_gives_its_rows() {
             continue;
         };
         count += 1;
-        let result = View::new(&json).and_then(|view| {
+        let result = View::new(&json).and_then(|mut view| {
+            let header = view.csv_header();
             let rows = view.rows(&input)?;
             Ok(match *kind {
-                "csv" => view.csv_header() + &rows.csv(),
+                "csv" => header + &rows.csv(),
                 _ => rows.ndjson(),
             })
         });
@@ -77,4 +78,23 @@ fn every_case_gives_its_rows() {
     }
     assert!(failures.is_empty(), "\n{failures}");
     assert!(count > 60, "only {count} cases");
+}
+
+/// <https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types>
+#[test]
+fn a_column_has_one_type_in_all_resources() {
+    let mut view = View::new(&view("Patient birth = multipleBirth; family = name.family")).unwrap();
+    let mut rows = |fields: &str| {
+        let rows = view.rows(&resource(&format!("Patient {fields}")));
+        rows.map(|rows| rows.ndjson())
+    };
+    // It gets no row, so its type doesn't count.
+    let two_names = r#""multipleBirthInteger":2,"name":[{"family":"A"},{"family":"B"}]"#;
+    assert!(rows(two_names).is_err());
+    let boolean = r#""multipleBirthBoolean":true"#;
+    let row = "{\"birth\":true,\"family\":null}\n";
+    assert_eq!(rows(boolean).unwrap(), row);
+    let why = "birth: has values of two types, boolean and integer";
+    assert_eq!(rows(r#""multipleBirthInteger":2"#).unwrap_err(), why);
+    assert_eq!(rows(boolean).unwrap(), row);
 }

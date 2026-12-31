@@ -115,12 +115,14 @@ var settled = new HashSet<string>
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"id","collection":true}]}]} | Patient sof-js""",
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]}]} | Patient sof-js""",
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]},{"column":[{"name":"a","path":"gender"}]}]} | Patient sof-js""",
+    // "All values in a given column SHALL be of a single data type", also in the parts of a `unionAll`:
+    // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types
+    """cases.txt: Patient birth = multipleBirth | Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","multipleBirthInteger":2}},{"resource":{"resourceType":"Patient","multipleBirthBoolean":true}}] sof-js""",
+    """cases.txt: Patient {"column":[{"name":"l","path":"extension.value","collection":true}]} | Patient "extension":[{"url":"http://example.org/a","valueInteger":2},{"url":"http://example.org/b","valueCode":"x"}] sof-js""",
+    """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"gender"}]}]} | Patient "id":"1","gender":"male" sof-js""",
     // It isn't a ViewDefinition: https://build.fhir.org/ig/HL7/sql-on-fhir/en/changes.html#existing-viewdefinitions
     """cases.txt: {"resourceType":"http://example.org/ViewDefinition","resource":"Patient","select":[{"column":[{"name":"id","path":"id"}]}]} | Patient sof-js""",
     // Here the specification allows what it does, and Ironfly is stricter, as poc/table-maker/README.md says.
-    // Nothing found if the reference "is not of the expected type". We report a type that no reference can have:
-    // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getreferencekeyresource-type-specifier--keytype
-    """cases.txt: Observation k = subject.getReferenceKey(Quantity) | Observation "subject":{"reference":"Patient/1"} sof-js""",
     // It lists `valueInteger64`. R4 has no such type, so we know no values of it:
     // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition-definitions.html#ViewDefinition.constant.value[x]
     """cases.txt: Patient c = %c with "constant":[{"name":"c","valueInteger64":"5"}] | Patient sof-js""",

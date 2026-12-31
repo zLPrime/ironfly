@@ -20,9 +20,9 @@ id,born,family
 ```
 
 ```rust
-let view = View::new(view_json)?;       // Err: what it can't follow, before any resource is read
-let rows = view.rows(patient_json)?;    // None for a resource of another type, or one that `where` leaves out
+let mut view = View::new(view_json)?;   // Err: what it can't follow, before any resource is read
 view.csv_header()                       // id,born,family
+let rows = view.rows(patient_json)?;    // None for a resource of another type, or one that `where` leaves out
 rows.csv()                              // 23,1974-12-25,Chalmers and the next line
 rows.ndjson()                           // {"id":"23","born":"1974-12-25","family":"Chalmers"} and the next line
 ```
@@ -52,7 +52,7 @@ To try a view, open the [website](../web/README.md): it shows the table beside t
 | `"valueDate": "yesterday"`, `valueInteger64` | R4 allows no such value, or has no such type |
 | Two constants of one name, or one named `rowIndex` | It isn't clear which one counts |
 
-And from `rows`, with the path:
+And from `rows`, with the path or the column:
 
 | In a resource | Why |
 |---|---|
@@ -60,11 +60,20 @@ And from `rows`, with the path:
 | `name.given` finds two | Only a column with `"collection": true` takes several |
 | `name` finds a HumanName | It isn't one value |
 | `"type": "integer"`, but the path finds text | Of a type, only what counts is how JSON writes it: a text, a boolean, an integer or a decimal. So a `date` can be in a column of `dateTime`, and an integer in one of `decimal` |
+| `multipleBirth` finds `true`, but `2` in an earlier row | [All values of a column](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types) have one type |
 | `where` finds something else than one boolean | Nothing found only leaves the resource out |
 | `repeat` with `$this` | It would never end |
-| `getReferenceKey(Quantity)` | A Quantity isn't a resource. It is only found [when the path is used](../../docs/api-requests.md#check-the-arguments-of-a-function) |
 
-**A column without a `type`** takes any primitive value, so it can have `2` in one row and `true` in the next, as with `multipleBirth`. The specification [forbids that](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types), but Ironfly doesn't notice it. Declare the type to make it an error, or use a column for each, such as `multipleBirth.ofType(integer)`.
+**A column without a `type`** gets that of its first value. This is FHIR's type, so an `id` and a `code` are two, also in the parts of a `unionAll`.
+Constants and computed values only have FHIRPath's: a `valueCode` gives a `string`, and `lowBoundary()` of an `instant` a `dateTime`, though the specification wants an `instant`.
+
+Which resource has the error depends on their order. To avoid it, declare the type: `string` takes an `id` and a `code`, and `decimal` an integer too. If none fits, make a column of each:
+
+```json
+{ "name": "birth_number", "path": "multipleBirth.ofType(integer)" }, { "name": "is_multiple", "path": "multipleBirth.ofType(boolean)" }
+```
+
+A `View` remembers these types from one resource to the next, so each table needs a new one.
 
 **With `"collection": true`, the value is always a list,** also `[]` and `["Peter"]`. The specification's [algorithm](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#processing-algorithm) gives null and `"Peter"` there, but its tests want the list.
 
@@ -81,7 +90,7 @@ They are SQL on FHIR's own functions, to join tables with each other. The key is
 |---|---|
 | `Patient/23`, `Patient/23/_history/2`, `http://x.org/fhir/Patient/23` | `23` |
 | The `fullUrl` of another entry in the Bundle, such as `urn:uuid:c757…` | The `id` of its resource |
-| `Patient/23` with `getReferenceKey(Observation)` | Nothing, as it is of another type |
+| `Patient/23` with `getReferenceKey(Observation)`, or even `getReferenceKey(Quantity)` | Nothing, as it is of another type |
 | A `fullUrl` that two different resources have | Nothing, as it could be either |
 | Any other, such as `#p1`, `urn:uuid:c757…` alone, or only a `display` | Nothing, as the [specification](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html) demands for what isn't supported |
 
@@ -143,7 +152,7 @@ It also prints what the [published test reports](https://github.com/FHIR/sql-on-
 
 **The reference implementation** has odd ways, listed so that nobody has to read its source:
 
-- **It checks little of a view:** not two columns of one name, `forEach` beside `repeat`, names, unknown elements such as `name.nmae`, or declared types. But it refuses elements that a view can have, such as `fhirVersion` and `profile`.
+- **It checks little of a view:** not two columns of one name, `forEach` beside `repeat`, names, unknown elements such as `name.nmae`, declared types, or two types in one column. But it refuses elements that a view can have, such as `fhirVersion` and `profile`.
 - **It lacks `lowBoundary()` and `highBoundary()`.**
 - **Its columns are in another order:** those of a later select come before those of an earlier one, and nested ones before those around them.
 - **`forEachOrNull` that finds nothing** still looks into the selects inside, so a `forEach` there leaves no row at all.

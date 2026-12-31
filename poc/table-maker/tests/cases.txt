@@ -153,6 +153,29 @@ error select[0].column[0].type: HumanName isn't a primitive type of R4
 view Patient {"column":[{"name":"v","path":"id","type":"strin"}]}
 error select[0].column[0].type: strin isn't a primitive type of R4
 
+# All values of a column have one type: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types
+view Patient birth = multipleBirth
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","multipleBirthInteger":2}},{"resource":{"resourceType":"Patient","multipleBirthInteger":3}}]
+row  {"birth":2}
+row  {"birth":3}
+
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","multipleBirthInteger":2}},{"resource":{"resourceType":"Patient","multipleBirthBoolean":true}}]
+error Bundle.entry[1].resource: birth: has values of two types, integer and boolean
+
+# Nothing has no type.
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1"}},{"resource":{"resourceType":"Patient","multipleBirthBoolean":true}}]
+row  {"birth":null}
+row  {"birth":true}
+
+# Nor does a value count that is in no row.
+view Patient birth = multipleBirth; {"forEach":"name","column":[{"name":"family","path":"family"}]}
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","multipleBirthInteger":2}},{"resource":{"resourceType":"Patient","multipleBirthBoolean":true,"name":[{"family":"A"}]}}]
+row  {"birth":true,"family":"A"}
+
+view Patient {"column":[{"name":"l","path":"extension.value","collection":true}]}
+in   Patient "extension":[{"url":"http://example.org/a","valueInteger":2},{"url":"http://example.org/b","valueCode":"x"}]
+error l: has values of two types, integer and code
+
 # ---- where
 
 view Patient id
@@ -368,7 +391,18 @@ error name.getReferenceKey(): 5: only a Reference has a key
 
 view Observation k = subject.getReferenceKey(Quantity)
 in   Observation "subject":{"reference":"Patient/1"}
-error subject.getReferenceKey(Quantity): 8: Quantity isn't a resource
+row  {"k":null}
+
+view Observation k = subject.getReferenceKey('Pateint')
+in   Observation "subject":{"reference":"Patient/1"}
+error subject.getReferenceKey('Pateint'): 8: R4 has no type Pateint
+
+# Both keys have the same type:
+# https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getreferencekeyresource-type-specifier--keytype
+view Observation {"unionAll":[{"column":[{"name":"k","path":"getResourceKey()"}]},{"column":[{"name":"k","path":"subject.getReferenceKey()"}]}]}
+in   Observation "id":"o","subject":{"reference":"Patient/1"}
+row  {"k":"o"}
+row  {"k":"1"}
 
 # ---- Constants
 
@@ -571,7 +605,13 @@ error select[0].unionAll[1]: needs the same columns as the first part, with the 
 view Patient {"unionAll":[{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]},{"column":[{"name":"a","path":"gender"}]}]}
 error select[0].unionAll[1]: needs the same columns as the first part, with the same types
 
+# "The same columns including their specified names and FHIR types":
+# https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#unions
 view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"gender"}]}]}
+in   Patient "id":"1","gender":"male"
+error a: has values of two types, id and code
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id","type":"string"}]},{"column":[{"name":"a","path":"gender","type":"string"}]}]}
 in   Patient "id":"1","gender":"male"
 row  {"a":"1"}
 row  {"a":"male"}

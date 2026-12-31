@@ -27,7 +27,7 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [What a reference leads to](#what-a-reference-leads-to) | Anonymizer, validator, table maker | Each splits it, or searches the Bundle itself |
 | [Read JSON that isn't a resource](#read-json-that-isnt-a-resource) | Anonymizer, table maker | Parses it as a resource, to find equal keys |
 | [The type of an item](#the-type-of-an-item) | Table maker | A copy of the function in `ironfly-fhirpath` |
-| [Check the arguments of a function](#check-the-arguments-of-a-function) | Table maker | A mistake is only found when the path is used |
+| [The type that a path finds](#the-type-that-a-path-finds) | Table maker | Two types in a column are only found once both have a value |
 | [A constant from JSON](#a-constant-from-json) | Table maker | Puts it into a Parameters, and lists the types |
 
 ## Remove a value, but not its metadata
@@ -163,10 +163,16 @@ fn is_type(name: &str) -> bool {
 The table maker needs to know which types are primitive, as a column can't hold a HumanName, and how JSON writes each. So it lists them, in [cell.rs](../poc/table-maker/src/cell.rs):
 
 ```rust
-        Some(match type_name {
-            "boolean" => Kind::Boolean,
-            "integer" | "positiveInt" | "unsignedInt" => Kind::Integer,
-            "decimal" => Kind::Decimal,
+const PRIMITIVES: [(&str, Kind); 20] = [
+    ("boolean", Kind::Boolean),
+    ("integer", Kind::Integer),
+    ("positiveInt", Kind::Integer),
+```
+
+It also refuses `getReferenceKey('Pateint')`, which would find nothing. For that it asks for a path with the type, in [keys.rs](../poc/table-maker/src/keys.rs):
+
+```rust
+            && Path::new(&format!("ofType({name})")).is_err()
 ```
 
 ## A value from JSON text
@@ -592,20 +598,24 @@ pub fn type_name<'i>(item: &'i Item) -> &'i str {
 }
 ```
 
-## Check the arguments of a function
+## The type that a path finds
 
 ```rust
-context.function("getReferenceKey", 0..=1, check, function);   // `check` gets the arguments in Path::new_with
+path.types("Patient")   // birthDate: ["date"], multipleBirth: ["boolean", "integer"]
 ```
 
-**For** the table maker to refuse `getReferenceKey(Quantity)` when it reads the view. `new_with` already refuses `getReferenceKey(Pateint)`, as R4 has no such type, but only the program knows that it has to be a resource.
+**For** the table maker to refuse a column of two types when it reads the view. `new_with` already follows the path through R4 to refuse `nmae`, so it knows the types.
 
-**Without it,** the function itself checks, so the mistake is an error of each resource. If no resource gets that far, nobody learns of it. From [keys.rs](../poc/table-maker/src/keys.rs):
+**Without it,** the table maker compares the values, so whether a view works depends on the resources. From [rows.rs](../poc/table-maker/src/rows.rs):
 
 ```rust
-        if let Some(wanted) = wanted.filter(|name| Resource::new(name).is_err()) {
-            return Err(format!("{wanted} isn't a resource"));
-        }
+            for found in cell.types() {
+                let first = known.get_or_insert(found);
+                if first.0 != found.0 {
+                    let why = format!("has values of two types, {} and {}", first.0, found.0);
+                    return Err(format!("{}: {why}", column.name));
+                }
+            }
 ```
 
 ## A constant from JSON

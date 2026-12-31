@@ -1,7 +1,7 @@
 //! `getResourceKey()` and `getReferenceKey(Patient)`, SQL on FHIR's own functions, to join tables.
 
 use ironfly::{Element, Resource};
-use ironfly_fhirpath::{Context, Item};
+use ironfly_fhirpath::{Context, Item, Path};
 use std::collections::HashMap;
 
 /// The type and the id of the resource with each `fullUrl` in a Bundle.
@@ -15,15 +15,20 @@ pub fn add(context: &mut Context, resource: Option<&Resource>) {
             let Item::Resource(resource) = item else {
                 return Err("only a resource has a key".into());
             };
-            keys.extend(resource.get("id").map(Item::from));
+            let id = resource.get("id").and_then(Element::text);
+            // Not the element: its type is `id`, but both functions have to give the same one.
+            keys.extend(id.map(|id| Item::from(&*id)));
         }
         Ok(keys)
     });
     let entries = resource.map(entries).unwrap_or_default();
     context.function("getReferenceKey", 0..=1, move |input, arguments| {
         let wanted = arguments.first().copied();
-        if let Some(wanted) = wanted.filter(|name| Resource::new(name).is_err()) {
-            return Err(format!("{wanted} isn't a resource"));
+        // `new_with` refuses `Pateint`, but not `'Pateint'`.
+        if let Some(name) = wanted
+            && Path::new(&format!("ofType({name})")).is_err()
+        {
+            return Err(format!("R4 has no type {name}"));
         }
         let mut keys = Vec::new();
         for item in input {

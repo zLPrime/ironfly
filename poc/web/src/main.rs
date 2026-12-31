@@ -250,7 +250,7 @@ fn anonymize(body: &str) -> Result<String, String> {
 /// The table that Ironfly makes of `{"view":"…","resources":["…"]}`, such as `{"columns":["value"],"rows":[{"value":75.50}]}`.
 fn tabulate(body: &str) -> Result<String, String> {
     let body: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-    let view = View::new(text(&body, "view")?).map_err(|e| format!("view: {e}"))?;
+    let mut view = View::new(text(&body, "view")?).map_err(|e| format!("view: {e}"))?;
     let resources = body.get("resources").and_then(Value::as_array);
     let resources = resources.ok_or("no resources")?;
     let (mut rows, mut errors) = (Vec::new(), Vec::new());

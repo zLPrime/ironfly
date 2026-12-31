@@ -41,7 +41,7 @@ fn run() -> Result<bool, String> {
     };
     let failed = |path| move |e: io::Error| format!("{path}: {e}");
     let text = fs::read_to_string(view).map_err(failed(view))?;
-    let view = View::new(&text).map_err(|e| format!("{view}: {e}"))?;
+    let mut view = View::new(&text).map_err(|e| format!("{view}: {e}"))?;
     let is_csv = has_extension(output, "csv");
     if !is_csv && !has_extension(output, "ndjson") {
         return Err(format!("{output}: has to end in .csv or .ndjson"));

@@ -1,6 +1,10 @@
 //! Reads a view. Whatever it doesn't know is an error, as ignoring it could change the rows.
 
-use crate::{cell::Kind, keys, rows::lines};
+use crate::{
+    cell::{Primitive, primitive},
+    keys,
+    rows::lines,
+};
 use ironfly::{Category, Element, Resource};
 use ironfly_fhirpath::{Context, Item, Path};
 use serde_json::{from_str, value::RawValue};
@@ -13,6 +17,8 @@ pub struct View {
     pub(crate) conditions: Vec<Find>,
     /// Holds those of the view.
     pub(crate) select: Select,
+    /// Of each column, once it has a value.
+    pub(crate) types: Vec<Option<Primitive>>,
 }
 
 pub(crate) struct Select {
@@ -35,7 +41,7 @@ pub(crate) struct Column {
     pub name: String,
     pub find: Find,
     /// Such as `string`.
-    pub type_name: Option<String>,
+    pub declared: Option<Primitive>,
     pub is_list: bool,
 }
 
@@ -160,6 +166,7 @@ impl View {
             resource,
             constants,
             conditions,
+            types: vec![None; select.columns().len()],
             select,
         })
     }
@@ -294,7 +301,7 @@ impl Select {
 fn has_same_columns(a: &Select, b: &Select) -> bool {
     let kinds = |select: &Select| -> Vec<_> {
         let columns = select.columns().into_iter();
-        let kind = |c: &Column| (c.name.clone(), c.type_name.clone(), c.is_list);
+        let kind = |c: &Column| (c.name.clone(), c.declared, c.is_list);
         columns.map(kind).collect()
     };
     kinds(a) == kinds(b)
@@ -309,20 +316,17 @@ impl Column {
     ) -> Result<Column, String> {
         let known = ["name", "path", "type", "collection"];
         let column = Fields::new(at, json, &known, &["description", "tag"])?;
-        let mut type_name = column.text("type")?;
-        if let Some(name) = &mut type_name {
-            if let Some(short) = name.strip_prefix("http://hl7.org/fhir/StructureDefinition/") {
-                *name = short.into();
-            }
-            if Kind::of(name).is_none() {
-                let why = format!("{name} isn't a primitive type of R4");
-                return Err(column.error("type", why));
-            }
+        let mut declared = None;
+        if let Some(name) = column.text("type")? {
+            let short = name.strip_prefix("http://hl7.org/fhir/StructureDefinition/");
+            let name = short.unwrap_or(&name);
+            let why = || column.error("type", format!("{name} isn't a primitive type of R4"));
+            declared = Some(primitive(name).ok_or_else(why)?);
         }
         Ok(Column {
             name: add_name(&column.place("name"), column.text("name")?, names)?,
             find: column.path("path", context)?,
-            type_name,
+            declared,
             is_list: column.fields.contains_key("collection") && column.is_true("collection")?,
         })
     }

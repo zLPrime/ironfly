@@ -60,7 +60,7 @@ fn sorted(rows: &[Value]) -> Vec<String> {
 }
 
 fn run(test: &Value, resources: &[Value]) -> Result<Vec<Value>, String> {
-    let view = View::new(&test["view"].to_string())?;
+    let mut view = View::new(&test["view"].to_string())?;
     if let Some(columns) = test.get("expectColumns") {
         let columns: Vec<_> = list(columns).iter().filter_map(Value::as_str).collect();
         assert_eq!(view.csv_header(), columns.join(",") + "\n");

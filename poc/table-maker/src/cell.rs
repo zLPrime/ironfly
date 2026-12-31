@@ -5,9 +5,8 @@ use ironfly_fhirpath::Item;
 #[derive(Clone)]
 pub enum Cell {
     Null,
-    Text(String),
-    /// A number or a boolean, as in JSON, so a decimal keeps its digits.
-    Bare(String),
+    /// With its text, so a decimal keeps its digits.
+    Value(Primitive, String),
     List(Vec<Cell>),
 }
 
@@ -20,20 +19,35 @@ pub enum Kind {
     Text,
 }
 
-impl Kind {
-    /// `None` unless it is a primitive type of R4.
-    pub fn of(type_name: &str) -> Option<Kind> {
-        Some(match type_name {
-            "boolean" => Kind::Boolean,
-            "integer" | "positiveInt" | "unsignedInt" => Kind::Integer,
-            "decimal" => Kind::Decimal,
-            "base64Binary" | "canonical" | "code" | "date" | "dateTime" | "id" | "instant"
-            | "markdown" | "oid" | "string" | "time" | "uri" | "url" | "uuid" | "xhtml" => {
-                Kind::Text
-            }
-            _ => return None,
-        })
-    }
+/// The primitive types of R4.
+const PRIMITIVES: [(&str, Kind); 20] = [
+    ("boolean", Kind::Boolean),
+    ("integer", Kind::Integer),
+    ("positiveInt", Kind::Integer),
+    ("unsignedInt", Kind::Integer),
+    ("decimal", Kind::Decimal),
+    ("base64Binary", Kind::Text),
+    ("canonical", Kind::Text),
+    ("code", Kind::Text),
+    ("date", Kind::Text),
+    ("dateTime", Kind::Text),
+    ("id", Kind::Text),
+    ("instant", Kind::Text),
+    ("markdown", Kind::Text),
+    ("oid", Kind::Text),
+    ("string", Kind::Text),
+    ("time", Kind::Text),
+    ("uri", Kind::Text),
+    ("url", Kind::Text),
+    ("uuid", Kind::Text),
+    ("xhtml", Kind::Text),
+];
+
+/// One of `PRIMITIVES`. Only a reference, as each cell has one.
+pub type Primitive = &'static (&'static str, Kind);
+
+pub fn primitive(type_name: &str) -> Option<Primitive> {
+    PRIMITIVES.iter().find(|(name, _)| *name == type_name)
 }
 
 pub fn type_name<'i>(item: &'i Item) -> &'i str {
@@ -53,18 +67,16 @@ pub fn type_name<'i>(item: &'i Item) -> &'i str {
 
 impl Cell {
     /// Fails if it isn't primitive, or doesn't fit the type that the column declares.
-    pub fn new(item: &Item, column: &str, declared: Option<&str>) -> Result<Cell, String> {
+    pub fn new(item: &Item, column: &str, declared: Option<Primitive>) -> Result<Cell, String> {
         let found = type_name(item);
-        let Some(kind) = Kind::of(found) else {
+        let Some(primitive) = primitive(found) else {
             return Err(format!(
                 "finds a value of type {found}, which isn't primitive"
             ));
         };
-        if let Some(declared) = declared {
-            let wanted = Kind::of(declared);
-            let fits = wanted.as_ref() == Some(&kind)
-                || (wanted, &kind) == (Some(Kind::Decimal), &Kind::Integer);
-            if !fits {
+        if let Some((declared, wanted)) = declared {
+            let kind = &primitive.1;
+            if wanted != kind && (wanted, kind) != (&Kind::Decimal, &Kind::Integer) {
                 return Err(format!(
                     "finds a value of type {found}, but {column} has the type {declared}"
                 ));
@@ -73,16 +85,24 @@ impl Cell {
         // One with only an extension has no text.
         Ok(match item.text() {
             None => Cell::Null,
-            Some(text) if kind == Kind::Text => Cell::Text(text.into()),
-            Some(text) => Cell::Bare(text.into()),
+            Some(text) => Cell::Value(primitive, text.into()),
         })
+    }
+
+    /// Of its value, or of each in the list.
+    pub fn types(&self) -> Vec<Primitive> {
+        match self {
+            Cell::Null => Vec::new(),
+            Cell::Value(primitive, _) => vec![primitive],
+            Cell::List(cells) => cells.iter().flat_map(Cell::types).collect(),
+        }
     }
 
     pub fn json(&self) -> String {
         match self {
             Cell::Null => "null".into(),
-            Cell::Text(text) => quoted(text),
-            Cell::Bare(text) => text.clone(),
+            Cell::Value((_, Kind::Text), text) => quoted(text),
+            Cell::Value(_, text) => text.clone(),
             Cell::List(cells) => {
                 let cells: Vec<_> = cells.iter().map(Cell::json).collect();
                 format!("[{}]", cells.join(","))
@@ -93,8 +113,8 @@ impl Cell {
     pub fn csv(&self) -> String {
         let text = match self {
             Cell::Null => return String::new(),
-            Cell::Text(text) => text,
-            _ => &self.json(),
+            Cell::Value(_, text) => text,
+            Cell::List(_) => &self.json(),
         };
         // An empty text in quotes isn't null.
         match text.is_empty() || text.contains([',', '"', '\n', '\r']) {
