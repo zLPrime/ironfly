@@ -72,6 +72,11 @@ row  {"a":null,"b":"","c":null}
 csv  a,b,c
 csv  ,"",
 
+# The only column: many programs skip an empty line.
+view Patient born = birthDate
+csv  born
+csv  ""
+
 # A value that is only an extension: it has no text.
 view Patient born = birthDate
 in   Patient "_birthDate":{"extension":[{"url":"http://example.org/x","valueCode":"unknown"}]}
@@ -215,6 +220,14 @@ in   Patient "id":"1","name":[{"given":["B"]}]
 row  {"id":"1","i":0,"j":1,"a":"A","l":["B"],"g":"B","u":"1"}
 row  {"id":"1","i":0,"j":1,"a":"A","l":["B"],"g":"B","u":"2"}
 
+# The 0 follows the rules of its column too.
+view Patient {"forEachOrNull":"name","column":[{"name":"i","path":"%rowIndex","collection":true}]}
+in   Patient
+row  {"i":[0]}
+
+view Patient {"forEachOrNull":"name","column":[{"name":"i","path":"%rowIndex","type":"string"}]}
+error %rowIndex: finds a value of type integer, but i has the type string
+
 # ---- %rowIndex
 
 # Each level has its own, and the path of forEach has that around it.
@@ -248,7 +261,7 @@ in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","
 row  {"id":"1"}
 row  {"id":"3"}
 
-# Only one level deep.
+# Only one level deep: https://build.fhir.org/ig/HL7/sql-on-fhir/en/OperationDefinition-SQLRun.html
 in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Bundle","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1"}}]}}]
 none
 
@@ -300,6 +313,15 @@ row  {"any":null,"patient":null}
 in   Observation "subject":{"reference":"folder/Patient/23"}
 row  {"any":null,"patient":null}
 
+in   Observation "subject":{"reference":"/Patient/23"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"http:///Patient/23"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"Patient/23/_history/2/Observation/5"}
+row  {"any":null,"patient":null}
+
 in   Observation "subject":{"display":"Peter"}
 row  {"any":null,"patient":null}
 
@@ -312,6 +334,13 @@ row  {"any":"23","patient":"23"}
 
 in   Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Group","id":"23"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
 row  {"any":"23","patient":null}
+
+# It can't be resolved if two resources have it. The same one twice is fine, as in a history.
+in   Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
+row  {"any":null,"patient":null}
+
+in   Bundle "type":"history","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
+row  {"any":"1","patient":"1"}
 
 # Without an id, its getResourceKey() is null too.
 in   Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
@@ -350,35 +379,56 @@ row  {"is":true,"limit":75.50}
 
 view Patient c = %c
 with "constant":[{"name":"c","valueInteger":2.5}]
-error constant[0].valueInteger: 2.5 isn't an integer
+error INVALID_PRIMITIVE constant[0].value[x]: not a valid integer
 
 view Patient c = %c
 with "constant":[{"name":"c","valueInteger":2147483648}]
-error constant[0].valueInteger: 2147483648 isn't an integer
+error INVALID_PRIMITIVE constant[0].value[x]: not a valid integer
 
 view Patient c = %c
 with "constant":[{"name":"c","valueString":5}]
-error constant[0].valueString: not a text
+error INVALID_TYPE constant[0].value[x]: not a string
 
 view Patient c = %c
 with "constant":[{"name":"c","valueDecimal":"5"}]
-error constant[0].valueDecimal: not a number
+error INVALID_TYPE constant[0].value[x]: not a decimal
 
 view Patient c = %c
 with "constant":[{"name":"c","valueBoolean":"true"}]
-error constant[0].valueBoolean: not true or false
+error INVALID_TYPE constant[0].value[x]: not a boolean
 
 view Patient c = %c
 with "constant":[{"name":"c","valueInteger64":"5"}]
-error constant[0].valueInteger64: isn't supported
+error INVALID_CHOICE constant[0].value[x]: valueInteger64 is not allowed
 
 view Patient id
 with "constant":[{"name":"c","valueString":"a","valueCode":"b"}]
-error constant[0]: needs one value, not 2
+error MULTIPLE_CHOICES constant[0].value[x]: also valueCode
 
 view Patient id
 with "constant":[{"name":"c"}]
-error constant[0]: needs one value, not 0
+error constant[0]: has no primitive value
+
+view Patient id
+with "constant":[{"name":"c","_valueCode":{"id":"a"}}]
+error constant[0]: has no primitive value
+
+view Patient id
+with "constant":[{"name":"c","valueHumanName":{"family":"A"}}]
+error constant[0]: has no primitive value
+
+view Patient id
+with "constant":[{"name":"c","part":[{"name":"a","valueCode":"b"}]}]
+error constant[0].part: isn't supported
+
+# Also if no path uses it.
+view Patient id
+with "constant":[{"name":"c","valueDate":"yesterday"}]
+error INVALID_PRIMITIVE constant[0].value[x]: not a valid date
+
+view Patient a = %a; b = %b; c = %c; d = %d; e = %e
+with "constant":[{"name":"a","valueInstant":"2020-01-01T00:00:00Z"},{"name":"b","valueTime":"10:30:00"},{"name":"c","valuePositiveInt":5},{"name":"d","valueCanonical":"http://example.org/x|1"},{"name":"e","valueBoolean":false}]
+row  {"a":"2020-01-01T00:00:00Z","b":"10:30:00","c":5,"d":"http://example.org/x|1","e":false}
 
 view Patient id
 with "constant":[{"name":"c","valueCode":"a"},{"name":"c","valueCode":"b"}]
@@ -514,11 +564,35 @@ error select[0].unionAll[1]: needs the same columns as the first part, with the 
 view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{}]}
 error select[0].unionAll[1]: needs the same columns as the first part, with the same types
 
-# Without a type, it isn't known to be another.
-view Patient {"unionAll":[{"column":[{"name":"a","path":"id","type":"id"}]},{"column":[{"name":"a","path":"gender"}]}]}
+# A type has to be in all parts, or in none.
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]}]}
+error select[0].unionAll[1]: needs the same columns as the first part, with the same types
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]},{"column":[{"name":"a","path":"gender"}]}]}
+error select[0].unionAll[1]: needs the same columns as the first part, with the same types
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"gender"}]}]}
 in   Patient "id":"1","gender":"male"
 row  {"a":"1"}
 row  {"a":"male"}
+
+# Only what is primitive has a `_` in FHIR, and these would change the rows.
+view Patient id
+with "_where":[{"path":"active"}]
+error _where: isn't supported
+
+view Patient {"column":[{"name":"id","path":"id"}],"_forEach":{"id":"a"}}
+error select[0]._forEach: isn't supported
+
+view Patient {}
+error select: has no column
+
+view Patient id
+with "fhirVersion":["4.01"]
+error fhirVersion: not for R4
+
+json {"resourceType":"http://example.org/ViewDefinition","resource":"Patient","select":[{"column":[{"name":"id","path":"id"}]}]}
+error resourceType: not a ViewDefinition
 
 # ---- Resources that aren't R4
 

@@ -1,7 +1,7 @@
 //! Reads a view. Whatever it doesn't know is an error, as ignoring it could change the rows.
 
 use crate::{cell::Kind, keys, rows::lines};
-use ironfly::{Category, Resource};
+use ironfly::{Category, Element, Resource};
 use ironfly_fhirpath::{Context, Item, Path};
 use serde_json::{from_str, value::RawValue};
 use std::collections::BTreeMap;
@@ -45,8 +45,11 @@ pub(crate) struct Find {
     pub path: Path,
 }
 
+/// The `resourceType` in version 2 of SQL on FHIR.
+const VERSION_2: &str = "https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition";
+
 /// The elements of a view that only describe it.
-const DESCRIPTION: [&str; 35] = [
+const DESCRIPTION: [&str; 34] = [
     "approvalDate",
     "author",
     "contact",
@@ -81,7 +84,6 @@ const DESCRIPTION: [&str; 35] = [
     "version",
     "versionAlgorithmCoding",
     "versionAlgorithmString",
-    "fhirVersion",
 ];
 
 impl View {
@@ -103,26 +105,27 @@ impl View {
         let json = from_str(json).map_err(|e| e.to_string())?;
         let known = [
             "resourceType",
+            "fhirVersion",
             "name",
             "resource",
             "constant",
             "where",
             "select",
         ];
-        let view = Fields::new("", json, &[&known[..], &DESCRIPTION].concat())?;
-        if let Some(name) = view.text("resourceType")?
-            // Version 2 of SQL on FHIR has a URL here.
-            && name.rsplit('/').next() != Some("ViewDefinition")
-        {
+        let view = Fields::new("", json, &known, &DESCRIPTION)?;
+        let is_view = |name: &str| ["ViewDefinition", VERSION_2].contains(&name);
+        if !view.text("resourceType")?.is_none_or(|name| is_view(&name)) {
             return Err(view.error("resourceType", "not a ViewDefinition"));
         }
         let versions = view.list("fhirVersion")?;
-        let is_r4 = |(_, version): &(_, &RawValue)| version.get().starts_with("\"4.0");
+        let is_r4 = |(_, version): &(_, &RawValue)| {
+            version.get() == "\"4.0\"" || version.get().starts_with("\"4.0.")
+        };
         if !versions.is_empty() && !versions.iter().any(is_r4) {
             return Err(view.error("fhirVersion", "not for R4"));
         }
-        if view.fields.contains_key("name") {
-            view.name(&mut Vec::new())?;
+        if let Some(name) = view.text("name")? {
+            add_name("", Some(name), &mut Vec::new())?;
         }
         let resource = view.needed("resource")?;
         if Resource::new(&resource).is_err() {
@@ -132,7 +135,7 @@ impl View {
         let context = context(&constants, None);
         let mut conditions = Vec::new();
         for (at, json) in view.list("where")? {
-            let condition = Fields::new(&at, json, &["path", "description"])?;
+            let condition = Fields::new(&at, json, &["path"], &["description"])?;
             conditions.push(condition.path("path", &context)?);
         }
         let mut select = Select {
@@ -149,6 +152,9 @@ impl View {
         }
         if select.selects.is_empty() {
             return Err(view.error("select", "is missing"));
+        }
+        if names.is_empty() {
+            return Err(view.error("select", "has no column"));
         }
         Ok(View {
             resource,
@@ -177,57 +183,52 @@ fn constants(view: &Fields) -> Result<Vec<(String, Item<'static>)>, String> {
     let mut names = vec!["rowIndex".into()];
     let mut constants = Vec::new();
     for (at, json) in view.list("constant")? {
-        let known = [
-            "name",
-            "valueBase64Binary",
-            "valueBoolean",
-            "valueCanonical",
-            "valueCode",
-            "valueDate",
-            "valueDateTime",
-            "valueDecimal",
-            "valueId",
-            "valueInstant",
-            "valueInteger",
-            "valueOid",
-            "valuePositiveInt",
-            "valueString",
-            "valueTime",
-            "valueUnsignedInt",
-            "valueUri",
-            "valueUrl",
-            "valueUuid",
-        ];
-        let constant = Fields::new(&at, json, &known)?;
-        let name = constant.name(&mut names)?;
-        let keys = constant
-            .fields
-            .keys()
-            .filter(|key| key.starts_with("value"));
-        let keys: Vec<_> = keys.collect();
-        let [key] = keys[..] else {
-            return Err(format!("{at}: needs one value, not {}", keys.len()));
-        };
-        let json = constant.fields.get(key).map_or("", |json| json.get());
-        let value = match key.as_str() {
-            "valueBoolean" => Item::Boolean(constant.is_true(key)?),
-            "valueInteger" | "valuePositiveInt" | "valueUnsignedInt" => {
-                let number = from_str(json);
-                let error = |_| constant.error(key, format!("{json} isn't an integer"));
-                Item::Integer(number.map_err(error)?)
+        // A parameter has the same elements, so Ironfly checks the value.
+        let text = format!(r#"{{"resourceType":"Parameters","parameter":[{json}]}}"#);
+        let parsed = ironfly::parse(&text);
+        let parsed = parsed.map_err(|e| lines(e).replace("Parameters.parameter[0]", &at))?;
+        let constant = parsed.get("parameter").ok_or("no constant")?;
+        for name in ["part", "resource", "modifierExtension"] {
+            if constant.get(name).is_some() {
+                return Err(format!("{at}.{name}: isn't supported"));
             }
-            "valueDecimal" if json.starts_with(|c: char| c == '-' || c.is_ascii_digit()) => {
-                Item::Decimal(json.into())
-            }
-            "valueDecimal" => return Err(constant.error(key, "not a number")),
-            "valueDate" => Item::Date(constant.needed(key)?),
-            "valueDateTime" | "valueInstant" => Item::DateTime(constant.needed(key)?),
-            "valueTime" => Item::Time(constant.needed(key)?),
-            _ => Item::String(constant.needed(key)?),
+        }
+        let text = |name| constant.get(name).and_then(Element::text).map(String::from);
+        let name = add_name(&at, text("name"), &mut names)?;
+        let value = constant.get("value[x]").zip(text("value[x]"));
+        let (element, text) = value.ok_or_else(|| format!("{at}: has no primitive value"))?;
+        let value = match (element.type_name(), element.as_i32()) {
+            ("boolean", _) => Item::Boolean(text == "true"),
+            ("date", _) => Item::Date(text),
+            ("dateTime" | "instant", _) => Item::DateTime(text),
+            ("time", _) => Item::Time(text),
+            (_, Some(number)) => Item::Integer(number),
+            ("decimal", _) => Item::Decimal(text),
+            _ => Item::String(text),
         };
         constants.push((name, value));
     }
     Ok(constants)
+}
+
+/// Checks a name, which none of `names` may be, and adds it to them. `at` is what it names.
+fn add_name(at: &str, name: Option<String>, names: &mut Vec<String>) -> Result<String, String> {
+    let at = if at.is_empty() {
+        "name"
+    } else {
+        &format!("{at}.name")
+    };
+    let name = name.ok_or_else(|| format!("{at}: is missing"))?;
+    let is_allowed = |c: char| c.is_ascii_alphanumeric() || c == '_';
+    if !name.starts_with(|c: char| c.is_ascii_alphabetic()) || !name.chars().all(is_allowed) {
+        let why = "isn't a name: only letters, digits and _, first a letter";
+        return Err(format!("{at}: {name} {why}"));
+    }
+    if names.contains(&name) {
+        return Err(format!("{at}: {name} is there twice"));
+    }
+    names.push(name.clone());
+    Ok(name)
 }
 
 impl Select {
@@ -240,7 +241,7 @@ impl Select {
     ) -> Result<Select, String> {
         let ways = ["forEach", "forEachOrNull", "repeat"];
         let known = [&ways[..], &["column", "select", "unionAll"]].concat();
-        let fields = Fields::new(at, json, &known)?;
+        let fields = Fields::new(at, json, &known, &[])?;
         let ways: Vec<_> = ways
             .iter()
             .filter(|w| fields.fields.contains_key(**w))
@@ -296,12 +297,12 @@ impl Select {
 }
 
 fn has_same_columns(a: &Select, b: &Select) -> bool {
-    let (a, b) = (a.columns(), b.columns());
-    let is_same = |(a, b): (&&Column, &&Column)| {
-        let types = a.type_name.as_ref().zip(b.type_name.as_ref());
-        a.name == b.name && a.is_list == b.is_list && types.is_none_or(|(a, b)| a == b)
+    let kinds = |select: &Select| -> Vec<_> {
+        let columns = select.columns().into_iter();
+        let kind = |c: &Column| (c.name.clone(), c.type_name.clone(), c.is_list);
+        columns.map(kind).collect()
     };
-    a.len() == b.len() && a.iter().zip(&b).all(is_same)
+    kinds(a) == kinds(b)
 }
 
 impl Column {
@@ -311,8 +312,8 @@ impl Column {
         context: &Context,
         names: &mut Vec<String>,
     ) -> Result<Column, String> {
-        let known = ["name", "path", "type", "collection", "description", "tag"];
-        let column = Fields::new(at, json, &known)?;
+        let known = ["name", "path", "type", "collection"];
+        let column = Fields::new(at, json, &known, &["description", "tag"])?;
         let mut type_name = column.text("type")?;
         if let Some(name) = &mut type_name {
             if let Some(short) = name.strip_prefix("http://hl7.org/fhir/StructureDefinition/") {
@@ -324,7 +325,7 @@ impl Column {
             }
         }
         Ok(Column {
-            name: column.name(names)?,
+            name: add_name(at, column.text("name")?, names)?,
             find: column.path("path", context)?,
             type_name,
             is_list: column.fields.contains_key("collection") && column.is_true("collection")?,
@@ -348,16 +349,23 @@ struct Fields<'a> {
 }
 
 impl<'a> Fields<'a> {
-    fn new(at: &str, json: &'a RawValue, known: &[&str]) -> Result<Fields<'a>, String> {
+    /// `skipped` are elements that don't change the rows.
+    fn new(
+        at: &str,
+        json: &'a RawValue,
+        known: &[&str],
+        skipped: &[&str],
+    ) -> Result<Fields<'a>, String> {
         let fields = from_str(json.get()).map_err(|_| format!("{at}: not an object"))?;
         let fields = Fields {
             at: at.into(),
             fields,
         };
         for key in fields.fields.keys() {
-            // `_title` has only an id or extensions.
+            // `_title` has the id or extensions of `title`.
             let name = key.strip_prefix('_').unwrap_or(key);
-            if !known.contains(&name) && !["id", "extension"].contains(&name) {
+            let is_skipped = skipped.contains(&name) || ["id", "extension"].contains(&name);
+            if !known.contains(&&**key) && !is_skipped {
                 return Err(fields.error(key, "isn't supported"));
             }
         }
@@ -392,21 +400,6 @@ impl<'a> Fields<'a> {
 
     fn path(&self, name: &str, context: &Context) -> Result<Find, String> {
         Find::new(&self.place(name), self.needed(name)?, context)
-    }
-
-    /// The `name`, which none of `names` may be, and adds it to them.
-    fn name(&self, names: &mut Vec<String>) -> Result<String, String> {
-        let name = self.needed("name")?;
-        let is_allowed = |c: char| c.is_ascii_alphanumeric() || c == '_';
-        if !name.starts_with(|c: char| c.is_ascii_alphabetic()) || !name.chars().all(is_allowed) {
-            let why = "isn't a name: only letters, digits and _, first a letter";
-            return Err(self.error("name", format!("{name} {why}")));
-        }
-        if names.contains(&name) {
-            return Err(self.error("name", format!("{name} is there twice")));
-        }
-        names.push(name.clone());
-        Ok(name)
     }
 
     /// Each item with its place. None if there is no such list.

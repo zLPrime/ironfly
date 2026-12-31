@@ -27,6 +27,7 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [What a reference leads to](#what-a-reference-leads-to) | Anonymizer, validator, table maker | Each splits it, or searches the Bundle itself |
 | [Read JSON that isn't a resource](#read-json-that-isnt-a-resource) | Anonymizer, table maker | Parses it as a resource, to find equal keys |
 | [The type of an item](#the-type-of-an-item) | Table maker | A copy of the function in `ironfly-fhirpath` |
+| [Check the arguments of a function](#check-the-arguments-of-a-function) | Table maker | A mistake is only found when the path is used |
 
 ## Remove a value, but not its metadata
 
@@ -501,17 +502,22 @@ From [keys.rs](../poc/table-maker/src/keys.rs):
 
 ```rust
 fn split(text: &str) -> Option<(&str, &str)> {
-    let current = text.split("/_history/").next()?;
+    let is_id = |id: &str| {
+        let is_allowed = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '.';
+        (1..=64).contains(&id.len()) && id.chars().all(is_allowed)
+    };
+    let (current, version) = text.split_once("/_history/").unwrap_or((text, "1"));
     let (start, id) = current.rsplit_once('/')?;
-    let (base, name) = start.rsplit_once('/').unwrap_or(("", start));
-    let is_id = (1..=64).contains(&id.len())
-        && id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
-    let is_base = base.is_empty() || base.starts_with("http://") || base.starts_with("https://");
-    // `Patient?identifier=http://x.org/Patient/5` is a search.
-    let is_split = is_id && is_base && !text.contains(['?', '#']) && Resource::new(name).is_ok();
-    is_split.then_some((name, id))
+    let (is_base, name) = match start.rsplit_once('/') {
+        None => (true, start),
+        Some((base, name)) => {
+            let is_url = base.starts_with("http://") || base.starts_with("https://");
+            (is_url && !base.ends_with('/'), name)
+        }
+    };
+    // `http://x.org/Patient?identifier=http://x.org/Patient/5` is a search.
+    let is_split = is_base && !start.contains(['?', '#']) && is_id(id) && is_id(version);
+    (is_split && Resource::new(name).is_ok()).then_some((name, id))
 }
 ```
 
@@ -519,14 +525,22 @@ The validator and the table maker both list the entries of a Bundle by their `fu
 
 ```rust
 fn entries(bundle: &Resource) -> Entries {
-    let entry = |entry: &Element| {
-        let url = entry.get("fullUrl")?.text()?.into();
-        let resource = entry.get("resource")?.resource()?;
+    let mut entries = Entries::new();
+    for entry in bundle.all("entry") {
+        let url = entry.get("fullUrl").and_then(Element::text);
+        let resource = entry.get("resource").and_then(Element::resource);
+        let Some((url, resource)) = url.zip(resource) else {
+            continue;
+        };
         let id = resource.get("id").and_then(Element::text);
-        let name = resource.resource_type().into();
-        Some((url, (name, id.map(String::from))))
-    };
-    bundle.all("entry").filter_map(entry).collect()
+        let new = (resource.resource_type().into(), id.map(String::from));
+        let known = entries.entry(url.into()).or_insert_with(|| new.clone());
+        // It could be either.
+        if *known != new {
+            known.1 = None;
+        }
+    }
+    entries
 }
 ```
 
@@ -575,4 +589,20 @@ pub fn type_name<'i>(item: &'i Item) -> &'i str {
         _ => "unknown",
     }
 }
+```
+
+## Check the arguments of a function
+
+```rust
+context.function("getReferenceKey", 0..=1, check, function);   // `check` gets the arguments in Path::new_with
+```
+
+**For** the table maker to refuse `getReferenceKey(Quantity)` when it reads the view. `new_with` already refuses `getReferenceKey(Pateint)`, as R4 has no such type, but only the program knows that it has to be a resource.
+
+**Without it,** the function itself checks, so the mistake is an error of each resource. If no resource gets that far, nobody learns of it. From [keys.rs](../poc/table-maker/src/keys.rs):
+
+```rust
+        if let Some(wanted) = wanted.filter(|name| Resource::new(name).is_err()) {
+            return Err(format!("{wanted} isn't a resource"));
+        }
 ```

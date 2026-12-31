@@ -39,14 +39,22 @@ pub fn add(context: &mut Context, resource: Option<&Resource>) {
 }
 
 fn entries(bundle: &Resource) -> Entries {
-    let entry = |entry: &Element| {
-        let url = entry.get("fullUrl")?.text()?.into();
-        let resource = entry.get("resource")?.resource()?;
+    let mut entries = Entries::new();
+    for entry in bundle.all("entry") {
+        let url = entry.get("fullUrl").and_then(Element::text);
+        let resource = entry.get("resource").and_then(Element::resource);
+        let Some((url, resource)) = url.zip(resource) else {
+            continue;
+        };
         let id = resource.get("id").and_then(Element::text);
-        let name = resource.resource_type().into();
-        Some((url, (name, id.map(String::from))))
-    };
-    bundle.all("entry").filter_map(entry).collect()
+        let new = (resource.resource_type().into(), id.map(String::from));
+        let known = entries.entry(url.into()).or_insert_with(|| new.clone());
+        // It could be either.
+        if *known != new {
+            known.1 = None;
+        }
+    }
+    entries
 }
 
 /// `None` for what isn't supported, as the specification demands.
@@ -63,15 +71,20 @@ fn key(text: &str, wanted: Option<&str>, entries: &Entries) -> Option<Item<'stat
 /// `Patient` and `23` of `http://x.org/fhir/Patient/23/_history/2`:
 /// <https://hl7.org/fhir/R4/references.html#literal>
 fn split(text: &str) -> Option<(&str, &str)> {
-    let current = text.split("/_history/").next()?;
+    let is_id = |id: &str| {
+        let is_allowed = |c: char| c.is_ascii_alphanumeric() || c == '-' || c == '.';
+        (1..=64).contains(&id.len()) && id.chars().all(is_allowed)
+    };
+    let (current, version) = text.split_once("/_history/").unwrap_or((text, "1"));
     let (start, id) = current.rsplit_once('/')?;
-    let (base, name) = start.rsplit_once('/').unwrap_or(("", start));
-    let is_id = (1..=64).contains(&id.len())
-        && id
-            .chars()
-            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
-    let is_base = base.is_empty() || base.starts_with("http://") || base.starts_with("https://");
-    // `Patient?identifier=http://x.org/Patient/5` is a search.
-    let is_split = is_id && is_base && !text.contains(['?', '#']) && Resource::new(name).is_ok();
-    is_split.then_some((name, id))
+    let (is_base, name) = match start.rsplit_once('/') {
+        None => (true, start),
+        Some((base, name)) => {
+            let is_url = base.starts_with("http://") || base.starts_with("https://");
+            (is_url && !base.ends_with('/'), name)
+        }
+    };
+    // `http://x.org/Patient?identifier=http://x.org/Patient/5` is a search.
+    let is_split = is_base && !start.contains(['?', '#']) && is_id(id) && is_id(version);
+    (is_split && Resource::new(name).is_ok()).then_some((name, id))
 }

@@ -31,7 +31,7 @@ Both errors are text. The library has no files, network or processes: the comman
 The paths are [FHIRPaths](../../docs/spec.md#fhirpath) of `ironfly-fhirpath`.
 
 - **Columns** come in the order of the view: of each `select` its own, then those of the selects in it, then those of its `unionAll`.
-- **A Bundle** is only what holds the resources, so each `entry.resource` counts as if it were given alone. For a view of `Bundle`, it is the resource.
+- **A Bundle** is only what holds the resources, so each `entry.resource` counts as if it were given alone, but [only one level deep](https://build.fhir.org/ig/HL7/sql-on-fhir/en/OperationDefinition-SQLRun.html): what is in a Bundle inside it gets no rows. For a view of `Bundle`, it is the resource.
 - **`contained` resources** get no rows of their own, as the [specification](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#contained-resources) says. A path can go into them.
 - **`forEachOrNull` that finds nothing** gives one row, in which every column of that select is null, also those inside it. Only a column whose path is `%rowIndex` is 0.
 - **`repeat`** goes into each item before the next one: `1`, `1.1`, `1.2`, `2`. `%rowIndex` counts all of them.
@@ -45,9 +45,10 @@ The paths are [FHIRPaths](../../docs/spec.md#fhirpath) of `ironfly-fhirpath`.
 | `"resource": "Pateint"`, `"path": "name.nmae"` | R4 has neither |
 | Two columns named `id`, or a name such as `first name` | [Not allowed](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition-definitions.html) |
 | `forEach` and `repeat` in one select | Only one of them can say what a row is. A select inside the other can have the second |
-| Parts of a `unionAll` with other columns | They need the same names and types in the same order |
+| Parts of a `unionAll` with other columns | They need the same names and types in the same order. A type has to be in all of them, or in none |
 | `"type": "HumanName"` | A column holds only primitive values |
-| `valueInteger64`, two constants of one name, or one named `rowIndex` | R4 has no such type, or it isn't clear which one counts |
+| `"valueDate": "yesterday"`, `valueInteger64` | R4 allows no such value, or has no such type |
+| Two constants of one name, or one named `rowIndex` | It isn't clear which one counts |
 
 And from `rows`, with the path:
 
@@ -59,6 +60,9 @@ And from `rows`, with the path:
 | `"type": "integer"`, but the path finds text | Of a type, only what counts is how JSON writes it: a text, a boolean, an integer or a decimal. So a `date` can be in a column of `dateTime`, and an integer in one of `decimal` |
 | `where` finds something else than one boolean | Nothing found only leaves the resource out |
 | `repeat` with `$this` | It would never end |
+| `getReferenceKey(Quantity)` | A Quantity isn't a resource. It is only found [when the path is used](../../docs/api-requests.md#check-the-arguments-of-a-function) |
+
+**A column without a `type`** takes any primitive value, so it can have `2` in one row and `true` in the next, as with `multipleBirth`. Declare the type to make that an error.
 
 **With `"collection": true`, the value is always a list,** also `[]` and `["Peter"]`. The specification's [algorithm](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#processing-algorithm) gives null and `"Peter"` there, but its tests want the list.
 
@@ -76,6 +80,7 @@ They are SQL on FHIR's own functions, to join tables with each other. The key is
 | `Patient/23`, `Patient/23/_history/2`, `http://x.org/fhir/Patient/23` | `23` |
 | The `fullUrl` of another entry in the Bundle, such as `urn:uuid:c757…` | The `id` of its resource |
 | `Patient/23` with `getReferenceKey(Observation)` | Nothing, as it is of another type |
+| A `fullUrl` that two different resources have | Nothing, as it could be either |
 | Any other, such as `#p1`, `urn:uuid:c757…` alone, or only a `display` | Nothing, as the [specification](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html) demands for what isn't supported |
 
 - **Two types can have the same id:** `Patient/1` and `Group/1` both give `1`. So for a reference to several types, use `getReferenceKey(Patient)`.
@@ -87,7 +92,7 @@ They are SQL on FHIR's own functions, to join tables with each other. The key is
 |---|---|---|
 | The decimal `75.50` | `75.50` | `75.50` |
 | `Smith, "Bob"` | `"Smith, ""Bob"""` | `"Smith, \"Bob\""` |
-| None, or one with only an extension | Empty | `null` |
+| None, or one with only an extension | Empty, but `""` if the table has only this column, as many programs skip an empty line | `null` |
 | The text `''` | `""` | `""` |
 | Two `given` in a collection | `"[""Peter"",""James""]"` | `["Peter","James"]` |
 
@@ -101,8 +106,8 @@ cargo run --release --bin tabulate -- -i patients -o names.csv -v names.json
 
 makes one table of all resources in a folder, or in one file. The table is CSV, or NDJSON if its name ends in `.ndjson`. The options come in this order.
 
-- **Each `.json` file** has one resource, such as a Bundle. An `.ndjson` file has one on each line, as servers export them.
-- **An error in one resource** doesn't stop the others. It gets no rows, not even those of its Bundle without the error, and the exit code is 1. It is 2 if nothing could start, such as with a wrong view, or if the table can't be written.
+- **Each `.json` file** has one resource, such as a Bundle. An `.ndjson` file has one on each line, as servers export them. Other files in the folder are left out, and named.
+- **An error in one resource** doesn't stop the others. It gets no rows, not even those of its Bundle without the error, and the exit code is 1. It is 2 if nothing could start, such as with a wrong view or without any such file, or if the table can't be written.
 - **No file is overwritten:** if the table exists, that is an error.
 
 ## Tests

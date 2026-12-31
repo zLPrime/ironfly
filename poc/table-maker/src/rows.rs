@@ -20,7 +20,11 @@ impl Rows<'_> {
     pub fn csv(&self) -> String {
         let line = |row: &Row| {
             let cells: Vec<_> = row.iter().map(Cell::csv).collect();
-            cells.join(",") + "\n"
+            match cells.join(",") {
+                // Many programs skip an empty line.
+                line if line.is_empty() => "\"\"\n".into(),
+                line => line + "\n",
+            }
         };
         self.rows.iter().map(line).collect()
     }
@@ -101,7 +105,10 @@ fn select_rows(
         Each::ItemOrNull(path) => {
             items = path.find(item, context)?;
             if items.is_empty() {
-                return Ok(vec![select.columns().into_iter().map(null).collect()]);
+                context.constant("rowIndex", 0);
+                let columns = select.columns().into_iter();
+                let row: Result<Row, _> = columns.map(|c| c.null(item, context)).collect();
+                return Ok(vec![row?]);
             }
         }
         Each::Repeat(paths) => repeat(paths, item, 0, context, &mut items)?,
@@ -111,14 +118,6 @@ fn select_rows(
         rows.extend(item_rows(select, item, index, context)?);
     }
     Ok(rows)
-}
-
-/// The value of a column if `forEachOrNull` finds nothing.
-fn null(column: &Column) -> Cell {
-    match column.find.text.trim() {
-        "%rowIndex" => Cell::Bare("0".into()),
-        _ => Cell::Null,
-    }
 }
 
 fn item_rows(
@@ -198,6 +197,14 @@ impl Find {
 }
 
 impl Column {
+    /// Its value if `forEachOrNull` finds nothing.
+    fn null(&self, item: &Item, context: &Context) -> Result<Cell, String> {
+        match self.find.text.trim() {
+            "%rowIndex" => self.cell(item, context),
+            _ => Ok(Cell::Null),
+        }
+    }
+
     fn cell(&self, item: &Item, context: &Context) -> Result<Cell, String> {
         let items = self.find.find(item, context)?;
         let cells = items.iter().map(|item| {

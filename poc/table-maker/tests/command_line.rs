@@ -28,7 +28,7 @@ fn makes_one_table_of_a_folder() {
     let read = |file: &str| fs::read_to_string(folder.join(file)).unwrap();
     write("view.json", VIEW);
     write("wrong.json", &VIEW.replace("Patient", "Pateint"));
-    write("in/b.json", &patient("1"));
+    write("in/b.JSON", &patient("1"));
     write(
         "in/a.ndjson",
         &format!("{}\r\n\n{}", patient("2"), patient("3")),
@@ -42,6 +42,8 @@ fn makes_one_table_of_a_folder() {
         ("-i in -o a.csv -v none.json", "none.json: "),
         ("-i none -o a.csv -v view.json", "none: "),
         ("-i in -o a.txt -v view.json", "a.txt: "),
+        // The only input.
+        ("-i in/note.txt -o a.csv -v view.json", "in/note.txt: "),
         (
             "-i in -o a.csv -v wrong.json",
             "wrong.json: resource: R4 has no Pateint",
@@ -57,7 +59,7 @@ fn makes_one_table_of_a_folder() {
     assert_eq!(result, (0, note.into()));
     assert_eq!(read("a.csv"), "id\n2\n3\n1\n");
 
-    let result = tabulate(&folder, "-i in/b.json -o b.ndjson -v view.json");
+    let result = tabulate(&folder, "-i in/b.JSON -o b.ndjson -v view.json");
     assert_eq!(result, (0, String::new()));
     assert_eq!(read("b.ndjson"), "{\"id\":\"1\"}\n");
 
@@ -77,7 +79,7 @@ fn makes_one_table_of_a_folder() {
     let why = "INVALID_TYPE Patient.active: not a boolean\n";
     assert_eq!(
         (code, error),
-        (1, format!("0.json: {why}a.ndjson:2: {why}{note}"))
+        (1, format!("{note}0.json: {why}a.ndjson:2: {why}"))
     );
     assert_eq!(read("c.csv"), "id\n2\n3\n1\n");
 
@@ -87,4 +89,9 @@ fn makes_one_table_of_a_folder() {
     let (code, error) = tabulate(&folder, "-i in/a.ndjson -o d.csv -v view.json");
     assert!(code == 1 && error.starts_with("a.ndjson:1: "), "{error}");
     assert_eq!(read("d.csv"), "id\n4\n");
+
+    // On Linux, a folder opens like a file, but each read of it fails.
+    fs::create_dir(folder.join("in/z.ndjson")).unwrap();
+    let (code, error) = tabulate(&folder, "-i in -o e.csv -v view.json");
+    assert!(code == 1 && error.contains("\nz.ndjson"), "{error}");
 }
