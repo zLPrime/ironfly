@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** stage 22, the table maker. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** the table maker: stage 22 is done, 22a is next. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -111,16 +111,9 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
 
 ### Table maker
 
-- [ ] **22. Table maker.** A library and a command-line tool that turn resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
+- [x] **22. Table maker.** A library and a command-line tool that turn resources into [rows](../poc/table-maker/README.md), as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It uses the FHIRPath of [phase 8](#phase-8-fhirpath-for-the-table-maker), and adds `getResourceKey()` and `getReferenceKey(Patient)`.
   Done when every R4 test of SQL on FHIR passes: 144 in the pinned version.
-  - [x] Describe it in [its README](../poc/table-maker/README.md).
-  - [x] Failing tests: SQL on FHIR's, moved from `fhirpath/`, and cases of our own.
-  - [x] Read a view, with all its errors.
-  - [x] Rows, keys, CSV and NDJSON, so that all 144 pass.
-  - [x] The command line.
-  - [x] What it misses in the API, in [api-requests.md](api-requests.md), and the test stand's description.
-  - [ ] The two reviews.
 - [ ] **22a. Comparison with another tool.** In the test stand, live with one tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   It also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
   Done when one command prints what passes in each, and every difference is settled.

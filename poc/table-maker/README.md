@@ -119,5 +119,5 @@ makes one table of all resources in a folder, or in one file. The table is CSV, 
 ```text
 view   Patient id; {"forEach":"name","column":[{"name":"family","path":"family"}]}
 in     Patient "id":"23","name":[{"family":"Chalmers"}]
-rows   {"id":"23","family":"Chalmers"}
+row    {"id":"23","family":"Chalmers"}
 ```

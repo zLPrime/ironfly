@@ -125,7 +125,7 @@ impl View {
             return Err(view.error("fhirVersion", "not for R4"));
         }
         if let Some(name) = view.text("name")? {
-            add_name("", Some(name), &mut Vec::new())?;
+            add_name("name", Some(name), &mut Vec::new())?;
         }
         let resource = view.needed("resource")?;
         if Resource::new(&resource).is_err() {
@@ -194,7 +194,7 @@ fn constants(view: &Fields) -> Result<Vec<(String, Item<'static>)>, String> {
             }
         }
         let text = |name| constant.get(name).and_then(Element::text).map(String::from);
-        let name = add_name(&at, text("name"), &mut names)?;
+        let name = add_name(&format!("{at}.name"), text("name"), &mut names)?;
         let value = constant.get("value[x]").zip(text("value[x]"));
         let (element, text) = value.ok_or_else(|| format!("{at}: has no primitive value"))?;
         let value = match (element.type_name(), element.as_i32()) {
@@ -211,13 +211,8 @@ fn constants(view: &Fields) -> Result<Vec<(String, Item<'static>)>, String> {
     Ok(constants)
 }
 
-/// Checks a name, which none of `names` may be, and adds it to them. `at` is what it names.
+/// Checks a name, which none of `names` may be, and adds it to them. `at` is where it is.
 fn add_name(at: &str, name: Option<String>, names: &mut Vec<String>) -> Result<String, String> {
-    let at = if at.is_empty() {
-        "name"
-    } else {
-        &format!("{at}.name")
-    };
     let name = name.ok_or_else(|| format!("{at}: is missing"))?;
     let is_allowed = |c: char| c.is_ascii_alphanumeric() || c == '_';
     if !name.starts_with(|c: char| c.is_ascii_alphabetic()) || !name.chars().all(is_allowed) {
@@ -325,7 +320,7 @@ impl Column {
             }
         }
         Ok(Column {
-            name: add_name(at, column.text("name")?, names)?,
+            name: add_name(&column.place("name"), column.text("name")?, names)?,
             find: column.path("path", context)?,
             type_name,
             is_list: column.fields.contains_key("collection") && column.is_true("collection")?,

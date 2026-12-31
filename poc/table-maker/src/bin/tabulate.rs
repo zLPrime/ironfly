@@ -82,20 +82,13 @@ fn run() -> Result<bool, String> {
                 true => format!(":{line}"),
                 false => String::new(),
             };
-            let text = match text {
-                Ok(text) => String::from_utf8(text).map_err(|e| e.to_string()),
-                Err(error) => {
-                    is_ok = false;
-                    eprintln!("{name}{line}: {error}");
-                    break; // The next read could fail the same way, without an end.
-                }
-            };
-            let rows = match &text {
-                Ok(text) if is_list && text.trim().is_empty() => continue,
-                Ok(text) => view.rows(text),
-                Err(error) => Err(error.clone()),
-            };
-            match rows {
+            let is_lost = text.is_err();
+            let text = text.map_err(|e| e.to_string());
+            let text = text.and_then(|text| String::from_utf8(text).map_err(|e| e.to_string()));
+            if is_list && text.as_ref().is_ok_and(|text| text.trim().is_empty()) {
+                continue;
+            }
+            match text.and_then(|text| view.rows(&text)) {
                 Ok(rows) => {
                     let rows = if is_csv { rows.csv() } else { rows.ndjson() };
                     table.write_all(rows.as_bytes()).map_err(failed(output))?;
@@ -104,6 +97,9 @@ fn run() -> Result<bool, String> {
                     is_ok = false;
                     eprintln!("{name}{line}: {error}");
                 }
+            }
+            if is_lost {
+                break; // The next read could fail the same way, without an end.
             }
         }
     }

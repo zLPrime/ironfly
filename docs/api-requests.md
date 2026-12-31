@@ -28,6 +28,7 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [Read JSON that isn't a resource](#read-json-that-isnt-a-resource) | Anonymizer, table maker | Parses it as a resource, to find equal keys |
 | [The type of an item](#the-type-of-an-item) | Table maker | A copy of the function in `ironfly-fhirpath` |
 | [Check the arguments of a function](#check-the-arguments-of-a-function) | Table maker | A mistake is only found when the path is used |
+| [A constant from JSON](#a-constant-from-json) | Table maker | Puts it into a Parameters, and lists the types |
 
 ## Remove a value, but not its metadata
 
@@ -605,4 +606,28 @@ context.function("getReferenceKey", 0..=1, check, function);   // `check` gets t
         if let Some(wanted) = wanted.filter(|name| Resource::new(name).is_err()) {
             return Err(format!("{wanted} isn't a resource"));
         }
+```
+
+## A constant from JSON
+
+```rust
+let born: Item<'static> = Item::from_json("date", "\"1978-03-12\"")?;   // Err: "yesterday" isn't a date
+```
+
+**For** the constants of a view, such as `"valueDate": "1978-03-12"`. `Item::Date("yesterday".into())` is accepted, and only an error where a path uses it.
+
+**Without it,** the table maker puts the constant into a Parameters resource, as its `parameter` also has a `name` and a `value[x]`, and lets `parse` check it. As an element of that resource can't be a constant, it then makes an `Item` for each type. `ironfly-fhirpath` has such a list inside, for `birthDate.value`.
+
+From [view.rs](../poc/table-maker/src/view.rs):
+
+```rust
+        let value = match (element.type_name(), element.as_i32()) {
+            ("boolean", _) => Item::Boolean(text == "true"),
+            ("date", _) => Item::Date(text),
+            ("dateTime" | "instant", _) => Item::DateTime(text),
+            ("time", _) => Item::Time(text),
+            (_, Some(number)) => Item::Integer(number),
+            ("decimal", _) => Item::Decimal(text),
+            _ => Item::String(text),
+        };
 ```
