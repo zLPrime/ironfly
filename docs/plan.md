@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the pull request of the website, phase 9. Stages 22 and 33 can run beside it. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 22, the table maker. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -111,17 +111,20 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
 
 ### Table maker
 
-- [ ] **22. Table maker.** A command-line tool that turns resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
-  It needs the FHIRPath of [phase 8](#phase-8-fhirpath-for-the-table-maker), so that is built first and not in this stage.
-  Compared live with one other tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
-  The test stand also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
-  Done when every R4 test of SQL on FHIR passes, 144 today, and the page and the test stand compare.
+- [ ] **22. Table maker.** A library and a command-line tool that turn resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
+  It uses the FHIRPath of [phase 8](#phase-8-fhirpath-for-the-table-maker), and adds `getResourceKey()` and `getReferenceKey(Patient)`.
+  Done when every R4 test of SQL on FHIR passes: 144 in the pinned version.
+- [ ] **22a. Comparison with another tool.** In the test stand, live with one tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
+  It also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
+  Done when one command prints what passes in each, and every difference is settled.
+- [ ] **22b. Page.** A page on the [website](#phase-9-website) to try a view on, with the result of the tool of 22a beside Ironfly's.
+  Done when a browser shows both on its example, with every difference.
 
 ### Research pipeline
 
-- [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21b and 22, both working.
+- [ ] **23. Research pipeline.** The anonymizer, then the table maker: patient data in, anonymous tables out. It needs stages 21b and 22a, both working, and the page needs 22b.
   No existing tests cover both, so we write the expected tables. The page shows each step: patient data, anonymous data, tables.
-  Compared with Microsoft's tool followed by the one of stage 22.
+  Compared with Microsoft's tool followed by the one of stage 22a.
   Done when Synthea's sample data gives the expected tables, and:
   - **Links survive:** a patient's id and every reference to that patient get matching hashes, so the tables can be joined.
   - **Dates stay useful:** all dates of one patient move by the same number of days.
