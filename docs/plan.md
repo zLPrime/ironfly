@@ -114,6 +114,13 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
 - [ ] **22. Table maker.** A library and a command-line tool that turn resources into rows, as a [SQL on FHIR](https://github.com/FHIR/sql-on-fhir.js) view describes.
   It uses the FHIRPath of [phase 8](#phase-8-fhirpath-for-the-table-maker), and adds `getResourceKey()` and `getReferenceKey(Patient)`.
   Done when every R4 test of SQL on FHIR passes: 144 in the pinned version.
+  - [x] Describe it in [its README](../poc/table-maker/README.md).
+  - [ ] Failing tests: SQL on FHIR's, moved from `fhirpath/`, and cases of our own.
+  - [ ] Read a view, with all its errors.
+  - [ ] Rows, keys, CSV and NDJSON, so that all 144 pass.
+  - [ ] The command line.
+  - [ ] What it misses in the API, in [api-requests.md](api-requests.md), and the test stand's description.
+  - [ ] The two reviews.
 - [ ] **22a. Comparison with another tool.** In the test stand, live with one tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   It also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
   Done when one command prints what passes in each, and every difference is settled.
