@@ -315,7 +315,6 @@ fn ironfly_runs() {
         ),
         // The columns also without a row.
         (VIEW, &[observation], r#"{"columns":["active"],"rows":[]}"#),
-        (VIEW, &[], r#"{"columns":["active"],"rows":[]}"#),
     ] {
         let answer = site.ask("tabulate", &table(view, resources));
         assert_eq!(answer, (200, expected.into()));

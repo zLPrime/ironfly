@@ -122,11 +122,13 @@ makes one table of all resources in a folder, or in one file. The table is CSV, 
 sof-js | docker build … poc/table-maker/sof-js | docker run … ironfly-sof-js
 ```
 
-`poc/table-maker/tools.txt` has a line for each tool to compare the table maker with: its name, what prepares it, and its command. The command answers each line with a line, so any tool needs only a small wrapper such as [rows.js](sof-js/rows.js). The website asks the same one, through [serve.js](sof-js/serve.js):
+`poc/table-maker/tools.txt` has a line for each tool to compare the table maker with: its name, what prepares it, and its command. The command answers each line with a line, so any tool needs only a small wrapper such as [rows.js](sof-js/rows.js):
 
 ```text
 {"view":{…},"resources":[{…}]}   ->   {"rows":[{"id":"23"}]} or {"error":"…"}
 ```
+
+The website asks it too, through [serve.js](sof-js/serve.js).
 
 `dotnet run poc/table-maker/tests/compare.cs` runs each. It needs Docker, and prints what passes, what differs and how long it took:
 

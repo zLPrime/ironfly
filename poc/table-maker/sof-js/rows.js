@@ -10,17 +10,17 @@ import { evaluate } from './src/index.js'
 console.log = console.error
 
 // Not `node:readline`: it also ends a line at U+2028, which JSON allows in a text.
-let start = []
+let line = ''
 process.stdin.setEncoding('utf8')
 for await (const part of process.stdin) {
   const [end, ...more] = part.split('\n')
-  start.push(end)
+  line += end
   for (const next of more) {
-    write(start.join(''))
-    start = [next]
+    write(line)
+    line = next
   }
 }
-if (start.join('')) write(start.join(''))
+if (line) write(line)
 
 function write(line) {
   process.stdout.write(JSON.stringify(answer(line)) + '\n')

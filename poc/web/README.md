@@ -27,7 +27,7 @@ Without a service, its place says `hl7 isn't running, or still starting`, and Ir
 
 **HL7 checks one resource at a time.** Most take less than a second, but a visitor with a large Bundle holds up the others. After 25 s it stops and warns that issues may be missing.
 
-**`sof-js` runs in a process of its own for each request,** as a view can keep it busy forever. It is ended after 25 s, or when the visitor leaves. The image is that of the [comparison](../table-maker/README.md#compared-with-the-reference-implementation), so both use the same version.
+**`sof-js` runs in a process of its own for each request,** as a view can keep it busy forever. It is ended when the website gives up, or the visitor leaves. The image is that of the [comparison](../table-maker/README.md#compared-with-the-reference-implementation), so both use the same version.
 
 ## Hosting
 
@@ -84,7 +84,7 @@ id    patient   value               id    patient   value
 - **An error in one resource** is shown instead of the table, not beside the rows of the others. Of several resources, Ironfly names which: `resource 2: INVALID_TYPE Patient.active: …`.
 - **Values are JSON,** so that the text `"1"` and the number `1` look different.
 - **Columns are compared by name, and shown in Ironfly's order.** Rows count in any order, and numbers as JavaScript reads them: `sof-js` has `120.5` for `120.50`, and loses digits after about 16, which isn't marked.
-- **Each difference is marked in both tables, and counted once:** a cell, or a row that only one table has. A row that isn't in the other table is compared with the most similar one there that is left. With over 100 of them, it may be another similar one.
+- **Each difference is marked in both tables, and counted once:** a cell, or a row that only one table has. A row that isn't in the other table is compared with the most similar one left there. If over 100 are left, it may be a less similar one.
 
 ## Protections
 

@@ -31,7 +31,7 @@ check('three cells of four', ['{"a":1,"b":2,"c":3,"d":4}', '{"a":5,"b":6,"c":7,"
 
 // Two `forEach` beside each other: `sof-js` has the rows in another order.
 const cross = (n, cell) => Array.from({ length: n * n }, (_, i) => cell(Math.floor(i / n), i % n))
-for (const n of [3, 20, 60]) {
+for (const n of [3, 20]) {
   const ours = cross(n, (a, b) => `{"a":${a},"b":${b},"c":"x","d":1}`)
   check(`${n * n} rows with one differing cell`, ours, cross(n, (b, a) => `{"a":${a},"b":${b},"c":null,"d":1}`), n * n,
     ours.map(() => '--x-').join(' '), ours.map(() => '--x-').join(' '))

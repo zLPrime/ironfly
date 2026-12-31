@@ -159,10 +159,10 @@ function compare(ours, theirs, columns) {
   // Rows count in any order, so first those that are the same, then those with one differing cell.
   pair([]);
   for (const c of columns.keys()) pair([c]);
-  // Then the most similar ones among the next 100, as a table can have many thousands.
-  // So if there are more, first those that only differ in columns whose values differ.
+  // Over 100 are too many to compare each with each, so first those that only differ in columns whose values differ.
   const values = (rows, c) => rows.map(row => row[c]).sort().join("\n");
   if (theirRest.length > 100) pair([...columns.keys()].filter(c => values(left, c) !== values(right, c)));
+  // Then the most similar one among the next 100.
   for (let alike = columns.length - 1; alike >= 0 && theirRest.length; alike--)
     ourRest = ourRest.filter(i => {
       const found = theirRest.slice(0, 100).findIndex(j => left[i].filter((cell, c) => cell === right[j][c]).length >= alike);
