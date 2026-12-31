@@ -1,6 +1,6 @@
 # Plan
 
-**Now:** the table maker: stage 22 is done, 22a is next. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
+**Now:** stage 22a, the comparison of the table maker with the reference implementation. The [API requests](api-requests.md) of the proofs of concept wait for a decision. The proposal [Enums for codes](#enums-for-codes) waits for a decision.
 
 When a stage starts, list its steps under it. When it ends, tick it and delete the steps.
 Each stage changes the spec first if needed, then the tests, then the code.
@@ -117,6 +117,14 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
 - [ ] **22a. Comparison with another tool.** In the test stand, live with one tool, chosen at the start of the stage, such as [Helios](https://github.com/HeliosSoftware/hfs) or the reference implementation in Docker.
   It also reads the [test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) that other implementations publish, and writes ours in the same format.
   Done when one command prints what passes in each, and every difference is settled.
+  The tool is the reference implementation, `sof-js`, in Docker. The steps:
+  - [x] The [README](../poc/table-maker/README.md#tests) describes the comparison.
+  - [x] `sof-js` runs as a command, pinned and hashed, and `poc/table-maker/tools.txt` has it.
+  - [x] `dotnet run poc/table-maker/tests/compare.cs` runs every test through both.
+  - [x] It reads the published test reports, and writes ours.
+  - [x] Every difference is settled.
+  - [x] It is in `tests/report.cs` and in CI.
+  - [ ] Two reviews in turn.
 - [ ] **22b. Page.** A page on the [website](#phase-9-website) to try a view on, with the result of the tool of 22a beside Ironfly's.
   Done when a browser shows both on its example, with every difference.
 

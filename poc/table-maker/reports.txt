@@ -1,0 +1,19 @@
+# The test reports that other implementations of SQL on FHIR publish, for `dotnet run poc/table-maker/tests/compare.cs`.
+# From https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json, on 2026-12-31.
+# The reference implementation is on that list too, but its report is gone. We run it ourselves.
+# An address with a commit stays the same. The others can change: then update the hash.
+#
+# implementation | SHA-256 | address
+aidbox    | 45c6bfa0a4576f618a9dab6b029c7c11f1b00755f47c71c00d2235ddafd25896 | https://storage.googleapis.com/aidbox-public/aidbox-sof-test-results.json
+pathling  | ab87a01d399dece63bcffb53244299e80c5677d45d85c9a5cbc56866de7a22b3 | https://pathling.csiro.au/test-reports/v9/sof-test-results.json
+google    | b6429a1ffd3ea3f1ccbe4082cf12561250c08505748c0635c2c15d1f4f8910c0 | https://raw.githubusercontent.com/google/fhir-data-pipes/ced4406e85cd1f6dd083e6ed3db8dbe08b864ef9/pipelines/common/src/test/resources/sql-on-fhir-v2-test-result.json
+hl7       | e95e86792b6ac744f900d1cea6be90415065116a88dc4511bb2bc83e7982bf3c | https://raw.githubusercontent.com/FHIR/sql-on-fhir.js/417b7b9d1d7522650b36ee9ee3fac445e14a7454/extra/hl7-fhir-core-test-results.json
+ncqa      | be24b2b0d0947c01a79beee7796519a5341f80009324934dfa558221b25c4ce1 | https://raw.githubusercontent.com/ncqa-org/fhir-analytics/fca5934a937ac399237391d28a2dfeac70be8565/test_results.json
+medplum   | 59fbdb4d78e0c8c019899dfe070e4439926492f703f93a04de48affe8a5f8f9e | https://raw.githubusercontent.com/medplum/medplum/1e8bab987091dd7c76d0b88d7478ec241ed302ea/packages/core/src/sql-on-fhir/test_report.json
+safhire   | dad4029c75a78810cf9a7a9fe755dd202eb0c342f6214b8bda741bfcd5566937 | https://raw.githubusercontent.com/kayyagari/safhire/0a25ec2220ea7676024252ba4114906c2e664620/test_report.json
+flatquack | c46dab53ca54f7c490cd6cec9381902b6ed0089ccc811d2999f53cf023517db6 | https://raw.githubusercontent.com/gotdan/flatquack/0d79d42cffda7d9b6da1cfb6e0e8a687c4283de2/flatquack_test_output.json
+fhir4ds   | dae6448573200368d5ec557b6d7ef8eb50d45905ad56c3fa2a5f2bd303ad0461 | https://raw.githubusercontent.com/fhir4ds/fhir4ds/1ba18bbb22d6891633dd656a7252b6e1b4262dfe/test_report.json
+sas       | d4a40b831b7c9b71ddbf7d44397b6aabe5607c7063408aeeb7572cdc57b0f4ec | https://raw.githubusercontent.com/sassoftware/sqlonfhir/e034fddfedb444f3b1e938c53b3ae07341214c29/test_report/test_report.json
+mssql     | 6ae17a7a0d4523b3181ff43d9a5c465366195587eac40d1571165cd1df393bca | https://aehrc.github.io/sof-mssql/main/test_report_2022-latest.json
+helios    | 1dd4c2eaad3bc3928707ea924b786e35170b3ac8142e414c6e42987c6ad9c3df | https://heliossoftware.github.io/hfs/test_report.json
+fhirviews | bd46d191db2e83d5d6591362c6b6a3865a02350292c8d38c56adf075b47a0cf5 | https://raw.githubusercontent.com/f-slg/fhirviews/42723568af8ea6d1eaf385c338354a3c1e3f922e/sof-test-results.json
