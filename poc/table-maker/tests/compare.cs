@@ -22,6 +22,7 @@ var settled = new HashSet<string>
     // The columns of nested selects come after those around them, and those of `unionAll` last:
     // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-ordering
     """basic.json: column ordering sof-js""",
+    """column order sof-js""",
     // The library that it uses for FHIRPath lacks these functions. The tests expect them:
     // https://github.com/FHIR/sql-on-fhir.js/blob/main/tests/fn_boundary.json
     """fn_boundary.json: decimal lowBoundary sof-js""",
@@ -80,13 +81,9 @@ var settled = new HashSet<string>
     """cases.txt: Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient) | Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}] sof-js""",
     // It is "invoked at the root of a FHIR Resource": https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getresourcekey--keytype
     """cases.txt: Patient k = name.getResourceKey() | Patient "name":[{"family":"A"}] sof-js""",
-    // The argument is a type of resource: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getreferencekeyresource-type-specifier--keytype
-    """cases.txt: Observation k = subject.getReferenceKey(Quantity) | Observation "subject":{"reference":"Patient/1"} sof-js""",
     // Not an integer or a date of R4: https://hl7.org/fhir/R4/datatypes.html#integer, https://hl7.org/fhir/R4/datatypes.html#date
     """cases.txt: Patient c = %c with "constant":[{"name":"c","valueInteger":2147483648}] | Patient sof-js""",
     """cases.txt: Patient id with "constant":[{"name":"c","valueDate":"yesterday"}] | Patient sof-js""",
-    // The specification lists `valueInteger64`, but R4 has no such type, and this is for R4: https://hl7.org/fhir/R4/datatypes.html
-    """cases.txt: Patient c = %c with "constant":[{"name":"c","valueInteger64":"5"}] | Patient sof-js""",
     // Nothing says which of the two counts, so we don't guess: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#using-constants
     """cases.txt: Patient id with "constant":[{"name":"c","valueCode":"a"},{"name":"c","valueCode":"b"}] | Patient sof-js""",
     // The name is taken: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#behaviour
@@ -95,7 +92,7 @@ var settled = new HashSet<string>
     """cases.txt: {"resource":"Pateint","select":[{"column":[{"name":"id","path":"id"}]}]} | Patient "id":"1" sof-js""",
     // All of these are elements of a view: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition-definitions.html#ViewDefinition.title
     """cases.txt: Patient id with "fhirVersion":["5.0.0","4.0"],"title":"Ids","_title":{"id":"a"},"status":"retired","profile":["http://example.org/x"] | Patient "id":"1" sof-js""",
-    // "Name is limited to letters, numbers, or underscores and cannot start with an underscore" (`sql-name`):
+    // A name has to match `^[A-Za-z][A-Za-z0-9_]*$` (`sql-name`):
     // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition-definitions.html#ViewDefinition.select.column.name
     """cases.txt: Patient id with "name":"first name" | Patient sof-js""",
     """cases.txt: Patient {"column":[{"name":"1st","path":"id"}]} | Patient sof-js""",
@@ -111,12 +108,20 @@ var settled = new HashSet<string>
     // The parts need the same columns, of the same types: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types, https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#unions
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"id","type":"string"}]},{"column":[{"name":"a","path":"id","type":"integer"}]}]} | Patient sof-js""",
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{}]} | Patient sof-js""",
-    // The specification is silent about a type or `collection` that only some parts have. We demand the same, as the values have to be.
+    // The values have to be of the same types. Nothing says what a type or `collection` that only some parts have means for that, so we demand it of all:
+    // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#unions
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"id","collection":true}]}]} | Patient sof-js""",
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]}]} | Patient sof-js""",
     """cases.txt: Patient {"unionAll":[{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]},{"column":[{"name":"a","path":"gender"}]}]} | Patient sof-js""",
     // It isn't a ViewDefinition: https://build.fhir.org/ig/HL7/sql-on-fhir/en/changes.html#existing-viewdefinitions
     """cases.txt: {"resourceType":"http://example.org/ViewDefinition","resource":"Patient","select":[{"column":[{"name":"id","path":"id"}]}]} | Patient sof-js""",
+    // Here the specification allows what it does, and Ironfly is stricter, as poc/table-maker/README.md says.
+    // Nothing found if the reference "is not of the expected type". We report a type that no reference can have:
+    // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getreferencekeyresource-type-specifier--keytype
+    """cases.txt: Observation k = subject.getReferenceKey(Quantity) | Observation "subject":{"reference":"Patient/1"} sof-js""",
+    // It lists `valueInteger64`. R4 has no such type, so we know no values of it:
+    // https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition-definitions.html#ViewDefinition.constant.value[x]
+    """cases.txt: Patient c = %c with "constant":[{"name":"c","valueInteger64":"5"}] | Patient sof-js""",
     // Not valid R4, so it isn't a resource: https://hl7.org/fhir/R4/patient.html
     """cases.txt: Patient id | Patient "active":"yes","nmae":"A" sof-js""",
 };
@@ -157,8 +162,7 @@ tests.AddRange(Cases());
 
 var findings = tests.Select(test => (File: $"{test.File}: {test.Title}", Found: new List<(string Key, string Text)>())).ToList();
 var failed = tools.ToDictionary(tool => tool.Name, _ => new HashSet<Test>());
-// Our cases whose rows are right, but with the columns in another order. That is settled for all of them:
-// https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-ordering
+// Our cases and examples whose rows are right, but with the columns in another order. One finding for each tool, as the reason is the same.
 // In SQL on FHIR's tests, only `expectColumns` says something about the order.
 var reordered = tools.ToDictionary(tool => tool.Name, _ => 0);
 foreach (var (tool, run) in tools)
@@ -174,7 +178,7 @@ foreach (var (tool, run) in tools)
             failed[tool].Add(test);
             findings[i].Found.Add(($"{findings[i].File} {tool}", why));
         }
-        else if (i >= official && test.Rows is [var row, ..] && !Names(row).SequenceEqual(Names(results[i].Rows![0]))) reordered[tool]++;
+        else if (i >= official && IsReordered(test.Rows, results[i].Rows)) reordered[tool]++;
     }
 }
 
@@ -227,24 +231,26 @@ using (var zip = ZipFile.OpenRead(examples))
         else
             foreach (var (tool, _) in tools.Skip(1))
                 if (Why(new("", "", "", [], expected, null), results[tool]) is { } why) found.Add(($"{name} {tool}", why));
+                else if (IsReordered(expected, results[tool].Rows)) reordered[tool]++;
         findings.Add((name, found));
     }
 }
+
+findings.Add(("column order", [.. reordered.Where(tool => tool.Value > 0).Select(tool => ($"column order {tool.Key}", $"another one in {tool.Value} results"))]));
 
 var exitCode = Check.Report(findings, settled, "tests");
 Console.WriteLine($"\n{"",-44}{string.Concat(tools.Select(t => $"{t.Name,10}"))}");
 Row($"{official} tests of SQL on FHIR passed", t => $"{official - failed[t].Count(test => tests.IndexOf(test) < official)}");
 Row($"{tests.Count - official} of our cases passed", t => $"{tests.Count - official - failed[t].Count(test => tests.IndexOf(test) >= official)}");
-Row("  of them with columns in another order", t => $"{reordered[t]}");
 Row($"{rowCount} rows of {resourceCount} official examples", t => $"{time[t].TotalSeconds:N2} s");
-await Published();
 WriteOurs();
+await Published();
 return exitCode;
 
 void Row(string name, Func<string, string> value) =>
     Console.WriteLine($"{name,-44}{string.Concat(tools.Select(t => $"{value(t.Name),10}"))}");
 
-// What other implementations say about the tests of SQL on FHIR. Nothing here depends on it, so it can't fail the comparison.
+// What other implementations say about the tests of SQL on FHIR. Nothing depends on it, so one that has changed, or can't be reached, fails nothing.
 async Task Published()
 {
     var ours = tests.Take(official).Select(test => (test.File, test.Title)).ToHashSet();
@@ -295,6 +301,8 @@ Result Ironfly(string view, string[] resources)
     using var process = Start("target/release/tabulate -i in.ndjson -o out.ndjson -v view.json", folder);
     var error = process.StandardError.ReadToEnd();
     process.WaitForExit();
+    // Any other code is a crash, not an error that a test can expect.
+    if (process.ExitCode is not (0 or 1 or 2)) throw new InvalidOperationException($"{view}\n{error}");
     return process.ExitCode == 0
         ? new([.. File.ReadLines(Path.Combine(folder, "out.ndjson")).Select(row => JsonDocument.Parse(row).RootElement)], null)
         : new(null, error.Trim());
@@ -308,9 +316,17 @@ Func<string, string[], Result> Tool(string command)
     var log = process.StandardError.ReadToEndAsync();
     return (view, resources) =>
     {
-        process.StandardInput.WriteLine($$"""{"view":{{view}},"resources":[{{string.Join(",", resources)}}]}""");
-        process.StandardInput.Flush();
-        if (process.StandardOutput.ReadLine() is not { } line) return new(null, $"it ended: {log.Result.Trim()}");
+        string? line = null;
+        try
+        {
+            process.StandardInput.WriteLine($$"""{"view":{{view}},"resources":[{{string.Join(",", resources)}}]}""");
+            process.StandardInput.Flush();
+            var reading = process.StandardOutput.ReadLineAsync();
+            if (reading.Wait(TimeSpan.FromMinutes(1))) line = reading.Result;
+            else process.Kill(entireProcessTree: true);
+        }
+        catch (IOException) { } // It has ended before.
+        if (line is null) throw new InvalidOperationException($"{command}\ngave no answer to {view}\n{log.Result}");
         var answer = JsonDocument.Parse(line).RootElement;
         return answer.TryGetProperty("rows", out var rows) ? new([.. rows.EnumerateArray()], null) : new(null, answer.GetProperty("error").GetString());
     };
@@ -410,6 +426,9 @@ static string Text(ZipArchiveEntry entry)
 
 // As written, so that `75.50` stays. A line break in a text is `\n`, so these are only between values.
 static string OneLine(JsonElement json) => json.GetRawText().ReplaceLineEndings(" ");
+
+static bool IsReordered(JsonElement[]? expected, JsonElement[]? got) =>
+    expected is [var a, ..] && got is [var b, ..] && !Names(a).SequenceEqual(Names(b));
 
 static IEnumerable<string> Names(JsonElement row) => row.EnumerateObject().Select(column => column.Name);
 

@@ -6,4 +6,5 @@ WORKDIR /sof-js
 # `package-lock.json` has the version and hash of each package.
 RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund
 COPY rows.js .
-ENTRYPOINT ["node", "/sof-js/rows.js"]
+# It ends after 10 minutes at the latest, as it would go on in a loop even without whoever asked. That needs `docker run --init`.
+ENTRYPOINT ["timeout", "600", "node", "/sof-js/rows.js"]

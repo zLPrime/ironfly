@@ -141,7 +141,7 @@ It also prints what the [published test reports](https://github.com/FHIR/sql-on-
 
 - **It checks little of a view:** not two columns of one name, `forEach` beside `repeat`, names, unknown elements such as `name.nmae`, or declared types. But it refuses elements that a view can have, such as `fhirVersion` and `profile`.
 - **It lacks `lowBoundary()` and `highBoundary()`,** in 8 of the 9 tests that it fails.
-- **Its columns are in another order** with several selects, the ninth test: `unionAll` and later selects come first.
+- **Its columns are in another order,** in the ninth test and 17 of our cases: those of a later select come before those of an earlier one, and nested ones before those around them.
 - **`forEachOrNull` that finds nothing** still looks into the selects inside, so a `forEach` there leaves no row at all.
 - **`getReferenceKey()` gives the last part of any text,** such as `#p1`, or `5` for `Patient?identifier=http://example.org/Patient/5`, and fails if there is only a `display`.
 - **A column can hold a whole HumanName,** without declaring it.
