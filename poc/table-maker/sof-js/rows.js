@@ -1,0 +1,27 @@
+// Answers each line of the input with a line:
+//
+//   {"view":{…},"resources":[{…}]}   ->   {"rows":[{"id":"23"}]} or {"error":"…"}
+
+import { createInterface } from 'node:readline'
+import { evaluate } from './src/index.js'
+
+// The library logs a few things, which would be between the answers.
+console.log = console.error
+
+for await (const line of createInterface({ input: process.stdin })) {
+  process.stdout.write(JSON.stringify(answer(line)) + '\n')
+}
+
+function answer(line) {
+  try {
+    const { view, resources } = JSON.parse(line)
+    // The library doesn't take Bundles apart. Its server does, one level deep: `flattenResources` in `src/server/operations.js`.
+    const parts = view.resource === 'Bundle' ? resources
+      : resources.flatMap(r => (r.resourceType === 'Bundle' ? (r.entry ?? []).map(e => e.resource).filter(Boolean) : r))
+    // `false`: with `true`, as in its own tests, each column needs a `type`.
+    return { rows: evaluate(view, parts, false) }
+  } catch (error) {
+    // Some of what it throws is only a text.
+    return { error: String(error?.message ?? error) }
+  }
+}

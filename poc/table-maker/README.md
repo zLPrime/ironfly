@@ -114,7 +114,44 @@ makes one table of all resources in a folder, or in one file. The table is CSV, 
 
 `dotnet run tests/sql-on-fhir.cs` downloads [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, and runs them with `poc/table-maker/tests/sql_on_fhir.rs`. All 144 are for R4 and have to pass. A column is compared by its name, and rows in any order, as they [aren't part](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#processing-algorithm) of the result.
 
-`cargo test` covers the rest offline. `poc/table-maker/tests/cases.txt` is a table of views, resources and rows:
+### Compared with the reference implementation
+
+```text
+sof-js | docker build … poc/table-maker/sof-js | docker run … ironfly-sof-js
+```
+
+`poc/table-maker/tools.txt` has a line for each tool to compare the table maker with: its name, what prepares it, and its command. The command answers each line with a line, so any tool needs only a small wrapper such as [rows.js](sof-js/rows.js):
+
+```text
+{"view":{…},"resources":[{…}]}   ->   {"rows":[{"id":"23"}]} or {"error":"…"}
+```
+
+`dotnet run poc/table-maker/tests/compare.cs` runs each. It needs Docker, and prints what passes, what differs and how long it took:
+
+- **SQL on FHIR's tests:** the result must be the expected rows, the expected columns if the test has them, or an error where it expects one.
+- **Our cases,** those of `cases.txt` below, except its CSV.
+- **The official examples:** three views, of patients, observations and questionnaires. All must give the same rows. This is also what is timed, without the start of the other tools.
+
+Rows count in any order, and numbers by their value, as JavaScript reads `75.50` as `75.5`.
+
+It also prints what the [published test reports](https://github.com/FHIR/sql-on-fhir.js/blob/main/test_report/public/implementations.json) of other implementations say about these tests, and writes ours in the same format to `target/table-maker/test_report.json`. We publish it nowhere.
+`poc/table-maker/reports.txt` pins each report. Four have no version in their address. If one changes, it isn't read until its hash is updated, and nothing fails.
+
+**The reference implementation** passes 135 of the 144 tests. Its odd ways, so that nobody has to read its source:
+
+- **It checks little of a view:** not two columns of one name, `forEach` beside `repeat`, names, unknown elements such as `name.nmae`, or declared types. But it refuses elements that a view can have, such as `fhirVersion` and `profile`.
+- **It lacks `lowBoundary()` and `highBoundary()`,** in 8 of the 9 tests that it fails.
+- **Its columns are in another order** with several selects, the ninth test: `unionAll` and later selects come first.
+- **`forEachOrNull` that finds nothing** still looks into the selects inside, so a `forEach` there leaves no row at all.
+- **`getReferenceKey()` gives the last part of any text,** such as `#p1`, or `5` for `Patient?identifier=http://example.org/Patient/5`, and fails if there is only a `display`.
+- **A column can hold a whole HumanName,** without declaring it.
+- **Decimals lose digits** beyond the 16 or so of JavaScript, and `75.50` becomes `75.5`.
+- **It doesn't take Bundles apart.** Only its server does, so `rows.js` does too.
+- **Its own test runner proves less than it seems:** it runs the tests that expect an error without their resources, and never checks `expectColumns`.
+
+### Offline
+
+`cargo test` covers the rest. `poc/table-maker/tests/cases.txt` is a table of views, resources and rows:
 
 ```text
 view   Patient id; {"forEach":"name","column":[{"name":"family","path":"family"}]}
