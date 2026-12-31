@@ -1,4 +1,5 @@
-// What `tests/validator.cs`, `tests/synthea.cs` and `tests/mutations.cs` share: running the HL7 validator.
+// What `tests/validator.cs`, `tests/synthea.cs`, `tests/mutations.cs`, `tests/terminology.cs` and
+// `poc/validator/tests/compare.cs` share: running the HL7 validator.
 // Java 17 or later runs it: the one whose path you pass, else one unpacked into target/validator/java,
 // else the one on your PATH.
 
@@ -42,7 +43,11 @@ static class Validator
 
     /// The errors in each of the files, or null if the validator can't run. Says why, and how far it is.
     /// With a terminology `server`, also its warnings that the server doesn't know a code system, as `UNKNOWN_CODESYSTEM`.
-    public static Dictionary<string, List<Issue>>? Run(string folder, List<string> files, string? java, string? server = null)
+    public static Dictionary<string, List<Issue>>? Run(string folder, List<string> files, string? java, string? server = null) =>
+        Run(folder, files, java, server, outcome => Errors(outcome, server));
+
+    /// What `convert` makes of the OperationOutcome of each file, which also has the warnings.
+    public static Dictionary<string, T>? Run<T>(string folder, List<string> files, string? java, string? server, Func<JsonElement, T> convert)
     {
         var jar = Path.GetFullPath(Path.Combine(Check.Tests, "../target/validator/validator_cli.jar"));
         if (!File.Exists(jar) || Convert.ToHexStringLower(SHA256.HashData(File.ReadAllBytes(jar))) != Sha256)
@@ -63,24 +68,48 @@ static class Validator
         }
 
         // In parts of up to 40 MB, because large files fill the memory.
-        var errors = new Dictionary<string, List<Issue>>();
+        var read = new Dictionary<string, T>();
         var size = 0L;
         var parts = files.GroupBy(file => (size += new FileInfo(Path.Combine(folder, file)).Length) / 40_000_000);
         foreach (var part in parts.Select(part => part.ToArray()))
         {
-            if (part.Length < files.Count) Console.Error.WriteLine($"{errors.Count} of {files.Count} files validated");
-            if (!Validate(java, jar, folder, part, errors, server)) return null;
+            if (part.Length < files.Count) Console.Error.WriteLine($"{read.Count} of {files.Count} files validated");
+            if (!Validate(java, jar, folder, part, read, server, convert)) return null;
         }
-        return errors;
+        return read;
     }
 
-    static bool Validate(string java, string jar, string folder, string[] files, Dictionary<string, List<Issue>> errors, string? server)
+    // Windows scans each file for viruses when it is opened, which is faster for several at once. The validator opens thousands, one by one.
+    static readonly ParallelOptions AtOnce = new() { MaxDegreeOfParallelism = 32 };
+    static Task? opening;
+
+    // Opens the packages that the validator loaded the last time, such as `hl7.fhir.r4.core#4.0.1`. Not all there are:
+    // after about 28,000 files, Windows can forget the first ones before the validator reads them.
+    static void OpenPackages(string loaded)
     {
-        // Numbered copies in a folder, to pass only that: a command can't hold thousands of names, and each start loads for about 10 s.
-        var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
-        for (var i = 0; i < files.Length; i++) File.Copy(Path.Combine(folder, files[i]), Path.Combine(copies, $"{i}.json"));
-        var output = Path.Combine(copies, "output.json");
-        var start = new ProcessStartInfo(java) { WorkingDirectory = copies, RedirectStandardOutput = true };
+        if (!OperatingSystem.IsWindows() || !File.Exists(loaded)) return;
+        var packages = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile), ".fhir", "packages");
+        foreach (var folder in File.ReadAllText(loaded).Split(", ").Select(name => Path.Combine(packages, name)).Where(Directory.Exists))
+            Parallel.ForEach(Directory.EnumerateFiles(folder, "*.json", SearchOption.AllDirectories), AtOnce, file =>
+            {
+                // The validator may be writing it.
+                try { File.OpenRead(file).Dispose(); }
+                catch (IOException) { }
+            });
+    }
+
+    /// Copies the files to `folder`, as `0.json`, `1.json` and so on, and opens each.
+    static void Copy(string[] files, string folder) =>
+        Parallel.For(0, files.Length, AtOnce, i =>
+        {
+            var copy = Path.Combine(folder, $"{i}.json");
+            File.Copy(files[i], copy);
+            File.OpenRead(copy).Dispose();
+        });
+
+    /// Runs the validator on the files in `folder`, and returns its log. It writes what it finds to `output`, or nothing if it fails.
+    static string Start(string java, string jar, string folder, string output, string? server)
+    {
         string[] options = [
             "-version", "4.0.1", "-output", output,
             // Without a server, it uses none. It fetches nothing the files refer to.
@@ -92,10 +121,34 @@ static class Validator
             // It keeps the server's answers there. Without a server, it would still use those of other runs.
             "-txCache", server is null ? "n/a" : Path.GetFullPath(Path.Combine(Check.Tests, "../target/terminology/validator")),
         ];
-        foreach (var arg in new[] { "-Xmx8g", "-jar", jar, "." }.Concat(options)) start.ArgumentList.Add(arg);
-        using var validator = Process.Start(start)!;
-        var log = validator.StandardOutput.ReadToEnd();
-        validator.WaitForExit();
+        var loaded = Path.Combine(Path.GetDirectoryName(jar)!, "packages.txt");
+        opening ??= Task.Run(() => OpenPackages(loaded));
+        // Offline, as it otherwise waits for packages2.fhir.org at each start. Without its FHIR packages, it doesn't get to `...go!`, and has to fetch them.
+        // A server needs the network anyway.
+        string[][] networks = server is null ? [["-no-http-access"], []] : [[]];
+        var log = "";
+        foreach (var network in networks)
+        {
+            var start = new ProcessStartInfo(java, ["-Xmx8g", "-jar", jar, ".", .. options, .. network])
+                { WorkingDirectory = folder, RedirectStandardOutput = true };
+            using var validator = Process.Start(start)!;
+            log = validator.StandardOutput.ReadToEnd();
+            validator.WaitForExit();
+            if (log.Contains("...go!")) break;
+        }
+        // Another suite may be writing it.
+        try { if (Regex.Match(log, @"Package Summary: \[(.+)\]") is { Success: true } summary) File.WriteAllText(loaded, summary.Groups[1].Value); }
+        catch (IOException) { }
+        return log;
+    }
+
+    static bool Validate<T>(string java, string jar, string folder, string[] files, Dictionary<string, T> read, string? server, Func<JsonElement, T> convert)
+    {
+        // Numbered copies in a folder, to pass only that: a command can't hold thousands of names, and each start loads for about 10 s.
+        var copies = Directory.CreateTempSubdirectory("ironfly-").FullName;
+        Copy([.. files.Select(file => Path.Combine(folder, file))], copies);
+        var output = Path.Combine(copies, "output.json");
+        var log = Start(java, jar, copies, output, server);
 
         // Nothing is written if the validator itself fails.
         if (!File.Exists(output))
@@ -112,17 +165,20 @@ static class Validator
         foreach (var outcome in outcomes)
         {
             var number = files.Length == 1 ? "0" : Path.GetFileNameWithoutExtension(Extension(outcome, "operationoutcome-file"));
-            errors[files[int.Parse(number)]] = [.. outcome.GetProperty("issue").EnumerateArray()
-                .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal"
-                    || server is not null && IsUnknownSystem(issue))
-                // Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
-                .Select(issue => new Issue(
-                    server is not null && IsUnknownSystem(issue) ? "UNKNOWN_CODESYSTEM" : Extension(issue, "operationoutcome-message-id").Split('#')[^1],
-                    issue.TryGetProperty("expression", out var at) ? at[0].GetString()! : "",
-                    issue.GetProperty("details").GetProperty("text").GetString()!))];
+            read[files[int.Parse(number)]] = convert(outcome);
         }
         return true;
     }
+
+    static List<Issue> Errors(JsonElement outcome, string? server) =>
+        [.. outcome.GetProperty("issue").EnumerateArray()
+            .Where(issue => issue.GetProperty("severity").GetString() is "error" or "fatal"
+                || server is not null && IsUnknownSystem(issue))
+            // Such as `ele-1`, from `http://hl7.org/fhir/StructureDefinition/Element#ele-1`.
+            .Select(issue => new Issue(
+                server is not null && IsUnknownSystem(issue) ? "UNKNOWN_CODESYSTEM" : Extension(issue, "operationoutcome-message-id").Split('#')[^1],
+                issue.TryGetProperty("expression", out var at) ? at[0].GetString()! : "",
+                issue.GetProperty("details").GetProperty("text").GetString()!))];
 
     // Only the first about each code system has an id.
     static bool IsUnknownSystem(JsonElement issue) =>

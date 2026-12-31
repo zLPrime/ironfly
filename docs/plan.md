@@ -197,7 +197,7 @@ It replaces them, so two things change:
 - [x] **31. Website.** `ironfly-web` with both pages, a bar to switch between them, and the addresses `/anonymizer` and `/validator`. It adds `axum`, `tokio`, `tower-http` and `reqwest`, only to this crate. It replaces the pages of phase 7 and their servers, and has their tests.
   `POST /api/hl7` forwards the text unchanged to the address that a setting gives for `hl7`, so a new tool needs no Rust code.
   - **HL7:** `POST :3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000`.
-    The options of `hl7.cs` only count in the address. After those 25 s, a warning says that issues may be missing. Without a limit, a Bundle of 5 MB can block it for minutes.
+    The options of `tests/run-validator.cs` only count in the address. After those 25 s, a warning says that issues may be missing. Without a limit, a Bundle of 5 MB can block it for minutes.
     It checks one resource at a time, also one whose visitor has left. Its container isn't reachable from outside, only from the other containers.
   - **Microsoft's:** `POST :8080/anonymize` with `{"rules":"…","input":"…"}`, both as text. An error has the status 422 and its messages as text.
   Done when it looks and behaves like the pages of phase 7, apart from the bar, and passes their tests for the protections.
@@ -209,22 +209,15 @@ It replaces them, so two things change:
 
 ## Phase 10: Faster HL7 tests
 
-`tests/validator.cs` took 7 minutes on Windows, and 36 s in CI. `tests/mutations.cs` took 6, and 73 s in CI. The HL7 validator doesn't need that time: it waits.
+- [x] **33. Faster HL7 tests.** `tests/run-validator.cs` starts the HL7 validator for every suite and for `poc/validator/tests/compare.cs`. It runs offline, except on a first run or with a terminology server. On Windows, its files are opened 32 at once; for the packages, that starts with the second run in a worktree.
+  Done when each suite with it reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows. When its files weren't opened for a day, `mutations.cs` may take 3.
+- [x] **34. No script of its own for the comparison.** `poc/validator/tests/compare.cs` starts the HL7 validator with `tests/run-validator.cs`, and keeps its warnings. `poc/validator/tools.txt` is only for other tools.
+  Done when `poc/validator/hl7.cs` is gone and `compare.cs` reports the same as before.
+- [ ] **35. HL7 validator with the fix for unknown types.** Waits for a release after 7.0.11: offline, 7.0.10 and 7.0.11 crash on a StructureDefinition whose `type` R4 doesn't have, such as `date.id` in `dataelements.json`. The fix is on their `master`: `checkTypeValue` in `InstanceValidator.java` no longer calls `additionalResourceNames.contains(v)`.
+  Update the address and hash in `tests/run-validator.cs` and `poc/web/hl7/Dockerfile`, and compare `dataelements.json` again with `compare.cs -- all`.
+  Done when every suite that starts the validator has no unsettled or stale differences, and `compare.cs -- all` leaves no example out.
 
-- **For the virus scanner:** it opens thousands of small files in `~/.fhir/packages` one by one. Windows takes 40 to 100 ms for each that it hasn't scanned for a while.
-- **For the network:** each start asks `packages2.fhir.org` for something, even without a terminology server.
-
-`poc/validator/hl7.cs` avoids both: it opens the files 32 at once, and forbids the network unless a package is missing. A start after a while then took 37 s. Without that, it was at its first step after 50 s.
-
-- [ ] **33. Faster HL7 tests.** `tests/run-validator.cs` does the same, and `hl7.cs` shares that code, so that no suite waits. `tests/terminology.cs` still needs the network.
-  Done when each suite with the HL7 validator reports the same as before, and `validator.cs` and `mutations.cs` take under 2 minutes each on Windows, also when its files weren't opened for a day.
-
-**Decided after that, by measuring again:** keeping the validator's results for files that didn't change, by the hash of the file, the jar and the options. Then `synthea.cs` takes its hour only once, as nothing it reads changes.
-
-**Not worth it:**
-
-- **Several validators at once:** 300 examples took 44 s with three, and 31 s with one. Each loads for 15 s.
-- **One server for all suites:** it saves about 15 s for each, and checks one file at a time.
+**Not worth a stage: keeping the validator's results** for files that didn't change. It would save about 2 minutes of `tests/report.cs`. `tests/synthea.cs` takes an hour, but only runs again when the jar or its checks change.
 
 ## Later
 

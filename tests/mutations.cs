@@ -54,8 +54,9 @@ if (!log.Contains(" passed, 0 failed"))
     return 1;
 }
 var cases = Check.Cases(folder);
+var validator = Task.Run(() => Validator.Run(folder, [.. cases.Select(c => c.File)], args.FirstOrDefault()));
 var firely = cases.ToDictionary(c => c.File, c => Firely.RoundTrip(File.ReadAllBytes(Path.Combine(folder, c.File))));
-if (Validator.Run(folder, [.. cases.Select(c => c.File)], args.FirstOrDefault()) is not { } errors) return 1;
+if (await validator is not { } errors) return 1;
 return Check.Report([.. cases.Select(c => (c.File, Findings(c.File, c.Expect)))], settled);
 
 List<(string Key, string Text)> Findings(string file, string expect)

@@ -13,8 +13,7 @@ This looks like something to clean up, but it stays. Two programs that need the 
 - **A bug caused by a workaround** is fixed in the workaround, and named in the request: it is the best reason for the feature.
 - **In a review,** a workaround is only a finding if its request is missing.
 - **Each has a README in its folder:** what it does and how it is tested. `docs/spec.md` and `docs/test-stand.md` are only about the library.
-- **What only a proof of concept needs stays in `poc/`.** `hl7.cs` runs the HL7 validator itself, because only it needs the warnings; `tests/run-validator.cs` stays as it is.
-  Outside `poc/`, only register it, such as in `Cargo.toml`, `report.cs` or CI.
+- **What only a proof of concept needs stays in `poc/`.** Outside `poc/`, only register it, such as in `Cargo.toml`, `report.cs` or CI.
 - **A gap in the main test stand is said out loud:** tell the user what it misses, with an example, and propose a change of its own. Never fix it as a side effect.
 
 [The plan](../docs/plan.md#phase-7-proofs-of-concept) has the goals and stages.
