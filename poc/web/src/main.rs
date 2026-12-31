@@ -7,7 +7,7 @@
 //!   It answers only as `127.0.0.1` or `localhost`. For any other name or address, it also needs `SITE`.
 //! - `SITE=https://ironfly.example.org`: its address where it is hosted. Then it answers only there,
 //!   and says not to enter real patient data.
-//! - `TOOLS="hl7=http://127.0.0.1:3000/validateResource microsoft=http://127.0.0.1:8081/anonymize"`: the services.
+//! - `TOOLS="hl7=http://127.0.0.1:3000/validateResource microsoft=http://127.0.0.1:8081/anonymize sof-js=http://127.0.0.1:8082"`: the services.
 //!   By default these, with the options for HL7 that `TOOLS` below has.
 //!   `POST /api/hl7` forwards the text to the address of `hl7`, and returns the answer.
 //! - `SECONDS=30`: how long a service may take.
@@ -28,6 +28,7 @@ use axum::{
     routing::{MethodRouter, get, post},
 };
 use ironfly_anonymizer::Rules;
+use ironfly_table_maker::View;
 use ironfly_validator::{Answers, outcome, validate};
 use reqwest::{Client, Url, redirect::Policy};
 use serde_json::Value;
@@ -47,7 +48,7 @@ const MAX_BYTES: usize = 50_000_000;
 
 /// HL7's has the options of `tests/run-validator.cs`, and gives up a large resource before we do, with the issues it has found.
 const TOOLS: &str = "hl7=http://127.0.0.1:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true\
-    &extension=http://example.org&validationTimeout=25000 microsoft=http://127.0.0.1:8081/anonymize";
+    &extension=http://example.org&validationTimeout=25000 microsoft=http://127.0.0.1:8081/anonymize sof-js=http://127.0.0.1:8082";
 
 struct Site {
     /// Its own addresses, such as `http://127.0.0.1:8080`.
@@ -146,6 +147,7 @@ fn routes(site: Arc<Site>) -> Router {
         .route("/", get(async || Redirect::to("/anonymizer")))
         .route("/anonymizer", page(include_str!("anonymizer.html")))
         .route("/validator", page(include_str!("validator.html")))
+        .route("/table-maker", page(include_str!("table-maker.html")))
         .route(
             "/site.css",
             file("text/css; charset=utf-8", include_str!("site.css")),
@@ -163,6 +165,10 @@ fn routes(site: Arc<Site>) -> Router {
             post(async |body: String| {
                 ironfly(move || Ok(outcome(&validate(&body, &Answers::default())))).await
             }),
+        )
+        .route(
+            "/api/tabulate",
+            post(async |body: String| ironfly(move || tabulate(&body)).await),
         )
         .route("/api/{tool}", post(forward))
         // Its own limit is lower, and doesn't look at the length that a request names.
@@ -236,14 +242,39 @@ async fn ironfly(job: impl FnOnce() -> Result<String, String> + Send + 'static) 
 /// What Ironfly makes of `{"rules":"…","input":"…"}`.
 fn anonymize(body: &str) -> Result<String, String> {
     let body: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
-    let text = |name: &str| {
-        body.get(name)
-            .and_then(Value::as_str)
-            .ok_or(format!("no {name}"))
-    };
-    let (rules, input) = (text("rules")?, text("input")?);
+    let (rules, input) = (text(&body, "rules")?, text(&body, "input")?);
     let today = UNIX_EPOCH.elapsed().unwrap_or_default().as_secs() / 86_400;
     Rules::new(rules)?.anonymize(input, today as i64)
+}
+
+/// The table that Ironfly makes of `{"view":"…","resources":["…"]}`, such as `{"columns":["value"],"rows":[{"value":75.50}]}`.
+fn tabulate(body: &str) -> Result<String, String> {
+    let body: Value = serde_json::from_str(body).map_err(|e| e.to_string())?;
+    let view = View::new(text(&body, "view")?).map_err(|e| format!("view: {e}"))?;
+    let resources = body.get("resources").and_then(Value::as_array);
+    let resources = resources.ok_or("no resources")?;
+    let (mut rows, mut errors) = (Vec::new(), Vec::new());
+    for (number, resource) in (1..).zip(resources) {
+        let resource = resource.as_str().ok_or("not a text".into());
+        match resource.and_then(|json| view.rows(json)) {
+            Ok(more) => rows.extend(more.ndjson().lines().map(String::from)),
+            Err(why) if resources.len() == 1 => errors.push(why),
+            Err(why) => errors.push(format!("resource {number}: {why}")),
+        }
+    }
+    if !errors.is_empty() {
+        return Err(errors.join("\n"));
+    }
+    let header = view.csv_header();
+    let columns: Vec<_> = header.trim_end().split(',').collect();
+    let columns = Value::from(columns);
+    let rows = rows.join(",");
+    Ok(format!(r#"{{"columns":{columns},"rows":[{rows}]}}"#))
+}
+
+fn text<'a>(body: &'a Value, name: &str) -> Result<&'a str, String> {
+    let text = body.get(name).and_then(Value::as_str);
+    text.ok_or(format!("no {name}"))
 }
 
 /// What the service of that name answers.

@@ -1,6 +1,6 @@
 name: Official examples
 # Runs every official R4 JSON example, Synthea's sample patients and HL7's test cases through Ironfly and Firely,
-# and compares the anonymizer with Microsoft's, the validator with HL7's and the table maker with SQL on FHIR's, and starts the website with the first two,
+# and compares the anonymizer with Microsoft's, the validator with HL7's and the table maker with SQL on FHIR's, and starts the website with all three,
 # and HL7's FHIRPath tests through ironfly-fhirpath, and SQL on FHIR's through the table maker, whenever the code or the checks change.
 on:
   push:
@@ -157,5 +157,8 @@ jobs:
           rules='{"rules":"{\"fhirPathRules\":[{\"path\":\"Patient.birthDate\",\"method\":\"redact\"}]}","input":"{\"resourceType\":\"Patient\",\"birthDate\":\"1974-12-25\"}"}'
           ask anonymize "$rules" | grep REDACTED
           ask microsoft "$rules" | grep REDACTED
+          table='{"view":"{\"resource\":\"Patient\",\"select\":[{\"column\":[{\"name\":\"born\",\"path\":\"birthDate\"}]}]}","resources":["{\"resourceType\":\"Patient\",\"birthDate\":\"1974-12-25\"}"]}'
+          ask tabulate "$table" | grep '"rows":\[{"born":"1974-12-25"}\]'
+          ask sof-js "$table" | grep '"rows":\[{"born":"1974-12-25"}\]'
       - if: failure()
         run: docker compose -f poc/web/compose.yml logs

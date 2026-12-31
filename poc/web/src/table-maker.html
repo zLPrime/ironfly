@@ -1,0 +1,221 @@
+<!DOCTYPE html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Ironfly table maker</title>
+<link rel="stylesheet" href="/site.css">
+<script src="/site.js"></script>
+<style>
+  #tables { flex: 1.4; gap: 12px; }
+  h2 { display: flex; gap: 8px; min-height: 28px; }
+  .summary { font-weight: normal; }
+  textarea, .table {
+    flex: 1; width: 100%; min-height: 0; margin: 0; overflow: auto; border: 1px solid gray;
+    background: none; color: inherit; font: 13px/1.45 ui-monospace, Consolas, monospace; white-space: pre;
+  }
+  textarea { padding: 8px; resize: none; }
+  .error { padding: 8px; color: var(--red); white-space: pre-wrap; overflow-wrap: anywhere; }
+  table { border-collapse: collapse; }
+  th, td { padding: 2px 12px 2px 8px; border-bottom: 1px solid light-dark(#ddd, #444); text-align: left; vertical-align: top; }
+  th { position: sticky; top: 0; background: Canvas; }
+  td:has(mark) { background: light-dark(#ffe2a8, #5c4310); }
+  mark { background: none; color: inherit; }
+
+  @media (max-width: 800px) {
+    body { height: auto; }
+    main { flex-direction: column; }
+    section { flex: none; }
+    textarea { flex: none; height: 40vh; }
+  }
+</style>
+
+<main>
+<section>
+  <h2>View</h2>
+<textarea id="view" aria-label="View" spellcheck="false">
+{
+  "resource": "Observation",
+  "where": [{ "path": "status = 'final'" }],
+  "select": [
+    {
+      "column": [
+        { "name": "id", "path": "getResourceKey()" },
+        { "name": "patient", "path": "subject.getReferenceKey(Patient)" }
+      ]
+    },
+    {
+      "forEach": "component",
+      "column": [
+        { "name": "part", "path": "code.text" },
+        { "name": "value", "path": "value.ofType(Quantity).value" }
+      ]
+    }
+  ]
+}
+</textarea>
+</section>
+<section>
+  <h2>Resources</h2>
+<textarea id="resources" aria-label="Resources" spellcheck="false">
+{
+  "resourceType": "Bundle",
+  "type": "collection",
+  "entry": [
+    {
+      "fullUrl": "urn:uuid:2f0c8a52-3c1e-4b7a-9d55-0e6f1a7b9c01",
+      "resource": { "resourceType": "Patient", "id": "23" }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "morning",
+        "status": "final",
+        "code": { "text": "Blood pressure" },
+        "subject": { "reference": "Patient/23" },
+        "component": [
+          { "code": { "text": "Systolic" }, "valueQuantity": { "value": 120.50 } },
+          { "code": { "text": "Diastolic" }, "valueQuantity": { "value": 80 } }
+        ]
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "noon",
+        "status": "cancelled",
+        "code": { "text": "Blood pressure" }
+      }
+    },
+    {
+      "resource": {
+        "resourceType": "Observation",
+        "id": "evening",
+        "status": "final",
+        "code": { "text": "Blood pressure" },
+        "subject": { "reference": "urn:uuid:2f0c8a52-3c1e-4b7a-9d55-0e6f1a7b9c01" },
+        "component": [
+          { "code": { "text": "Systolic" }, "valueQuantity": { "value": 117.25 } }
+        ]
+      }
+    }
+  ]
+}
+</textarea>
+</section>
+<section id="tables">
+  <section>
+    <h2>Ironfly <span id="ironfly-summary" class="summary" role="status"></span></h2>
+    <div id="ironfly" class="table" role="region" aria-label="Table of Ironfly" tabindex="0"></div>
+  </section>
+  <section>
+    <h2><span id="tool">sof-js</span> <span id="other-summary" class="summary" role="status"></span></h2>
+    <div id="other" class="table" role="region" aria-label="Table of sof-js" tabindex="0"></div>
+  </section>
+</section>
+</main>
+<!-- Shown at the top, but last here, so that the keyboard still starts with the tool. -->
+<nav><b>Ironfly</b> <a href="/anonymizer">Anonymizer</a> <a href="/validator">Validator</a> <a href="/table-maker" aria-current="page">Table maker</a> {warning}</nav>
+
+<script>
+let changes = 0; // An answer to an older text is dropped.
+let pause;
+
+// `{ rows, columns }`, or `{ error }`.
+async function run(tool) {
+  try {
+    const { text, error } = await ask(tool, JSON.stringify({ view: at("view").value, resources: split(at("resources").value) }));
+    if (text === undefined) return { error };
+    const table = parse(text);
+    if (table.error) return table;
+    // `sof-js` only has rows.
+    return { rows: table.rows, columns: table.columns ?? [...new Set(table.rows.flatMap(row => Object.keys(row)))] };
+  } catch (error) {
+    return { error: `No answer that can be read: ${error.message}` };
+  }
+}
+
+// One resource, or one on each line.
+function split(text) {
+  const lines = text.split("\n").filter(line => line.trim());
+  return lines.length > 1 && lines.every(line => line.trimStart().startsWith("{")) ? lines : [text];
+}
+
+// The same text for what counts as the same: numbers by their value, as `sof-js` has already read them.
+const plain = value => JSON.stringify(value, (key, value) => JSON.isRawJSON(value) ? { number: String(Number(value.rawJSON)) } : value);
+
+// Which cells differ: `marks[row][column]` for each table, and how many differences there are.
+function compare(ours, theirs, columns) {
+  const [left, right] = [ours, theirs].map(rows => rows.map(row => columns.map(name => plain(row[name]))));
+  // Rows count in any order, so first those that are the same.
+  const same = Map.groupBy(right.keys(), i => right[i].join("\n"));
+  const partners = left.map(row => same.get(row.join("\n"))?.pop());
+  const taken = new Set(partners);
+  let ourRest = [...left.keys()].filter(i => partners[i] === undefined);
+  const theirRest = [...right.keys()].filter(i => !taken.has(i));
+  // Then the most similar ones, among the next 100, as a table can have many thousands.
+  for (let alike = columns.length - 1; alike >= 0 && theirRest.length; alike--)
+    ourRest = ourRest.filter(i => {
+      const found = theirRest.slice(0, 100).findIndex(j => left[i].filter((cell, c) => cell === right[j][c]).length >= alike);
+      if (found >= 0) [partners[i]] = theirRest.splice(found, 1);
+      return found < 0;
+    });
+
+  const whole = columns.map(() => true);
+  const marks = { ours: left.map(() => whole), theirs: right.map(() => whole), count: ourRest.length + theirRest.length };
+  partners.forEach((j, i) => {
+    if (j === undefined) return;
+    marks.ours[i] = marks.theirs[j] = left[i].map((cell, c) => cell !== right[j][c]);
+    marks.count += marks.ours[i].filter(Boolean).length;
+  });
+  return marks;
+}
+
+function show(id, { rows, error }, columns, marks) {
+  at(id).classList.toggle("error", !rows);
+  if (!rows) return at(id).textContent = error;
+  const table = document.createElement("table");
+  const head = table.createTHead().insertRow();
+  for (const name of columns) {
+    const cell = head.appendChild(document.createElement("th"));
+    cell.scope = "col";
+    cell.textContent = name; // Never as HTML: it comes from the input.
+  }
+  const body = table.createTBody();
+  rows.forEach((row, i) => {
+    const line = body.insertRow();
+    columns.forEach((name, c) => {
+      const cell = line.insertCell();
+      const text = JSON.stringify(row[name]) ?? "";
+      if (marks?.[i][c]) cell.appendChild(document.createElement("mark")).textContent = text;
+      else cell.textContent = text;
+    });
+  });
+  at(id).replaceChildren(table);
+}
+
+const count = ({ rows }) => rows ? `${rows.length} ${rows.length === 1 ? "row" : "rows"}` : "";
+
+// Ironfly's table at each change, and the tool's once the typing pauses.
+async function changed() {
+  const change = ++changes;
+  clearTimeout(pause);
+  at("other-summary").textContent = "…";
+  const ours = await run("tabulate");
+  if (change !== changes) return;
+  show("ironfly", ours, ours.columns);
+  at("ironfly-summary").textContent = count(ours);
+  pause = setTimeout(async () => {
+    const theirs = await run(at("tool").textContent);
+    if (change !== changes) return;
+    const columns = [...new Set([...ours.columns ?? [], ...theirs.columns ?? []])];
+    const marks = ours.rows && theirs.rows && compare(ours.rows, theirs.rows, columns);
+    if (marks) show("ironfly", ours, columns, marks.ours);
+    show("other", theirs, columns, marks?.theirs);
+    at("other-summary").textContent = count(theirs) + (marks ? `, ${marks.count} differing` : "");
+  }, 400);
+}
+
+document.addEventListener("input", changed);
+changed();
+</script>
+</html>

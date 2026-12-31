@@ -120,10 +120,10 @@ By default it listens on `127.0.0.1`. It refuses requests from other sites, and 
 - [ ] **22b. Page.** A page on the [website](#phase-9-website) to try a view on, with the result of the tool of 22a beside Ironfly's.
   Done when a browser shows both on its example, with every difference.
   - [x] Describe the page in `poc/web/README.md`.
-  - [ ] Write the tests of `/table-maker` and `/api/tabulate`.
-  - [ ] Run `sof-js` as a service.
-  - [ ] Build the page.
-  - [ ] Add both to `compose.yml`, the default `TOOLS` and CI.
+  - [x] Write the tests of `/table-maker` and `/api/tabulate`.
+  - [x] Run `sof-js` as a service.
+  - [x] Build the page.
+  - [x] Add both to `compose.yml`, the default `TOOLS` and CI.
   - [ ] Check it in a browser: the example, light and dark, and an error in the view.
   - [ ] Two reviews.
 

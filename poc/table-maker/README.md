@@ -30,6 +30,8 @@ rows.ndjson()                           // {"id":"23","born":"1974-12-25","famil
 Both errors are text. The library has no files, network or processes: the command line only calls it.
 The paths are [FHIRPaths](../../docs/spec.md#fhirpath) of `ironfly-fhirpath`.
 
+To try a view, open the [website](../web/README.md): it shows the table beside that of the reference implementation.
+
 - **Columns** come in the order of the view: of each `select` its own, then those of the selects in it, then those of its `unionAll`.
 - **A Bundle** is only what holds the resources, so each `entry.resource` counts as if it were given alone, but [only one level deep](https://build.fhir.org/ig/HL7/sql-on-fhir/en/OperationDefinition-SQLRun.html): what is in a Bundle inside it gets no rows. For a view of `Bundle`, it is the resource.
 - **`contained` resources** get no rows of their own, as the [specification](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#contained-resources) says. A path can go into them.
@@ -120,7 +122,7 @@ makes one table of all resources in a folder, or in one file. The table is CSV, 
 sof-js | docker build … poc/table-maker/sof-js | docker run … ironfly-sof-js
 ```
 
-`poc/table-maker/tools.txt` has a line for each tool to compare the table maker with: its name, what prepares it, and its command. The command answers each line with a line, so any tool needs only a small wrapper such as [rows.js](sof-js/rows.js):
+`poc/table-maker/tools.txt` has a line for each tool to compare the table maker with: its name, what prepares it, and its command. The command answers each line with a line, so any tool needs only a small wrapper such as [rows.js](sof-js/rows.js). The website asks the same one, through [serve.js](sof-js/serve.js):
 
 ```text
 {"view":{…},"resources":[{…}]}   ->   {"rows":[{"id":"23"}]} or {"error":"…"}

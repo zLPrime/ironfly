@@ -437,6 +437,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "ironfly-anonymizer",
+ "ironfly-table-maker",
  "ironfly-validator",
  "reqwest",
  "serde_json",

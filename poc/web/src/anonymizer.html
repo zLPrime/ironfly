@@ -70,7 +70,7 @@
 </section>
 </main>
 <!-- Shown at the top, but last here, so that the keyboard still starts with the tool. -->
-<nav><b>Ironfly</b> <a href="/anonymizer" aria-current="page">Anonymizer</a> <a href="/validator">Validator</a> {warning}</nav>
+<nav><b>Ironfly</b> <a href="/anonymizer" aria-current="page">Anonymizer</a> <a href="/validator">Validator</a> <a href="/table-maker">Table maker</a> {warning}</nav>
 
 <script>
 let changes = 0; // An answer to an older text is dropped.
@@ -78,10 +78,7 @@ let pause;
 
 async function run(tool) {
   const { text, error } = await ask(tool, JSON.stringify({ rules: at("rules").value, input: at("input").value }));
-  if (text === undefined) return { error };
-  // JSON.parse alone would make 75.5 of 75.50.
-  const exact = (key, value, { source }) => typeof value === "number" ? JSON.rawJSON(source) : value;
-  return { json: JSON.parse(text, exact) };
+  return text === undefined ? { error } : { json: parse(text) };
 }
 
 // Each line, with where it is, such as `.name.0.family`. The properties are in the order of `like`.
