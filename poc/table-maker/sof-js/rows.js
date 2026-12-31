@@ -1,6 +1,8 @@
 // Answers each line of the input with a line:
 //
 //   {"view":{…},"resources":[{…}]}   ->   {"rows":[{"id":"23"}]} or {"error":"…"}
+//
+// The view and each resource can also be a text with its JSON, as the website sends them.
 
 import { createInterface } from 'node:readline'
 import { evaluate } from './src/index.js'
@@ -14,7 +16,8 @@ for await (const line of createInterface({ input: process.stdin })) {
 
 function answer(line) {
   try {
-    const { view, resources } = JSON.parse(line)
+    const request = JSON.parse(line)
+    const [view, ...resources] = [request.view, ...request.resources].map(json => (typeof json === 'string' ? JSON.parse(json) : json))
     // The library doesn't take Bundles apart. Its server does, one level deep: `flattenResources` in `src/server/operations.js`.
     const parts = view.resource === 'Bundle' ? resources
       : resources.flatMap(r => (r.resourceType === 'Bundle' ? (r.entry ?? []).map(e => e.resource).filter(Boolean) : r))
