@@ -4,13 +4,25 @@
 //
 // The view and each resource can also be a text with its JSON, as the website sends them.
 
-import { createInterface } from 'node:readline'
 import { evaluate } from './src/index.js'
 
 // The library logs a few things, which would be between the answers.
 console.log = console.error
 
-for await (const line of createInterface({ input: process.stdin })) {
+// Not `node:readline`: it also ends a line at U+2028, which JSON allows in a text.
+let start = []
+process.stdin.setEncoding('utf8')
+for await (const part of process.stdin) {
+  const [end, ...more] = part.split('\n')
+  start.push(end)
+  for (const next of more) {
+    write(start.join(''))
+    start = [next]
+  }
+}
+if (start.join('')) write(start.join(''))
+
+function write(line) {
   process.stdout.write(JSON.stringify(answer(line)) + '\n')
 }
 

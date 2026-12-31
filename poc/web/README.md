@@ -40,7 +40,7 @@ With a wrong `SITE`, the website doesn't start, and `docker compose -f poc/web/c
 
 - **HTTPS comes from a proxy** on the same computer, which forwards to `127.0.0.1:8080` and leaves `Host` as it is. With [Caddy](https://caddyserver.com): `caddy reverse-proxy --from ironfly.example.org --to 127.0.0.1:8080`.
 - **Anybody who reaches it can use it:** there are no accounts, and no limit for each visitor. If that is too open, the proxy must limit it.
-- **Memory:** at most 2 GB for HL7, and 1 GB each for Microsoft's and `sof-js`. If a resource is too large for one, its place shows the error, and it recovers. The website itself has no limit: a Bundle of tens of MB can take over 1 GB.
+- **Memory:** at most 2 GB for HL7, and 1 GB each for Microsoft's and `sof-js`. If a resource is too large for one, its place shows the error, and it recovers. The website itself has no limit: a Bundle of tens of MB can take over 1 GB, and so can a small view with several `forEach` beside each other, as each multiplies the rows.
 
 ## Settings
 
@@ -81,10 +81,10 @@ id    patient   value               id    patient   value
 ```
 
 - **Resources** are one resource, such as a Bundle, or one on each line (NDJSON). It is NDJSON if there are several lines and each starts with `{`.
-- **An error in one resource** is shown instead of the table, not beside the rows of the others. Of several resources, it names which: `resource 2: INVALID_TYPE Patient.active: …`.
+- **An error in one resource** is shown instead of the table, not beside the rows of the others. Of several resources, Ironfly names which: `resource 2: INVALID_TYPE Patient.active: …`.
 - **Values are JSON,** so that the text `"1"` and the number `1` look different.
-- **Columns are compared by name, and shown in Ironfly's order.** Rows count in any order, and numbers by their value: `sof-js` has `120.5` for `120.50`, as JavaScript does.
-- **Each difference is marked in both tables, and counted once:** a cell, or a row that only one table has. A row that isn't in the other table is compared with the most similar one there that is left.
+- **Columns are compared by name, and shown in Ironfly's order.** Rows count in any order, and numbers as JavaScript reads them: `sof-js` has `120.5` for `120.50`, and loses digits after about 16, which isn't marked.
+- **Each difference is marked in both tables, and counted once:** a cell, or a row that only one table has. A row that isn't in the other table is compared with the most similar one there that is left. With over 100 of them, it may be another similar one.
 
 ## Protections
 
@@ -100,4 +100,8 @@ The input may be real patient data.
 
 `cargo test -p ironfly-web` starts the website and talks to it as a browser would, or as another website would try to. It is offline: a made-up service answers instead of the other tools.
 
-CI also starts everything with `docker compose`, and asks each tool once.
+CI also starts everything with `docker compose`, and asks each tool once. Then it checks how the table maker's page compares two tables, with the Node.js of `sof-js`:
+
+```sh
+docker run --rm --volume ./poc/web:/web:ro --entrypoint node ironfly-sof-js /web/tests/table-maker.mjs
+```

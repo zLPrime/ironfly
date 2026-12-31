@@ -146,13 +146,23 @@ const plain = value => JSON.stringify(value, (key, value) => JSON.isRawJSON(valu
 // Which cells differ: `marks[row][column]` for each table, and how many differences there are.
 function compare(ours, theirs, columns) {
   const [left, right] = [ours, theirs].map(rows => rows.map(row => columns.map(name => plain(row[name]))));
-  // Rows count in any order, so first those that are the same.
-  const same = Map.groupBy(right.keys(), i => right[i].join("\n"));
-  const partners = left.map(row => same.get(row.join("\n"))?.pop());
-  const taken = new Set(partners);
-  let ourRest = [...left.keys()].filter(i => partners[i] === undefined);
-  const theirRest = [...right.keys()].filter(i => !taken.has(i));
-  // Then the most similar ones, among the next 100, as a table can have many thousands.
+  const partners = left.map(() => undefined);
+  let [ourRest, theirRest] = [[...left.keys()], [...right.keys()]];
+  // Finds a partner for each row that has one with the same cells, apart from these columns.
+  function pair(ignored) {
+    const key = row => row.map((cell, c) => ignored.includes(c) ? "" : cell).join("\n");
+    const same = Map.groupBy(theirRest, j => key(right[j]));
+    ourRest = ourRest.filter(i => (partners[i] = same.get(key(left[i]))?.pop()) === undefined);
+    const taken = new Set(partners);
+    theirRest = theirRest.filter(j => !taken.has(j));
+  }
+  // Rows count in any order, so first those that are the same, then those with one differing cell.
+  pair([]);
+  for (const c of columns.keys()) pair([c]);
+  // Then the most similar ones among the next 100, as a table can have many thousands.
+  // So if there are more, first those that only differ in columns whose values differ.
+  const values = (rows, c) => rows.map(row => row[c]).sort().join("\n");
+  if (theirRest.length > 100) pair([...columns.keys()].filter(c => values(left, c) !== values(right, c)));
   for (let alike = columns.length - 1; alike >= 0 && theirRest.length; alike--)
     ourRest = ourRest.filter(i => {
       const found = theirRest.slice(0, 100).findIndex(j => left[i].filter((cell, c) => cell === right[j][c]).length >= alike);

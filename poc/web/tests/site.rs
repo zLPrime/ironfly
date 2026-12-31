@@ -680,7 +680,7 @@ fn the_example_has_issues() {
     }
 }
 
-/// The table maker's example has a reference by `fullUrl`. `sof-js` doesn't find it, so the tables differ in one cell.
+/// The table maker's example has a reference by `fullUrl`, which `sof-js` doesn't find.
 #[test]
 fn the_example_has_rows() {
     let site = site("example", &[]);
