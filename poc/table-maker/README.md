@@ -64,7 +64,7 @@ And from `rows`, with the path:
 | `repeat` with `$this` | It would never end |
 | `getReferenceKey(Quantity)` | A Quantity isn't a resource. It is only found [when the path is used](../../docs/api-requests.md#check-the-arguments-of-a-function) |
 
-**A column without a `type`** takes any primitive value, so it can have `2` in one row and `true` in the next, as with `multipleBirth`. Declare the type to make that an error.
+**A column without a `type`** takes any primitive value, so it can have `2` in one row and `true` in the next, as with `multipleBirth`. The specification [forbids that](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types), but Ironfly doesn't notice it. Declare the type to make it an error, or use a column for each, such as `multipleBirth.ofType(integer)`.
 
 **With `"collection": true`, the value is always a list,** also `[]` and `["Peter"]`. The specification's [algorithm](https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#processing-algorithm) gives null and `"Peter"` there, but its tests want the list.
 
