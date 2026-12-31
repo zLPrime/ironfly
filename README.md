@@ -83,7 +83,7 @@ ironfly = { path = "../ironfly" }
 ironfly-typed = { path = "../ironfly/typed" } # Only for the typed classes
 ```
 
-`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin. [`examples/redact.rs`](examples/redact.rs) removes every name from a patient. `ironfly-fhirpath`, in `fhirpath/`, finds elements with [a FHIRPath](docs/spec.md#fhirpath), such as `name.given.first()`. `cargo run --release -p ironfly-web` starts a [website](poc/web/README.md) to try [the anonymizer](poc/anonymizer/README.md), which removes personal data by rules, and [the validator](poc/validator/README.md), which also checks R4's own rules, such as that a Period must not end before it starts.
+`cargo run --example parse -- patient.json` prints a file's tree or errors; without a path it reads stdin. [`examples/redact.rs`](examples/redact.rs) removes every name from a patient. `ironfly-fhirpath`, in `fhirpath/`, finds elements with [a FHIRPath](docs/spec.md#fhirpath), such as `name.given.first()`. `cargo run --release -p ironfly-web` starts a [website](poc/web/README.md) to try [the anonymizer](poc/anonymizer/README.md), which removes personal data by rules, and [the validator](poc/validator/README.md), which also checks R4's own rules, such as that a Period must not end before it starts. [The table maker](poc/table-maker/README.md) turns resources into a CSV file.
 
 ## Test
 

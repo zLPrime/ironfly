@@ -1,7 +1,7 @@
 name: Official examples
 # Runs every official R4 JSON example, Synthea's sample patients and HL7's test cases through Ironfly and Firely,
 # and compares the anonymizer with Microsoft's and the validator with HL7's, and starts the website with both,
-# and HL7's and SQL on FHIR's FHIRPath tests through ironfly-fhirpath, whenever the code or the checks change.
+# and HL7's FHIRPath tests through ironfly-fhirpath, and SQL on FHIR's through the table maker, whenever the code or the checks change.
 on:
   push:
     paths:

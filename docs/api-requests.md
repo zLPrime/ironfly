@@ -11,7 +11,7 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 |---|---|---|
 | [Remove a value, but not its metadata](#remove-a-value-but-not-its-metadata) | Anonymizer | Left out |
 | [Every element with its path](#every-element-with-its-path) | Anonymizer, validator | A walk of its own, and slower |
-| [Whether R4 has a type](#whether-r4-has-a-type) | Anonymizer | Reads a file that only this repository has |
+| [Whether R4 has a type](#whether-r4-has-a-type) | Anonymizer, table maker | Reads a file that only this repository has, or lists the primitive ones |
 | [A value from JSON text](#a-value-from-json-text) | Anonymizer | A conversion of its own, and a decimal needs quotes |
 | [An element's name in JSON](#an-elements-name-in-json) | Anonymizer | Compares name and type |
 | [Where an error is in the text](#where-an-error-is-in-the-text) | Validator | Reads the text again |
@@ -23,7 +23,10 @@ When one is accepted, it becomes a stage in the plan. When one is refused, [Deci
 | [What a type is based on](#what-a-type-is-based-on) | Validator | A list of names |
 | [The questions of a resource](#the-questions-of-a-resource) | Validator | Validates with answers it makes up |
 | [Find an item by what is in it](#find-an-item-by-what-is-in-it) | Validator | A filter of its own |
-| [Print an error](#print-an-error) | Anonymizer, validator | Each writes it itself |
+| [Print an error](#print-an-error) | Anonymizer, validator, table maker | Each writes it itself |
+| [What a reference leads to](#what-a-reference-leads-to) | Anonymizer, validator, table maker | Each splits it, or searches the Bundle itself |
+| [Read JSON that isn't a resource](#read-json-that-isnt-a-resource) | Anonymizer, table maker | Parses it as a resource, to find equal keys |
+| [The type of an item](#the-type-of-an-item) | Table maker | A copy of the function in `ironfly-fhirpath` |
 
 ## Remove a value, but not its metadata
 
@@ -153,6 +156,15 @@ fn is_type(name: &str) -> bool {
         }
     })
 }
+```
+
+The table maker needs to know which types are primitive, as a column can't hold a HumanName, and how JSON writes each. So it lists them, in [cell.rs](../poc/table-maker/src/cell.rs):
+
+```rust
+        Some(match type_name {
+            "boolean" => Kind::Boolean,
+            "integer" | "positiveInt" | "unsignedInt" => Kind::Integer,
+            "decimal" => Kind::Decimal,
 ```
 
 ## A value from JSON text
@@ -465,11 +477,102 @@ println!("{error}")   // INVALID_TYPE Patient.active: not a boolean
 
 **For** every program with a command line. `Category` can be printed, but `Error` can't, and isn't a `std::error::Error`, so `?` doesn't work in a `main` that returns `Box<dyn Error>`.
 
-**Without it,** the anonymizer, the validator and `examples/parse.rs` each write the same line. From [lib.rs](../poc/anonymizer/src/lib.rs):
+**Without it,** the anonymizer, the validator, the table maker and `examples/parse.rs` each write the same line. From [lib.rs](../poc/anonymizer/src/lib.rs):
 
 ```rust
 fn lines(errors: Vec<ironfly::Error>) -> String {
     let line = |e: &ironfly::Error| format!("{} {}: {}", e.category, e.path, e.message);
     errors.iter().map(line).collect::<Vec<_>>().join("\n")
+}
+```
+
+## What a reference leads to
+
+```rust
+reference.target()                    // Some(("Patient", "23")) for http://x.org/fhir/Patient/23/_history/2
+bundle.entry("urn:uuid:c757…")        // The resource with this fullUrl
+```
+
+**For** three programs: the anonymizer hashes only the id in a reference, the validator follows it to check its type, and the table maker joins tables by it.
+
+**Without it,** each has a part of the rules of [R4](https://hl7.org/fhir/R4/references.html#literal). The anonymizer and the table maker both split the text, and don't agree on `http://x.org/fhir/Patient/23/Observation/5`: the anonymizer hashes all of it, as `23` would stay readable, and the table maker takes `5`.
+
+From [keys.rs](../poc/table-maker/src/keys.rs):
+
+```rust
+fn split(text: &str) -> Option<(&str, &str)> {
+    let current = text.split("/_history/").next()?;
+    let (start, id) = current.rsplit_once('/')?;
+    let (base, name) = start.rsplit_once('/').unwrap_or(("", start));
+    let is_id = (1..=64).contains(&id.len())
+        && id
+            .chars()
+            .all(|c| c.is_ascii_alphanumeric() || c == '-' || c == '.');
+    let is_base = base.is_empty() || base.starts_with("http://") || base.starts_with("https://");
+    // `Patient?identifier=http://x.org/Patient/5` is a search.
+    let is_split = is_id && is_base && !text.contains(['?', '#']) && Resource::new(name).is_ok();
+    is_split.then_some((name, id))
+}
+```
+
+The validator and the table maker both list the entries of a Bundle by their `fullUrl`. From [keys.rs](../poc/table-maker/src/keys.rs):
+
+```rust
+fn entries(bundle: &Resource) -> Entries {
+    let entry = |entry: &Element| {
+        let url = entry.get("fullUrl")?.text()?.into();
+        let resource = entry.get("resource")?.resource()?;
+        let id = resource.get("id").and_then(Element::text);
+        let name = resource.resource_type().into();
+        Some((url, (name, id.map(String::from))))
+    };
+    bundle.all("entry").filter_map(entry).collect()
+}
+```
+
+## Read JSON that isn't a resource
+
+```rust
+ironfly::check_json(text)?   // Err: malformed, two equal keys, or nested too deep
+```
+
+**For** the settings of a program, such as a view or the anonymizer's rules. `serde_json` silently takes the last of two equal keys, which could be another rule than the person meant.
+A ViewDefinition is even a FHIR resource, but not one of R4. So the best would be `parse` with definitions that a program adds, in the format of `r4.txt`.
+
+**Without it,** both let `parse` read it as a resource and ignore that it isn't one. From [view.rs](../poc/table-maker/src/view.rs):
+
+```rust
+        let is_other = |c| matches!(c, Category::MissingResourceType | Category::UnknownResource);
+        if let Err(errors) = ironfly::parse(json)
+            && !errors.iter().any(|e| is_other(e.category))
+        {
+            return Err(lines(errors));
+        }
+```
+
+## The type of an item
+
+```rust
+item.type_name()   // HumanName, boolean, Patient
+```
+
+**For** programs that show or check what a path found: the table maker refuses a HumanName in a column, and text in one of integers.
+
+**Without it,** it has to list every kind of `Item`, though `ironfly-fhirpath` has this function inside. As `Item` may get new kinds, the last line is a guess. From [cell.rs](../poc/table-maker/src/cell.rs):
+
+```rust
+pub fn type_name<'i>(item: &'i Item) -> &'i str {
+    match item {
+        Item::Resource(resource) => resource.resource_type(),
+        Item::Element(element) => element.type_name(),
+        Item::Boolean(_) => "boolean",
+        Item::Integer(_) => "integer",
+        Item::String(_) => "string",
+        Item::Decimal(_) => "decimal",
+        Item::Date(_) => "date",
+        Item::DateTime(_) => "dateTime",
+        Item::Time(_) => "time",
+        _ => "unknown",
+    }
 }
 ```
