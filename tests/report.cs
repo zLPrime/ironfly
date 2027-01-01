@@ -20,6 +20,7 @@ using System.Text.RegularExpressions;
     ("dotnet run tests/examples.cs", []),
     ("dotnet run tests/fhirpath.cs", []),
     ("dotnet run tests/sql-on-fhir.cs", []),
+    ("dotnet run tests/lost-tests-cases.cs", []),
     ("dotnet run poc/anonymizer/tests/compare.cs", []),
     ("dotnet run poc/validator/tests/compare.cs", []),
     ("cargo bench --bench speed", []),

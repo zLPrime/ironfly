@@ -219,6 +219,13 @@ It replaces them, so two things change:
 
 **Not worth a stage: keeping the validator's results** for files that didn't change. It would save about 2 minutes of `tests/report.cs`. `tests/synthea.cs` takes an hour, but only runs again when the jar or its checks change.
 
+## Phase 11: Checks instead of rules
+
+- [ ] **36. Lost tests.** `tests/lost-tests.cs` lists the tests that each commit of a branch deletes, ignores or weakens, and both the commit and CI fail on them until a person agrees: [test-stand.md](test-stand.md#lost-tests).
+  GitLab's [playbook](https://handbook.gitlab.com/handbook/engineering/workflow/ai-assisted-development/) compares only the number of tests. In pull request 2 that number rose from 91 to 106 test functions, although `e6caf1a` in it lost three checks. `4bd8d7e` brought them back.
+  Done when `dotnet run tests/lost-tests.cs -- e6caf1a^ e6caf1a` lists the tests of all three, CI runs it on pull requests, and Claude Code asks the user before a commit that loses tests.
+  Left to a person: create the label, and make the check required on `main`. Until then, a red check doesn't stop a merge.
+
 ## Later
 
 Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
