@@ -1,0 +1,26 @@
+name: Lost tests
+# Fails if a commit of a pull request deletes, ignores or weakens a test: docs/test-stand.md.
+# A person who agrees adds the label `tests removed`. Then it still lists them, but passes.
+on:
+  pull_request:
+    types: [opened, synchronize, reopened, labeled, unlabeled]
+permissions:
+  contents: read
+jobs:
+  lost-tests:
+    runs-on: ubuntu-latest
+    steps:
+      # A pull request is checked out merged into its base, so its base is HEAD^.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+      - run: dotnet run tests/lost-tests-cases.cs
+      # The script of the base, so that a pull request can't change what judges it.
+      # Only the one that adds it has none there.
+      - run: |
+          git show HEAD^:tests/lost-tests.cs > "$RUNNER_TEMP/lost-tests.cs" || cp tests/lost-tests.cs "$RUNNER_TEMP/lost-tests.cs"
+          dotnet run "$RUNNER_TEMP/lost-tests.cs" -- HEAD^ HEAD
+        continue-on-error: ${{ contains(github.event.pull_request.labels.*.name, 'tests removed') }}
