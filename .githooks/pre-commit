@@ -1,19 +1,29 @@
 #!/bin/sh
 # Refuses a commit that loses tests until a person agrees: docs/test-stand.md.
-git diff --cached --quiet HEAD -- '*.rs' '*tests/*' 2>/dev/null && exit 0
-parents=HEAD
-git rev-parse -q --verify MERGE_HEAD >/dev/null && parents="HEAD MERGE_HEAD"
+# A first commit has nothing to lose.
+git rev-parse -q --verify HEAD >/dev/null || exit 0
+if git rev-parse -q --verify MERGE_HEAD >/dev/null; then
+    parents="HEAD MERGE_HEAD"
+else
+    parents=HEAD
+    git diff --cached --quiet HEAD -- '*.rs' '*tests/*' && exit 0
+fi
 # What is about to be committed, as a commit that no branch has.
 # shellcheck disable=SC2046,SC2086
 commit=$(git commit-tree "$(git write-tree)" $(printf -- '-p %s ' $parents) -m "This commit") || exit 1
 # shellcheck disable=SC2086
 lost=$(dotnet run "$(dirname "$0")/../tests/lost-tests.cs" -- $parents "$commit") && exit 0
 names=$(echo "$lost" | sed -n 's/^  \(.*\): .*/\1/p' | tr '\n' ' ' | sed 's/ $//')
-[ -n "$names" ] && [ "$TESTS_REMOVED" = "$names" ] && exit 0
+if [ -z "$names" ]; then
+    printf '%s\n\nThe check for lost tests failed, so nobody knows whether this commit loses any. See why above.\n' "$lost" >&2
+    exit 1
+fi
+[ "$TESTS_REMOVED" = "$names" ] && exit 0
 cat >&2 <<END
 $lost
 
 This commit loses tests, so a person has to agree. Bring them back, or if they should go, say why and run:
 TESTS_REMOVED="$names" git commit ...
+In PowerShell: \$env:TESTS_REMOVED="$names"; git commit ...
 END
 exit 1

@@ -81,6 +81,21 @@ Commit("a merge of a deletion main agreed to", null, true, git =>
     git.Do("checkout", "-q", "main");
     git.Do("merge", "-q", "--no-ff", "--no-commit", "side");
 });
+Commit("a merge that keeps only our side", null, false, git =>
+{
+    git.Do("checkout", "-q", "-b", "side");
+    git.Write("tests/t.rs", Two + OnlyB.Replace("b()", "c()"));
+    git.Commit();
+    git.Do("checkout", "-q", "main");
+    git.Do("merge", "-q", "--no-commit", "-s", "ours", "side");
+});
+Commit("the first commit of a branch", null, true, git => git.Do("checkout", "-q", "--orphan", "new"));
+// A shallow clone, where the check can't run.
+Commit("a check that fails", null, false, git =>
+{
+    git.Write("tests/t.rs", Two + "\n");
+    File.Copy(Path.Combine(git.Folder, ".git/refs/heads/main"), Path.Combine(git.Folder, ".git/shallow"));
+}, "The check for lost tests failed");
 
 // `.claude/ask-tests-removed.sh`, which makes Claude Code ask the user.
 Asks("TESTS_REMOVED=\\\"b\\\" git commit -m x", true);
@@ -89,7 +104,20 @@ Asks("git commit --no-verify -m x", true);
 Asks("git commit -nm x", true);
 Asks("git -c core.hooksPath=/dev/null commit -m x", true);
 Asks("gh pr edit 13 --add-label \\\"tests removed\\\"", true);
+Asks("git commit -m \\\"Fix a; drop b\\\" -n", true);
+Asks("git commit -m 'A & B' -an", true);
+Asks("git -C folder commit -n -m x", true);
+Asks("git config core.hooksPath other", true);
+Asks("git config --unset core.hooksPath", true);
+Asks("gh pr edit 13 --add-label tests\\\\ removed", true);
 Asks("git commit -m x", false);
+Asks("git commit -m \\\"Say -n in the docs\\\"", false);
+Asks("git commit -m x\\ngit log --oneline -n 3", false);
+Asks("git commit -qF - <<'E'\\nDon't stop\\nE\\nsed -n 1,5p f", false);
+Asks("grep commit -rn src", false);
+Asks("git log --grep commit -n 5", false);
+Asks("grep -rn TESTS_REMOVED docs", false);
+Asks("git config core.hooksPath", false);
 Asks("git commit -m x -n", true);
 Asks("git log -n 3", false);
 
@@ -140,7 +168,7 @@ void InRepository(string name, string[] lost, Action<Repository> fill)
     Delete(folder);
 }
 
-void Commit(string name, string? agreed, bool passes, Action<Repository> change)
+void Commit(string name, string? agreed, bool passes, Action<Repository> change, string says = "")
 {
     var folder = Directory.CreateTempSubdirectory("lost-tests-").FullName;
     var git = new Repository(folder);
@@ -152,7 +180,7 @@ void Commit(string name, string? agreed, bool passes, Action<Repository> change)
     git.Do("config", "core.hooksPath", Path.Combine(Check.Tests, "../.githooks").Replace('\\', '/'));
     Environment.SetEnvironmentVariable("TESTS_REMOVED", agreed);
     var (exitCode, output) = Run("git", folder, "-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-m", "x");
-    Expect(name, exitCode == 0 == passes, output);
+    Expect(name, exitCode == 0 == passes && output.Contains(says), output);
     Delete(folder);
 }
 
@@ -185,8 +213,9 @@ void Expect(string name, bool right, string output)
 
 static (int ExitCode, string Output) Run(string program, string folder, params string[] args)
 {
-    using var process = Process.Start(new ProcessStartInfo(program, args) { WorkingDirectory = folder, RedirectStandardOutput = true, StandardOutputEncoding = Encoding.UTF8 })!;
-    var output = process.StandardOutput.ReadToEnd().ReplaceLineEndings("\n");
+    using var process = Process.Start(new ProcessStartInfo(program, args) { WorkingDirectory = folder, RedirectStandardOutput = true, RedirectStandardError = true, StandardOutputEncoding = Encoding.UTF8 })!;
+    var errors = process.StandardError.ReadToEndAsync();
+    var output = (process.StandardOutput.ReadToEnd() + errors.Result).ReplaceLineEndings("\n");
     process.WaitForExit();
     return (process.ExitCode, output);
 }
