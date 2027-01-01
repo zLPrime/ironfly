@@ -64,6 +64,29 @@ dotnet run tests/terminology.cs  left out: it needs the network, so run it yours
 - **Findings** of a failed suite follow the summary. `target/report` keeps all that each printed.
 - **Speed:** do nothing else on the machine meanwhile, or its targets may be missed.
 
+## Lost tests
+
+`dotnet run tests/lost-tests.cs` lists the tests that a branch loses, commit by commit:
+
+```text
+e6caf1a Make the page one file, and compare in it
+  other_sites_are_refused: checks less
+  the_page_loads_nothing_from_elsewhere: gone
+```
+
+CI runs it on each pull request, and fails if it lists any. A person who agrees adds the label `tests removed`; an agent asks for it. The label counts for the whole pull request, also for what is pushed later.
+
+- **`gone`:** a `#[test]` with this name, a `cases.txt`, or a program in `tests/` isn't there anymore. A `#[test]` may move to another file, but not change its name. The others may do neither.
+- **`checks less`:** a test has fewer `assert…!`, lost its `#[should_panic]`, or is ignored or left out of some builds. Or a `cases.txt` has fewer cases that aren't `todo`. Tests with the same name count together.
+- **Each commit counts, not only the sum:** otherwise new tests hide lost ones, and a test written and deleted in the same pull request never shows. What a later commit brings back isn't lost.
+- **What it can't see:**
+  - An assertion or a case that now expects something else, a shorter list that a test loops over, or a `return` before the assertions.
+  - A check in a helper function or in a `.cs` program, or one after a raw string with a line that starts with `}`.
+  - A file that isn't built anymore, such as after `mod tests;` is deleted, or a job or step deleted from CI.
+- **What it can't stop:** CI takes the script from the base, but the workflow from the pull request. And an agent with a person's GitHub login can add the label.
+
+`dotnet run tests/lost-tests-cases.cs` checks the script itself.
+
 ## What to cover
 
 | Area | Cases |

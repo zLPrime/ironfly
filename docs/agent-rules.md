@@ -22,7 +22,7 @@ On 2026-12-28, four drafts with general rules for AI agents were merged into the
 | Rule | What went wrong |
 |---|---|
 | Take expected results from a specification or our documents, never from the code | The validator accepted `&nbsp;` in a narrative, and its test expected that. [R4 doesn't allow it](https://hl7.org/fhir/R4/narrative.html). `3386aa2` fixed both |
-| Ask before deleting a test or a check on input. Keep the old tests in a rewrite | `e6caf1a` rewrote the anonymizer's page and cut its tests from 7 to 2. After that, the page answered a GET from another site, waited for a body of any length, and let browsers keep patient data. `4bd8d7e` fixed it |
+| Ask before deleting a test or a check on input. Keep the old tests in a rewrite | `e6caf1a` rewrote the anonymizer's page and cut its tests from 7 to 2. After that, the page answered a GET from another site, waited for a body of any length, and let browsers keep patient data. `4bd8d7e` fixed it. Since stage 36, [CI checks it too](test-stand.md#lost-tests) |
 | Ask before changing the public API, even for a stage | `repeats`, `is_type_name`, `walk` and `remove_value` were added for the anonymizer. Each was removed within a day, the last two in `0d3e5ed`. The rule against it was only for proofs of concept |
 | Search for an existing type or function before writing one | The anonymizer copied each resource into a tree of its own, with its own JSON writer. `5a76f5b` replaced both with Ironfly's |
 | Report unrelated problems. A refactoring is a change of its own | `d9346ad` changed what the validator expects of a narrative, and on the way `tests/run-validator.cs`, which other suites share. `0235ef6` took that back |
