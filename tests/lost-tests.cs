@@ -7,8 +7,9 @@ using System.Diagnostics;
 using System.Text;
 using System.Text.RegularExpressions;
 
-var from = args.ElementAtOrDefault(0) ?? "origin/main";
-var head = args.ElementAtOrDefault(1) ?? "HEAD";
+// A merge that isn't committed yet has two bases.
+var from = args.Length > 1 ? args[..^1] : ["origin/main"];
+var head = args.Length > 1 ? args[^1] : "HEAD";
 // Of a file, by its hash: most stay the same from commit to commit.
 var files = new Dictionary<string, Dictionary<string, int>>();
 var trees = new Dictionary<string, Dictionary<string, int>>();
@@ -16,7 +17,7 @@ var trees = new Dictionary<string, Dictionary<string, int>>();
 Console.OutputEncoding = Encoding.UTF8;
 // Its oldest commits have no parents, so what they lose wouldn't show.
 if (Git("rev-parse", "--is-shallow-repository").Trim() == "true") throw new InvalidOperationException("needs the whole history");
-var commits = Git("rev-list", "--reverse", "--topo-order", "--parents", head, "^" + from).Split('\n', StringSplitOptions.RemoveEmptyEntries);
+var commits = Git(["rev-list", "--reverse", "--topo-order", "--parents", head, .. from.Select(commit => "^" + commit)]).Split('\n', StringSplitOptions.RemoveEmptyEntries);
 var end = Tests(Git("rev-parse", head).Trim());
 var total = 0;
 foreach (var line in commits)

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Refuses a commit that loses tests until a person agrees: docs/test-stand.md.
+git diff --cached --quiet HEAD -- '*.rs' '*tests/*' 2>/dev/null && exit 0
+parents=HEAD
+git rev-parse -q --verify MERGE_HEAD >/dev/null && parents="HEAD MERGE_HEAD"
+# What is about to be committed, as a commit that no branch has.
+# shellcheck disable=SC2046,SC2086
+commit=$(git commit-tree "$(git write-tree)" $(printf -- '-p %s ' $parents) -m "This commit") || exit 1
+# shellcheck disable=SC2086
+lost=$(dotnet run "$(dirname "$0")/../tests/lost-tests.cs" -- $parents "$commit") && exit 0
+names=$(echo "$lost" | sed -n 's/^  \(.*\): .*/\1/p' | tr '\n' ' ' | sed 's/ $//')
+[ -n "$names" ] && [ "$TESTS_REMOVED" = "$names" ] && exit 0
+cat >&2 <<END
+$lost
+
+This commit loses tests, so a person has to agree. Bring them back, or if they should go, say why and run:
+TESTS_REMOVED="$names" git commit ...
+END
+exit 1

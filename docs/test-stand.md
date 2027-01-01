@@ -74,7 +74,14 @@ e6caf1a Make the page one file, and compare in it
   the_page_loads_nothing_from_elsewhere: gone
 ```
 
-CI runs it on each pull request, and fails if it lists any. A person who agrees adds the label `tests removed`; an agent asks for it. The label counts for the whole pull request, also for what is pushed later.
+A person has to agree to each loss, twice:
+
+- **At the commit:** `.githooks/pre-commit` refuses it, and prints how to commit it anyway: `TESTS_REMOVED="other_sites_are_refused" git commit ...`, with the name of each lost test. When an agent runs that, or `--no-verify`, Claude Code asks the user first: `.claude/ask-tests-removed.sh`.
+- **In the pull request:** CI fails if it lists any, unless it has the label `tests removed`. The label counts for the whole pull request, also for what is pushed later. Claude Code asks before an agent adds it.
+
+Claude Code turns the hook on when a session starts. Without it: `git config core.hooksPath .githooks`.
+
+What counts:
 
 - **`gone`:** a `#[test]` with this name, a `cases.txt`, or a program in `tests/` isn't there anymore. A `#[test]` may move to another file, but not change its name. The others may do neither.
 - **`checks less`:** a test has fewer `assert…!`, lost its `#[should_panic]`, or is ignored or left out of some builds. Or a `cases.txt` has fewer cases that aren't `todo`. Tests with the same name count together.
@@ -83,9 +90,10 @@ CI runs it on each pull request, and fails if it lists any. A person who agrees 
   - An assertion or a case that now expects something else, a shorter list that a test loops over, or a `return` before the assertions.
   - A check in a helper function or in a `.cs` program, or one after a raw string with a line that starts with `}`.
   - A file that isn't built anymore, such as after `mod tests;` is deleted, or a job or step deleted from CI.
-- **What it can't stop:** CI takes the script from the base, but the workflow from the pull request. And an agent with a person's GitHub login can add the label.
+- **What it can't stop:** an agent that sets out to get around it, such as by changing the hook or the workflow, or by adding the label from a script. CI takes only `tests/lost-tests.cs` from the base.
+  Git doesn't run the hook for a rebase, a cherry-pick or a merge without conflicts, so only CI sees those.
 
-`dotnet run tests/lost-tests-cases.cs` checks the script itself.
+`dotnet run tests/lost-tests-cases.cs` checks the script, the hook and what Claude Code asks about.
 
 ## What to cover
 

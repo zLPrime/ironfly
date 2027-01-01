@@ -65,6 +65,34 @@ var rewrite = found.Split("\n\n").FirstOrDefault(part => part.StartsWith("e6caf1
 foreach (var test in new[] { "wrong_requests_are_refused: gone", "the_page_loads_nothing_from_elsewhere: gone", "other_sites_are_refused: checks less" })
     Expect($"e6caf1a, {test}", rewrite.Contains("  " + test), found);
 
+// `.githooks/pre-commit`, with what a person agreed to lose.
+Commit("a commit that loses nothing", null, true, git => git.Write("tests/t.rs", Two + OnlyB.Replace("b()", "c()")));
+Commit("a commit without tests", null, true, git => git.Write("src.txt", "x"));
+Commit("a commit that loses a test", null, false, git => git.Write("tests/t.rs", OnlyA));
+Commit("one that a person agreed to", "b", true, git => git.Write("tests/t.rs", OnlyA));
+Commit("a yes for another test", "a", false, git => git.Write("tests/t.rs", OnlyA));
+Commit("a yes for one of two", "b", false, git => File.Delete(Path.Combine(git.Folder, "tests/t.rs")));
+Commit("a yes for both", "a b", true, git => File.Delete(Path.Combine(git.Folder, "tests/t.rs")));
+Commit("a merge of a deletion main agreed to", null, true, git =>
+{
+    git.Do("checkout", "-q", "-b", "side");
+    git.Write("tests/t.rs", OnlyA);
+    git.Commit();
+    git.Do("checkout", "-q", "main");
+    git.Do("merge", "-q", "--no-ff", "--no-commit", "side");
+});
+
+// `.claude/ask-tests-removed.sh`, which makes Claude Code ask the user.
+Asks("TESTS_REMOVED=\\\"b\\\" git commit -m x", true);
+Asks("$env:TESTS_REMOVED='b'; git commit -m x", true);
+Asks("git commit --no-verify -m x", true);
+Asks("git commit -nm x", true);
+Asks("git -c core.hooksPath=/dev/null commit -m x", true);
+Asks("gh pr edit 13 --add-label \\\"tests removed\\\"", true);
+Asks("git commit -m x", false);
+Asks("git commit -m x -n", true);
+Asks("git log -n 3", false);
+
 Console.WriteLine($"\n{count} tests, {failed} failed");
 return failed > 0 ? 1 : 0;
 
@@ -109,6 +137,40 @@ void InRepository(string name, string[] lost, Action<Repository> fill)
     var (exitCode, output) = Run("dotnet", folder, "run", "--no-build", script, "--", "base", "HEAD");
     var lines = output.Split('\n').Where(line => line.StartsWith("  ")).Select(line => line.Trim()).ToList();
     Expect(name, lines.Order().SequenceEqual(lost.Order()) && exitCode == (lost.Length > 0 ? 1 : 0), output);
+    Delete(folder);
+}
+
+void Commit(string name, string? agreed, bool passes, Action<Repository> change)
+{
+    var folder = Directory.CreateTempSubdirectory("lost-tests-").FullName;
+    var git = new Repository(folder);
+    git.Do("init", "-q", "-b", "main");
+    git.Write("tests/t.rs", Two);
+    git.Commit();
+    change(git);
+    git.Do("add", "-A");
+    git.Do("config", "core.hooksPath", Path.Combine(Check.Tests, "../.githooks").Replace('\\', '/'));
+    Environment.SetEnvironmentVariable("TESTS_REMOVED", agreed);
+    var (exitCode, output) = Run("git", folder, "-c", "user.name=test", "-c", "user.email=test@example.org", "commit", "-m", "x");
+    Expect(name, exitCode == 0 == passes, output);
+    Delete(folder);
+}
+
+// `command` as it is in JSON.
+void Asks(string command, bool asks)
+{
+    var start = new ProcessStartInfo("git", ["-c", "alias.ask=!sh .claude/ask-tests-removed.sh", "ask"])
+    { WorkingDirectory = Path.GetDirectoryName(Check.Tests), RedirectStandardInput = true, RedirectStandardOutput = true };
+    using var process = Process.Start(start)!;
+    process.StandardInput.Write($$$"""{"tool_name":"Bash","tool_input":{"command":"{{{command}}}"}}""");
+    process.StandardInput.Close();
+    var output = process.StandardOutput.ReadToEnd();
+    process.WaitForExit();
+    Expect($"asks about {command}", process.ExitCode == 0 && output.Contains("\"permissionDecision\":\"ask\"") == asks, output);
+}
+
+static void Delete(string folder)
+{
     // Git's own files are read-only, which Windows doesn't delete.
     foreach (var file in Directory.EnumerateFiles(folder, "*", SearchOption.AllDirectories)) File.SetAttributes(file, FileAttributes.Normal);
     Directory.Delete(folder, true);
