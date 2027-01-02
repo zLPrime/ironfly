@@ -231,7 +231,7 @@ It replaces them, so two things change:
 
 ## Later
 
-Each is big enough to be a phase of its own, and is split into stages when it starts. In this order, because each needs the one before.
+Each is big enough to be a phase of its own, and is split into stages when it starts. The first three are in this order, because each needs the one before. The demo only needs [stage 23](#research-pipeline).
 
 1. **The rest of FHIRPath,** after [phase 8](#phase-8-fhirpath-for-the-table-maker).
    When it is there, the anonymizer uses it instead of its own `path.rs`, and for the cases of `generalize`, such as `$this>=0 and $this<20`.
@@ -239,6 +239,30 @@ Each is big enough to be a phase of its own, and is split into stages when it st
    Done when `path.rs` is gone or holds only that, and the comparison with Microsoft's tool gives the same results as before.
 2. **Profile validation.** Needs FHIRPath for invariants and terminology for bindings.
 3. **Patch.** FHIR's patch formats, for servers. Uses the edits of stage 16.
+4. **Demo in the browser.** One page that shows everything Ironfly does, as WebAssembly, so no data leaves the browser:
+
+   ```text
+   FHIR JSON -> validate -> anonymize -> flatten into tables -> SQLite -> query in SQL
+   ```
+
+   It is a page for the pipeline of stage 23. The [website](#phase-9-website) stays for comparing with other tools, which need a server.
+   - **First a trial,** as nothing was compiled to WebAssembly yet: its size, its speed, and input nested 100 levels deep.
+   - **SQLite** is its official WebAssembly build, a new dependency, served with the page. It turns `75.50` into `75.5` in a column of numbers, so the exact text needs a column of text.
+   - **Also on the page:** a FHIRPath and what it finds, an edit, and an `.ndjson` file with many resources.
+   - **Options, off by default:** the time and memory of each step, and a terminology server, which is the only thing that sends data out. Memory is what Ironfly and SQLite count, without the browser's own.
+   - **Predefined examples.** Each fills in everything: the input, the rules, the views and the query. Their data is made up, official or Synthea's, and comes with the page:
+
+     | Example | Shows |
+     |---|---|
+     | A patient with observations | The whole way. Two tables, joined in SQL after the anonymizer hashed their ids |
+     | A patient with several mistakes | All errors at once, each with its line. Nothing goes on to the next step |
+     | A Period that ends before it starts, a reference to a wrong type | What is valid JSON of R4, but breaks its rules |
+     | Names, addresses and dates in many places | Keep, redact, hash, and move dates |
+     | A questionnaire with nested answers | `repeat` and `forEach`: one row for each answer |
+     | A weight of `75.50` | A FHIRPath that finds it, an edit that keeps everything else as it was, and a wrong edit that changes nothing |
+     | Many patients, as `.ndjson` | Counts and averages in SQL, with time and memory |
+
+   Done when each example gives its expected result in a browser, and the page works without a network.
 
 ## Proposals
 
