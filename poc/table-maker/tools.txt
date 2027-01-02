@@ -1,0 +1,9 @@
+# Other software to compare the table maker with, in `dotnet run poc/table-maker/tests/compare.cs`.
+# The first command prepares it, such as by building it. The second answers each line of its input with a line:
+#
+#   {"view":{…},"resources":[{…}]}   ->   {"rows":[{"id":"23"}]} or {"error":"…"}
+#
+# Paths start at the repository's folder, and can't have spaces. poc/table-maker/README.md says more.
+#
+# tool | preparation | command
+sof-js | docker build --quiet --tag ironfly-sof-js poc/table-maker/sof-js | docker run --rm --interactive --init --network none ironfly-sof-js

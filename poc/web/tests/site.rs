@@ -1,5 +1,5 @@
 //! Starts the website and talks to it as a browser would, or as another site would try to.
-//! A made-up service stands for HL7's and Microsoft's.
+//! A made-up service stands for the other tools.
 
 #![allow(clippy::indexing_slicing, clippy::string_slice, clippy::unwrap_used)]
 
@@ -20,6 +20,8 @@ use std::{
 const RULES: &str = r#"{"fhirPathRules":[{"path":"Patient.name","method":"redact"}]}"#;
 const PATIENT: &str = r#"{"resourceType":"Patient","active":true,"name":[{"family":"A"}]}"#;
 const INVALID: &str = r#"{"resourceType":"Patient","active":1}"#;
+const VIEW: &str =
+    r#"{"resource":"Patient","select":[{"column":[{"name":"active","path":"active"}]}]}"#;
 
 struct Site {
     server: Child,
@@ -153,6 +155,18 @@ fn job(rules: &str, input: &str) -> String {
     json!({"rules": rules, "input": input}).to_string()
 }
 
+fn table(view: &str, resources: &[&str]) -> String {
+    json!({"view": view, "resources": resources}).to_string()
+}
+
+/// The text that a page starts with in the field of that name.
+fn example<'a>(html: &'a str, id: &str) -> &'a str {
+    let field = format!(r#"<textarea id="{id}""#);
+    let (_, rest) = html.split_once(&field).unwrap();
+    let (_, rest) = rest.split_once(">\n").unwrap();
+    rest.split_once("</textarea>").unwrap().0
+}
+
 /// What the service got: `POST /echo?a=b`, then the body. Or that the website has left: ``.
 type Requests = Receiver<(String, String)>;
 
@@ -226,16 +240,20 @@ fn next(requests: &Requests) -> (String, String) {
 }
 
 #[test]
-fn both_pages_load_nothing_from_elsewhere() {
+fn the_pages_load_nothing_from_elsewhere() {
     let site = site("pages", &[]);
     let (status, head, _) = site.get("/");
     assert!((300..400).contains(&status) && head.contains("location: /anonymizer\r\n"));
-    for (name, tool) in [("anonymizer", "microsoft"), ("validator", "hl7")] {
+    for (name, tool) in [
+        ("anonymizer", "microsoft"),
+        ("validator", "hl7"),
+        ("table-maker", "sof-js"),
+    ] {
         let (status, head, html) = site.get(&format!("/{name}"));
         assert_eq!(status, 200);
         assert!(head.contains("content-type: text/html; charset=utf-8\r\n"));
         assert!(html.contains(&format!(r#"<span id="tool">{tool}</span>"#)));
-        for other in ["anonymizer", "validator"] {
+        for other in ["anonymizer", "validator", "table-maker"] {
             let current = html.contains(&format!(r#"<a href="/{other}" aria-current="page">"#));
             assert_eq!(current, other == name);
             assert!(html.contains(&format!(r#"<a href="/{other}""#)));
@@ -286,6 +304,47 @@ fn ironfly_runs() {
         let expected = outcome(&validate(input, &Answers::default()));
         assert_eq!(site.ask("validate", input), (200, expected), "{input}");
     }
+    let observation = r#"{"resourceType":"Observation","status":"final","code":{"text":"x"},"valueQuantity":{"value":75.50}}"#;
+    let value = r#"{"resource":"Observation","select":[{"column":[{"name":"b","path":"value.value"},{"name":"a","path":"id"}]}]}"#;
+    for (view, resources, expected) in [
+        // The columns in the order of the view, and numbers as written.
+        (
+            value,
+            &[observation, PATIENT, observation][..],
+            r#"{"columns":["b","a"],"rows":[{"b":75.50,"a":null},{"b":75.50,"a":null}]}"#,
+        ),
+        // The columns also without a row.
+        (VIEW, &[observation], r#"{"columns":["active"],"rows":[]}"#),
+    ] {
+        let answer = site.ask("tabulate", &table(view, resources));
+        assert_eq!(answer, (200, expected.into()));
+    }
+    for (body, expected) in [
+        (table("{}", &[PATIENT]), "view: "),
+        (table(VIEW, &[INVALID]), "INVALID_TYPE Patient.active: "),
+        (table(VIEW, &[""]), "MALFORMED_JSON: "),
+        (
+            table(VIEW, &[PATIENT, INVALID]),
+            "resource 2: INVALID_TYPE Patient.active: ",
+        ),
+        ("{}".into(), "no view"),
+        (json!({"view": VIEW}).to_string(), "no resources"),
+        (
+            json!({"view": VIEW, "resources": PATIENT}).to_string(),
+            "no resources",
+        ),
+        (
+            json!({"view": VIEW, "resources": [PATIENT, 1]}).to_string(),
+            "resource 2: not a text",
+        ),
+    ] {
+        let (status, answer) = site.ask("tabulate", &body);
+        assert!(status == 422 && answer.starts_with(expected), "{answer}");
+    }
+    // Every resource with an error.
+    let (_, answer) = site.ask("tabulate", &table(VIEW, &[INVALID, PATIENT, INVALID]));
+    let places: Vec<_> = answer.lines().map(|line| &line[..11]).collect();
+    assert_eq!(places, ["resource 1:", "resource 3:"]);
     assert!(site.leaves_nothing());
 }
 
@@ -383,6 +442,8 @@ fn a_large_input_is_accepted() {
     assert_eq!(site.ask("validate", &input(3_000_000)), (200, expected));
     let body = job(RULES, &input(3_000_000));
     assert_eq!(site.ask("anonymize", &body).0, 200);
+    let body = table(VIEW, &[&input(3_000_000)]);
+    assert_eq!(site.ask("tabulate", &body).0, 200);
     assert_eq!(site.ask("other", &input(50_000_000)).0, 200);
     assert_eq!(next(&requests).1.len(), 50_000_000);
 }
@@ -438,12 +499,20 @@ fn other_sites_are_refused() {
             403,
         ),
     ] {
-        for path in ["/anonymizer", "/validator", "/site.css", "/site.js"] {
+        for path in [
+            "/anonymizer",
+            "/validator",
+            "/table-maker",
+            "/site.css",
+            "/site.js",
+        ] {
             let request = format!("GET {path} HTTP/1.1\r\n{headers}Connection: close\r\n\r\n");
             assert_eq!(site.send(&request).0, status, "{path} {headers}");
         }
     }
-    let body = job(RULES, PATIENT);
+    // Each takes only what it needs of it.
+    let body = json!({"rules": RULES, "input": PATIENT, "view": VIEW, "resources": [PATIENT]});
+    let body = body.to_string();
     let length = body.len();
     for (origin, status) in [
         (format!("Origin: http://{host}\r\n"), 200),
@@ -458,7 +527,7 @@ fn other_sites_are_refused() {
             403,
         ),
     ] {
-        for name in ["anonymize", "validate", "other"] {
+        for name in ["anonymize", "validate", "tabulate", "other"] {
             let request = format!(
                 "POST /api/{name} HTTP/1.1\r\nHost: {host}\r\n{origin}Connection: close\r\nContent-Length: {length}\r\n\r\n{body}"
             );
@@ -486,7 +555,7 @@ fn a_hosted_site_has_its_own_name_and_a_warning() {
         ("example.org", 403),
         (&local, 403),
     ] {
-        for path in ["/anonymizer", "/validator"] {
+        for path in ["/anonymizer", "/validator", "/table-maker"] {
             let (got, _, html) = site.send(&format!(
                 "GET {path} HTTP/1.1\r\nHost: {host}\r\nConnection: close\r\n\r\n"
             ));
@@ -597,10 +666,7 @@ fn only_this_computer_reaches_it_by_default() {
 /// The validator's example shows an issue of each kind.
 #[test]
 fn the_example_has_issues() {
-    let html = include_str!("../src/validator.html");
-    let (_, rest) = html.split_once("<textarea").unwrap();
-    let (_, rest) = rest.split_once(">\n").unwrap();
-    let (example, _) = rest.split_once("</textarea>").unwrap();
+    let example = example(include_str!("../src/validator.html"), "input");
     let issues = validate(example, &Answers::default());
     for (id, path) in [
         ("INVALID_CODE", "Observation.status"),
@@ -611,4 +677,19 @@ fn the_example_has_issues() {
     ] {
         assert!(issues.iter().any(|i| i.id == id && i.path == path), "{id}");
     }
+}
+
+/// The table maker's example has a reference by `fullUrl`, which `sof-js` doesn't find.
+#[test]
+fn the_example_has_rows() {
+    let site = site("example", &[]);
+    let html = include_str!("../src/table-maker.html");
+    let body = table(example(html, "view"), &[example(html, "resources")]);
+    let expected = concat!(
+        r#"{"columns":["id","patient","part","value"],"rows":["#,
+        r#"{"id":"morning","patient":"23","part":"Systolic","value":120.50},"#,
+        r#"{"id":"morning","patient":"23","part":"Diastolic","value":80},"#,
+        r#"{"id":"evening","patient":"23","part":"Systolic","value":117.25}]}"#
+    );
+    assert_eq!(site.ask("tabulate", &body), (200, expected.into()));
 }

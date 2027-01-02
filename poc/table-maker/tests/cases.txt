@@ -1,0 +1,641 @@
+# The rows that a view makes of a resource. An empty line ends a case, and the next one starts with the same view.
+#
+#   view    The resource type, then the selects: a column as `name = path`, or only its path, or the JSON of a select
+#   with    More of the view, as JSON
+#   json    The whole view, as JSON
+#   in      The resource, `Patient` without this line
+#   row     The rows, as NDJSON, so also the order of the columns. Or `none`
+#   csv     The whole table, as CSV
+#   error   What is wrong with the view or the resource
+#
+# SQL on FHIR's own tests have the usual uses, so here is what they leave out.
+# Expected results come from the specification, or from poc/table-maker/README.md where that is silent:
+# https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html
+
+# The example of the README.
+json {"resource":"Patient","where":[{"path":"active"}],"select":[{"column":[{"name":"id","path":"getResourceKey()"},{"name":"born","path":"birthDate","type":"date"}]},{"forEach":"name","column":[{"name":"family","path":"family"}]}]}
+in   Patient "id":"23","active":true,"birthDate":"1974-12-25","name":[{"family":"Chalmers"},{"family":"Windsor"}]
+row  {"id":"23","born":"1974-12-25","family":"Chalmers"}
+row  {"id":"23","born":"1974-12-25","family":"Windsor"}
+
+csv  id,born,family
+csv  23,1974-12-25,Chalmers
+csv  23,1974-12-25,Windsor
+
+in   Patient "id":"23","active":false,"name":[{"family":"Chalmers"}]
+none
+
+in   Observation "id":"23"
+none
+
+# ---- Values
+
+# A decimal keeps its digits.
+view Observation v = value.value
+in   Observation "valueQuantity":{"value":75.50}
+row  {"v":75.50}
+
+in   Observation "valueQuantity":{"value":1.0E+2}
+row  {"v":1.0E+2}
+
+csv  v
+csv  1.0E+2
+
+view Observation v = value.ofType(Quantity).value * 2; w = 1 / 3
+in   Observation "valueQuantity":{"value":12345678901234567890.123456789}
+row  {"v":24691357802469135780.246913578,"w":0.3333333333333333333333333333}
+
+view Patient a = active; n = multipleBirth.ofType(integer); c = 1; b = true
+in   Patient "active":false,"multipleBirthInteger":-2
+row  {"a":false,"n":-2,"c":1,"b":true}
+
+csv  a,n,c,b
+csv  false,-2,1,true
+
+# Quotes, line breaks and other scripts.
+view Patient t = name.text; end = 'x'
+in   Patient "name":[{"text":"Smith, \"Bob\"\n\u00e9 \\ 名"}]
+row  {"t":"Smith, \"Bob\"\né \\ 名","end":"x"}
+
+csv  t,end
+csv  "Smith, ""Bob""
+csv  é \ 名",x
+
+in   Patient "name":[{"text":"a\rb"}]
+row  {"t":"a\rb","end":"x"}
+
+# Nothing isn't the same as an empty text.
+view Patient a = name.text; b = ''; c = active
+in   Patient
+row  {"a":null,"b":"","c":null}
+
+csv  a,b,c
+csv  ,"",
+
+# The only column: many programs skip an empty line.
+view Patient born = birthDate
+csv  born
+csv  ""
+
+# A value that is only an extension: it has no text.
+view Patient born = birthDate
+in   Patient "_birthDate":{"extension":[{"url":"http://example.org/x","valueCode":"unknown"}]}
+row  {"born":null}
+
+# As precise as in the resource.
+in   Patient "birthDate":"1974-12"
+row  {"born":"1974-12"}
+
+# ---- Collections
+
+view Patient {"column":[{"name":"g","path":"name.given","collection":true}]}
+in   Patient "name":[{"given":["Peter","James"]}]
+row  {"g":["Peter","James"]}
+
+csv  g
+csv  "[""Peter"",""James""]"
+
+in   Patient "name":[{"given":["Peter"]}]
+row  {"g":["Peter"]}
+
+in   Patient
+row  {"g":[]}
+
+# The second has no text, but it still is one.
+in   Patient "name":[{"given":["Peter",null],"_given":[null,{"id":"a"}]}]
+row  {"g":["Peter",null]}
+
+view Patient {"column":[{"name":"g","path":"name.given"}]}
+in   Patient "name":[{"given":["Peter","James"]}]
+error name.given: 2 values, but g isn't a collection
+
+view Patient {"column":[{"name":"g","path":"name.given","collection":false}]}
+in   Patient "name":[{"given":["Peter","James"]}]
+error name.given: 2 values, but g isn't a collection
+
+# ---- Types
+
+view Patient n = name
+in   Patient "name":[{"family":"A"}]
+error name: finds a value of type HumanName, which isn't primitive
+
+view Patient c = contact
+in   Patient "contact":[{"gender":"male"}]
+error contact: finds a value of type BackboneElement, which isn't primitive
+
+view Patient c = contained
+in   Patient "contained":[{"resourceType":"Patient","id":"a"}]
+error contained: finds a value of type Patient, which isn't primitive
+
+view Patient {"column":[{"name":"v","path":"gender","type":"integer"}]}
+in   Patient "gender":"male"
+error gender: finds a value of type code, but v has the type integer
+
+view Patient {"column":[{"name":"v","path":"multipleBirth","type":"boolean"}]}
+in   Patient "multipleBirthBoolean":true
+row  {"v":true}
+
+in   Patient "multipleBirthInteger":2
+error multipleBirth: finds a value of type integer, but v has the type boolean
+
+# How JSON writes it is all that counts.
+view Patient {"column":[{"name":"v","path":"multipleBirth","type":"decimal"},{"name":"w","path":"birthDate","type":"dateTime"},{"name":"x","path":"gender","type":"http://hl7.org/fhir/StructureDefinition/string"}]}
+in   Patient "multipleBirthInteger":2,"birthDate":"1974","gender":"male"
+row  {"v":2,"w":"1974","x":"male"}
+
+view Observation {"column":[{"name":"v","path":"value.value","type":"integer"}]}
+in   Observation "valueQuantity":{"value":2.0}
+error value.value: finds a value of type decimal, but v has the type integer
+
+view Patient {"column":[{"name":"v","path":"id","type":"HumanName"}]}
+error select[0].column[0].type: HumanName isn't a primitive type of R4
+
+view Patient {"column":[{"name":"v","path":"id","type":"strin"}]}
+error select[0].column[0].type: strin isn't a primitive type of R4
+
+# All values of a column have one type: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#column-types
+view Patient birth = multipleBirth
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","multipleBirthInteger":2}},{"resource":{"resourceType":"Patient","multipleBirthInteger":3}}]
+row  {"birth":2}
+row  {"birth":3}
+
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","multipleBirthInteger":2}},{"resource":{"resourceType":"Patient","multipleBirthBoolean":true}}]
+error Bundle.entry[1].resource: birth: has values of two types, integer and boolean
+
+# Nothing has no type.
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1"}},{"resource":{"resourceType":"Patient","multipleBirthBoolean":true}}]
+row  {"birth":null}
+row  {"birth":true}
+
+# Nor does a value count that is in no row.
+view Patient birth = multipleBirth; {"forEach":"name","column":[{"name":"family","path":"family"}]}
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","multipleBirthInteger":2}},{"resource":{"resourceType":"Patient","multipleBirthBoolean":true,"name":[{"family":"A"}]}}]
+row  {"birth":true,"family":"A"}
+
+view Patient {"column":[{"name":"l","path":"extension.value","collection":true}]}
+in   Patient "extension":[{"url":"http://example.org/a","valueInteger":2},{"url":"http://example.org/b","valueCode":"x"}]
+error l: has values of two types, integer and code
+
+# ---- where
+
+view Patient id
+with "where":[{"path":"active"},{"path":"gender = 'male'"}]
+in   Patient "id":"1","active":true,"gender":"male"
+row  {"id":"1"}
+
+in   Patient "id":"1","active":true,"gender":"female"
+none
+
+in   Patient "id":"1","active":true
+none
+
+in   Patient "id":"1","_active":{"id":"a"},"gender":"male"
+none
+
+view Patient id
+with "where":[{"path":"name.family"}]
+in   Patient "name":[{"family":"A"}]
+error name.family: not a boolean
+
+in   Patient
+none
+
+view Patient id
+with "where":[{"path":"communication.preferred"}]
+in   Patient "communication":[{"language":{"text":"a"},"preferred":true},{"language":{"text":"b"},"preferred":true}]
+error communication.preferred: 2 values, not one boolean
+
+view Patient id
+with "where":[{"path":"%rowIndex = 0"}]
+in   Patient "id":"1"
+row  {"id":"1"}
+
+# ---- The order of columns, and rows of several selects
+
+# Own columns, then the selects inside, then unionAll, whatever the order in the JSON.
+json {"resource":"Patient","select":[{"unionAll":[{"column":[{"name":"d","path":"'d'"}]},{"column":[{"name":"d","path":"'D'"}]}],"select":[{"column":[{"name":"b","path":"'b'"}],"select":[{"column":[{"name":"c","path":"'c'"}]}]}],"column":[{"name":"a","path":"'a'"}]},{"column":[{"name":"e","path":"'e'"}]}]}
+row  {"a":"a","b":"b","c":"c","d":"d","e":"e"}
+row  {"a":"a","b":"b","c":"c","d":"D","e":"e"}
+
+# A select without anything adds nothing.
+view Patient id; {}
+in   Patient "id":"1"
+row  {"id":"1"}
+
+view Patient {"forEach":"name","column":[{"name":"f","path":"family"}]}; {"forEach":"contact","column":[{"name":"g","path":"gender"}]}
+in   Patient "name":[{"family":"A"},{"family":"B"}],"contact":[{"gender":"male"},{"gender":"female"}]
+row  {"f":"A","g":"male"}
+row  {"f":"A","g":"female"}
+row  {"f":"B","g":"male"}
+row  {"f":"B","g":"female"}
+
+in   Patient "name":[{"family":"A"}]
+none
+
+# ---- forEachOrNull
+
+# One row, whatever is inside: https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#processing-algorithm
+view Patient id; {"forEachOrNull":"name","column":[{"name":"i","path":"%rowIndex"},{"name":"j","path":"%rowIndex + 1"},{"name":"a","path":"'A'"},{"name":"l","path":"given","collection":true}],"select":[{"forEach":"given","column":[{"name":"g","path":"$this"}]}],"unionAll":[{"column":[{"name":"u","path":"'1'"}]},{"column":[{"name":"u","path":"'2'"}]}]}
+in   Patient "id":"1"
+row  {"id":"1","i":0,"j":null,"a":null,"l":null,"g":null,"u":null}
+
+in   Patient "id":"1","name":[{"given":["B"]}]
+row  {"id":"1","i":0,"j":1,"a":"A","l":["B"],"g":"B","u":"1"}
+row  {"id":"1","i":0,"j":1,"a":"A","l":["B"],"g":"B","u":"2"}
+
+# The 0 follows the rules of its column too.
+view Patient {"forEachOrNull":"name","column":[{"name":"i","path":"%rowIndex","collection":true}]}
+in   Patient
+row  {"i":[0]}
+
+view Patient {"forEachOrNull":"name","column":[{"name":"i","path":"%rowIndex","type":"string"}]}
+error %rowIndex: finds a value of type integer, but i has the type string
+
+# ---- %rowIndex
+
+# Each level has its own, and the path of forEach has that around it.
+view Patient {"forEach":"name","select":[{"forEach":"given","column":[{"name":"g","path":"%rowIndex"}]}],"column":[{"name":"n","path":"%rowIndex"}],"unionAll":[{"forEach":"given[%rowIndex]","column":[{"name":"s","path":"$this"}]}]}
+in   Patient "name":[{"given":["A","B"]},{"given":["C","D"]}]
+row  {"n":0,"g":0,"s":"A"}
+row  {"n":0,"g":1,"s":"A"}
+row  {"n":1,"g":0,"s":"D"}
+row  {"n":1,"g":1,"s":"D"}
+
+# ---- repeat
+
+view Questionnaire {"repeat":["item"],"column":[{"name":"i","path":"%rowIndex"},{"name":"l","path":"linkId"}]}
+in   Questionnaire "status":"draft","item":[{"linkId":"1","item":[{"linkId":"1.1","item":[{"linkId":"1.1.1"}]},{"linkId":"1.2"}]},{"linkId":"2"}]
+row  {"i":0,"l":"1"}
+row  {"i":1,"l":"1.1"}
+row  {"i":2,"l":"1.1.1"}
+row  {"i":3,"l":"1.2"}
+row  {"i":4,"l":"2"}
+
+view Patient {"repeat":["$this"],"column":[{"name":"i","path":"id"}]}
+error $this: repeats without an end
+
+view Patient {"repeat":["name","'a'"],"column":[{"name":"i","path":"'x'"}]}
+error 'a': repeats without an end
+
+# ---- Bundles and contained resources
+
+view Patient id
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"http://example.org/x"},{"resource":{"resourceType":"Observation","id":"2"}},{"resource":{"resourceType":"Patient","id":"3","contained":[{"resourceType":"Patient","id":"4"}]}}]
+row  {"id":"1"}
+row  {"id":"3"}
+
+# Only one level deep: https://build.fhir.org/ig/HL7/sql-on-fhir/en/OperationDefinition-SQLRun.html
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Bundle","type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1"}}]}}]
+none
+
+view Patient g = name.given
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Patient","name":[{"given":["A","B"]}]}}]
+error Bundle.entry[1].resource: name.given: 2 values, but g isn't a collection
+
+view Bundle type; {"forEach":"entry.resource.ofType(Patient)","column":[{"name":"key","path":"getResourceKey()"}]}
+in   Bundle "type":"collection","entry":[{"resource":{"resourceType":"Patient","id":"1"}}]
+row  {"type":"collection","key":"1"}
+
+view Patient {"forEach":"contained","column":[{"name":"id","path":"id"}]}
+in   Patient "contained":[{"resourceType":"Organization","id":"o1"}]
+row  {"id":"o1"}
+
+# ---- Keys
+
+view Observation any = subject.getReferenceKey(); patient = subject.getReferenceKey(Patient)
+in   Observation "subject":{"reference":"Patient/23"}
+row  {"any":"23","patient":"23"}
+
+in   Observation "subject":{"reference":"Group/23"}
+row  {"any":"23","patient":null}
+
+in   Observation "subject":{"reference":"Patient/23/_history/2"}
+row  {"any":"23","patient":"23"}
+
+in   Observation "subject":{"reference":"https://example.org/fhir/Patient/a-1.b"}
+row  {"any":"a-1.b","patient":"a-1.b"}
+
+in   Observation "subject":{"reference":"#p1"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"Patient?identifier=http://example.org/Patient/5"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"Nonsense/23"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"Patient/a_b"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"23"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"folder/Patient/23"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"/Patient/23"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"http:///Patient/23"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"reference":"Patient/23/_history/2/Observation/5"}
+row  {"any":null,"patient":null}
+
+in   Observation "subject":{"display":"Peter"}
+row  {"any":null,"patient":null}
+
+in   Observation
+row  {"any":null,"patient":null}
+
+# In a Bundle, a fullUrl leads to the entry: https://hl7.org/fhir/R4/bundle.html#references
+in   Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"23"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
+row  {"any":"23","patient":"23"}
+
+in   Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Group","id":"23"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
+row  {"any":"23","patient":null}
+
+# It can't be resolved if two resources have it. The same one twice is fine, as in a history.
+in   Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"2"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
+row  {"any":null,"patient":null}
+
+in   Bundle "type":"history","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient","id":"1"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
+row  {"any":"1","patient":"1"}
+
+# Without an id, its getResourceKey() is null too.
+in   Bundle "type":"collection","entry":[{"fullUrl":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520","resource":{"resourceType":"Patient"}},{"resource":{"resourceType":"Observation","subject":{"reference":"urn:uuid:c757873d-ec9a-4326-a141-556f43239520"}}}]
+row  {"any":null,"patient":null}
+
+# Each of several.
+view Observation {"column":[{"name":"keys","path":"performer.getReferenceKey(Practitioner)","collection":true}]}
+in   Observation "performer":[{"reference":"Practitioner/1"},{"reference":"Patient/2"},{"reference":"Practitioner/3"}]
+row  {"keys":["1","3"]}
+
+view Patient k = getResourceKey()
+in   Patient
+row  {"k":null}
+
+view Patient k = name.getResourceKey()
+in   Patient "name":[{"family":"A"}]
+error name.getResourceKey(): 5: only a resource has a key
+
+in   Patient
+row  {"k":null}
+
+view Patient k = name.getReferenceKey()
+in   Patient "name":[{"family":"A"}]
+error name.getReferenceKey(): 5: only a Reference has a key
+
+view Observation k = subject.getReferenceKey(Quantity)
+in   Observation "subject":{"reference":"Patient/1"}
+row  {"k":null}
+
+view Observation k = subject.getReferenceKey('Pateint')
+in   Observation "subject":{"reference":"Patient/1"}
+error subject.getReferenceKey('Pateint'): 8: R4 has no type Pateint
+
+# Both keys have the same type:
+# https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#getreferencekeyresource-type-specifier--keytype
+view Observation {"unionAll":[{"column":[{"name":"k","path":"getResourceKey()"}]},{"column":[{"name":"k","path":"subject.getReferenceKey()"}]}]}
+in   Observation "id":"o","subject":{"reference":"Patient/1"}
+row  {"k":"o"}
+row  {"k":"1"}
+
+# ---- Constants
+
+view Observation is = value.value > %limit; limit = %limit
+with "constant":[{"name":"limit","valueDecimal":75.50}]
+in   Observation "valueQuantity":{"value":75.51}
+row  {"is":true,"limit":75.50}
+
+view Patient c = %c
+with "constant":[{"name":"c","valueInteger":2.5}]
+error INVALID_PRIMITIVE constant[0].value[x]: not a valid integer
+
+view Patient c = %c
+with "constant":[{"name":"c","valueInteger":2147483648}]
+error INVALID_PRIMITIVE constant[0].value[x]: not a valid integer
+
+view Patient c = %c
+with "constant":[{"name":"c","valueString":5}]
+error INVALID_TYPE constant[0].value[x]: not a string
+
+view Patient c = %c
+with "constant":[{"name":"c","valueDecimal":"5"}]
+error INVALID_TYPE constant[0].value[x]: not a decimal
+
+view Patient c = %c
+with "constant":[{"name":"c","valueBoolean":"true"}]
+error INVALID_TYPE constant[0].value[x]: not a boolean
+
+view Patient c = %c
+with "constant":[{"name":"c","valueInteger64":"5"}]
+error INVALID_CHOICE constant[0].value[x]: valueInteger64 is not allowed
+
+view Patient id
+with "constant":[{"name":"c","valueString":"a","valueCode":"b"}]
+error MULTIPLE_CHOICES constant[0].value[x]: also valueCode
+
+view Patient id
+with "constant":[{"name":"c"}]
+error constant[0]: has no primitive value
+
+view Patient id
+with "constant":[{"name":"c","_valueCode":{"id":"a"}}]
+error constant[0]: has no primitive value
+
+view Patient id
+with "constant":[{"name":"c","valueHumanName":{"family":"A"}}]
+error constant[0]: has no primitive value
+
+view Patient id
+with "constant":[{"name":"c","part":[{"name":"a","valueCode":"b"}]}]
+error constant[0].part: isn't supported
+
+# Also if no path uses it.
+view Patient id
+with "constant":[{"name":"c","valueDate":"yesterday"}]
+error INVALID_PRIMITIVE constant[0].value[x]: not a valid date
+
+view Patient a = %a; b = %b; c = %c; d = %d; e = %e
+with "constant":[{"name":"a","valueInstant":"2020-01-01T00:00:00Z"},{"name":"b","valueTime":"10:30:00"},{"name":"c","valuePositiveInt":5},{"name":"d","valueCanonical":"http://example.org/x|1"},{"name":"e","valueBoolean":false}]
+row  {"a":"2020-01-01T00:00:00Z","b":"10:30:00","c":5,"d":"http://example.org/x|1","e":false}
+
+view Patient id
+with "constant":[{"name":"c","valueCode":"a"},{"name":"c","valueCode":"b"}]
+error constant[1].name: c is there twice
+
+view Patient id
+with "constant":[{"name":"rowIndex","valueInteger":5}]
+error constant[0].name: rowIndex is there twice
+
+view Patient id
+with "constant":[{"valueInteger":5}]
+error constant[0].name: is missing
+
+# ---- Views that can't be followed
+
+json [1]
+error INVALID_TYPE: not an object
+
+json {"resource":"Patient",}
+error MALFORMED_JSON: key must be a string at line 1 column 23
+
+json {"resource":"Patient","select":[{"column":[]}],"select":[]}
+error DUPLICATE_KEY: duplicate key select
+
+json {"resourceType":"Patient"}
+error resourceType: not a ViewDefinition
+
+json {"resourceType":"ViewDefinition","resource":"Patient","select":[{"column":[{"name":"id","path":"id"}]}]}
+in   Patient "id":"1"
+row  {"id":"1"}
+
+json {"resourceType":"https://sql-on-fhir.org/ig/StructureDefinition/ViewDefinition","resource":"Patient","select":[{"column":[{"name":"id","path":"id"}]}]}
+row  {"id":"1"}
+
+json {"select":[{"column":[{"name":"id","path":"id"}]}]}
+error resource: is missing
+
+json {"resource":"Pateint","select":[{"column":[{"name":"id","path":"id"}]}]}
+error resource: R4 has no Pateint
+
+json {"resource":"Patient"}
+error select: is missing
+
+json {"resource":"Patient","select":[]}
+error select: is empty
+
+json {"resource":"Patient","select":[{"select":[{"foreach":"name"}]}]}
+error select[0].select[0].foreach: isn't supported
+
+view Patient id
+with "implicitRules":"http://example.org/rules"
+error implicitRules: isn't supported
+
+view Patient id
+with "modifierExtension":[{"url":"http://example.org/x","valueCode":"a"}]
+error modifierExtension: isn't supported
+
+view Patient id
+with "fhirVersion":["5.0.0"]
+error fhirVersion: not for R4
+
+view Patient id
+with "fhirVersion":["5.0.0","4.0"],"title":"Ids","_title":{"id":"a"},"status":"retired","profile":["http://example.org/x"]
+in   Patient "id":"1"
+row  {"id":"1"}
+
+view Patient id
+with "name":"first name"
+error name: first name isn't a name: only letters, digits and _, first a letter
+
+view Patient {"column":[{"name":"1st","path":"id"}]}
+error select[0].column[0].name: 1st isn't a name: only letters, digits and _, first a letter
+
+view Patient {"column":[{"path":"id"}]}
+error select[0].column[0].name: is missing
+
+view Patient {"column":[{"name":"id"}]}
+error select[0].column[0].path: is missing
+
+view Patient {"column":[{"name":"id","path":"id","collection":"true"}]}
+error select[0].column[0].collection: not true or false
+
+view Patient {"column":{"name":"id","path":"id"}}
+error select[0].column: not a list
+
+view Patient {"column":["id"]}
+error select[0].column[0]: not an object
+
+view Patient {"forEach":1}
+error select[0].forEach: not a text
+
+view Patient {"repeat":"item"}
+error select[0].repeat: not a list
+
+view Patient {"repeat":[]}
+error select[0].repeat: is empty
+
+view Patient {"unionAll":[]}
+error select[0].unionAll: is empty
+
+view Patient {"column":[{"name":"n","path":"name.nmae"}]}
+error select[0].column[0].path: 5: R4 has no element nmae
+
+view Patient {"repeat":["item","nmae"]}
+error select[0].repeat[1]: 0: R4 has no element nmae
+
+view Patient id
+with "where":[{"path":"nmae"}]
+error where[0].path: 0: R4 has no element nmae
+
+view Patient id
+with "where":[{"description":"all"}]
+error where[0].path: is missing
+
+view Patient id; {"forEach":"name","select":[{"column":[{"name":"id","path":"family"}]}]}
+error select[1].select[0].column[0].name: id is there twice
+
+view Patient id; {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"id","path":"id"}]}]}
+error select[1].unionAll[1].column[0].name: id is there twice
+
+view Patient {"forEach":"name","repeat":["item"]}
+error select[0]: has both forEach and repeat
+
+view Patient {"forEach":"name","forEachOrNull":"name"}
+error select[0]: has both forEach and forEachOrNull
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id","type":"string"}]},{"column":[{"name":"a","path":"id","type":"integer"}]}]}
+error select[0].unionAll[1]: needs the same columns as the first part, with the same types
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"id","collection":true}]}]}
+error select[0].unionAll[1]: needs the same columns as the first part, with the same types
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{}]}
+error select[0].unionAll[1]: needs the same columns as the first part, with the same types
+
+# A type has to be in all parts, or in none.
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]}]}
+error select[0].unionAll[1]: needs the same columns as the first part, with the same types
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"multipleBirth","type":"integer"}]},{"column":[{"name":"a","path":"gender"}]}]}
+error select[0].unionAll[1]: needs the same columns as the first part, with the same types
+
+# "The same columns including their specified names and FHIR types":
+# https://build.fhir.org/ig/HL7/sql-on-fhir/en/StructureDefinition-ViewDefinition.html#unions
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id"}]},{"column":[{"name":"a","path":"gender"}]}]}
+in   Patient "id":"1","gender":"male"
+error a: has values of two types, id and code
+
+view Patient {"unionAll":[{"column":[{"name":"a","path":"id","type":"string"}]},{"column":[{"name":"a","path":"gender","type":"string"}]}]}
+in   Patient "id":"1","gender":"male"
+row  {"a":"1"}
+row  {"a":"male"}
+
+# Only what is primitive has a `_` in FHIR, and these would change the rows.
+view Patient id
+with "_where":[{"path":"active"}]
+error _where: isn't supported
+
+view Patient {"column":[{"name":"id","path":"id"}],"_forEach":{"id":"a"}}
+error select[0]._forEach: isn't supported
+
+view Patient {}
+error select: has no column
+
+view Patient id
+with "fhirVersion":["4.01"]
+error fhirVersion: not for R4
+
+json {"resourceType":"http://example.org/ViewDefinition","resource":"Patient","select":[{"column":[{"name":"id","path":"id"}]}]}
+error resourceType: not a ViewDefinition
+
+# ---- Resources that aren't R4
+
+view Patient id
+in   Patient "active":"yes","nmae":"A"
+error INVALID_TYPE Patient.active: not a boolean; UNKNOWN_ELEMENT Patient.nmae: not in the metadata

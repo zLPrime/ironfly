@@ -14,6 +14,7 @@ services:
       TOOLS: >-
         hl7=http://hl7:3000/validateResource?assumeValidRestReferences=true&allowExampleUrls=true&extension=http://example.org&validationTimeout=25000
         microsoft=http://microsoft:8080/anonymize
+        sof-js=http://sof-js:8080
     read_only: true
     restart: unless-stopped
   hl7:
@@ -25,6 +26,15 @@ services:
     memswap_limit: 2g
   microsoft:
     build: microsoft
+    read_only: true
+    restart: unless-stopped
+    mem_limit: 1g
+    memswap_limit: 1g
+  sof-js:
+    # The image of `poc/table-maker/tests/compare.cs`, with another program.
+    build: ../table-maker/sof-js
+    entrypoint: ["node", "/sof-js/serve.js"]
+    init: true
     read_only: true
     restart: unless-stopped
     mem_limit: 1g

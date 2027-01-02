@@ -1,4 +1,4 @@
-/* What both pages share. */
+/* What the pages share. */
 :root {
   color-scheme: light dark;
   --gray: light-dark(#5c5c5c, #a8a8a8);

@@ -408,6 +408,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "ironfly-table-maker"
+version = "0.1.0"
+dependencies = [
+ "ironfly",
+ "ironfly-fhirpath",
+ "serde_json",
+]
+
+[[package]]
 name = "ironfly-typed"
 version = "0.1.0"
 dependencies = [
@@ -428,6 +437,7 @@ version = "0.1.0"
 dependencies = [
  "axum",
  "ironfly-anonymizer",
+ "ironfly-table-maker",
  "ironfly-validator",
  "reqwest",
  "serde_json",

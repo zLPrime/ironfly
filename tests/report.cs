@@ -23,6 +23,7 @@ using System.Text.RegularExpressions;
     ("dotnet run tests/lost-tests-cases.cs", []),
     ("dotnet run poc/anonymizer/tests/compare.cs", []),
     ("dotnet run poc/validator/tests/compare.cs", []),
+    ("dotnet run poc/table-maker/tests/compare.cs", []),
     ("cargo bench --bench speed", []),
 ];
 

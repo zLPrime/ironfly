@@ -12,6 +12,7 @@ workspace = true
 [dependencies]
 axum = { version = "0.8", default-features = false, features = ["http1", "tokio"] }
 ironfly-anonymizer = { path = "../anonymizer" }
+ironfly-table-maker = { path = "../table-maker" }
 ironfly-validator = { path = "../validator" }
 reqwest = { version = "0.13", default-features = false }
 serde_json = "1"

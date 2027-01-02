@@ -226,7 +226,7 @@ What was refused: 181 is, 146 a unit, 78 |, ...
   Nor boundaries, as Firely [doesn't round them](https://github.com/FirelyTeam/firely-net-sdk/pull/3725) yet: its `1.587.highBoundary(2)` is `1.5875`.
   The zeros at the end of a division don't count, as in `12500.00 / 4`.
 
-`dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. They expect the rows of a view, so `fhirpath/tests/sql_on_fhir.rs` has just enough of one, until the table maker replaces it. All 139 that are about paths pass. Its list `VIEWS` names the 5 others, which are about the view, such as a union of different columns.
+`dotnet run tests/sql-on-fhir.cs` runs [SQL on FHIR's tests](https://github.com/FHIR/sql-on-fhir.js/tree/main/tests), pinned and hashed, also in CI. Each expects the rows of a view, so the [table maker](../poc/table-maker/README.md#tests) runs them. All 144 pass, and most of them use a path.
 
 ## Fuzzing
 
